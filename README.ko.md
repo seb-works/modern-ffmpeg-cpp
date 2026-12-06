@@ -3,7 +3,7 @@
 [![CI](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-> **🇺🇸 English**: [README.md](./README.md) · **설계·구현·활용 가이드**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP 완전 가이드**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **테스트·QA 가이드**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **아키텍처**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **로드맵**: [ROADMAP.md](./ROADMAP.md) · **AI 에이전트**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+> **🇺🇸 English**: [README.md](./README.md) · **라이브 페이지**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **설계·구현·활용 가이드**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP 완전 가이드**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **테스트·QA 가이드**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **아키텍처**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **로드맵**: [ROADMAP.md](./ROADMAP.md) · **AI 에이전트**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
 **최신 FFmpeg 7/8+ (`libav*`) & SDL3 기반 클린 아키텍처 Modern C++20 미디어 프레임워크 & 실전 쿡북 — Deprecated API 제로, RAII 메모리 안전, CMake 원클릭 빌드.**
 
@@ -25,15 +25,16 @@
 
 > 전체 단계별 로드맵 및 후속 과제: [ROADMAP.md](./ROADMAP.md)
 
-### Release `v0.1.0` — 순수 C++20 코어 + 네이티브 MCP 서버 (UI 의존성 0)
+### Release `v0.1.1` — 순수 C++20 코어 + 유연한 네이티브 MCP 서버 + 자동화 QA
 | # | 예제 | 학습 및 구현 내용 | 상태 |
 |---|---|---|---|
 | 1-1 | [`01_media_info`](./examples/01_media_info) | RAII 래퍼, 컨테이너·스트림 정보 조회, 최신 `AVChannelLayout` | ✅ 완료 |
-| 1-2a | [`02a_video_decode_png`](./examples/02a_video_decode_png) | `send_packet` / `receive_frame`, `AVDISCARD_NONKEY`, 키프레임 5장 PNG 저장 | ✅ 완료 |
+| 1-2a | [`02a_video_decode_png`](./examples/02a_video_decode_png) | `send_packet` / `receive_frame`, 다중 `av_seek_frame` (`--timestamps 10,20,30`, `--even`, `--max-width`) | ✅ 완료 |
 | 1-2b | [`02b_hw_decode`](./examples/02b_hw_decode) | 하드웨어 가속 디코딩 (`D3D11VA` / `CUDA` / `VideoToolbox` / `VAAPI`) + SW 폴백 | ✅ 완료 |
 | 1-2c | [`02c_custom_avio`](./examples/02c_custom_avio) | 커스텀 `AVIOContext` — 파일 경로 없이 메모리 버퍼/스트림에서 직접 디코딩 | ✅ 완료 |
-| 1-3 | [`03_audio_to_wav`](./examples/03_audio_to_wav) | 오디오 스트림 디코딩 & `SwrContext` 리샘플링 → 개별 WAV 파일 저장 | ✅ 완료 |
-| 1-4 | [`mff-mcp-server`](./examples/mcp_server) | Python/Node 없는 단일 바이너리 네이티브 C++20 MCP 서버 (멀티모달 LLM용) | ✅ 완료 |
+| 1-3 | [`03_audio_to_wav`](./examples/03_audio_to_wav) | 오디오 시작 시점 탐색(`--start`) & `SwrContext` 리샘플링 → 개별 WAV 저장 | ✅ 완료 |
+| 1-4 | [`mff-mcp-server`](./examples/mcp_server) | Python/Node 없는 단일 바이너리 네이티브 C++20 MCP 서버 (`timestamps_sec`, `even_spread`, `max_width`, `start_sec`) | ✅ 완료 |
+| QA | [`tests/`](./tests) & [`scripts/run-qa.ps1`](./scripts/run-qa.ps1) | CMake `CTest` 단위 테스트(`mff_unit_tests`) + 12케이스 원클릭 QA & 포터블 Win64 릴리스 zip | ✅ 완료 |
 
 ### Release `v0.2.0` — 순수 C++20 네이티브 플레이어 (`SDL3` + 실시간 OSD)
 | # | 예제 | 학습 및 구현 내용 | 상태 |
@@ -77,8 +78,12 @@
 # 한 줄 빌드 (MSVC x64 환경 자동 로드 + 실행 파일 옆에 런타임 DLL 자동 복사):
 .\build.bat
 .\build\examples\01_media_info\01_media_info.exe path\to\video.mp4
-.\build\examples\02a_video_decode_png\02a_video_decode_png.exe path\to\video.mp4
+.\build\examples\02a_video_decode_png\02a_video_decode_png.exe path\to\video.mp4 .\out_ts --timestamps 10,20,30 --max-width 1280
+
+# 단위 테스트 + 12케이스 자동화 QA 실행:
+.\scripts\run-qa.ps1
 ```
+*(컴파일러 없이 바로 써보고 싶다면 [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases)에서 포터블 Win64 zip을 내려받아 `mff-mcp-server.exe`를 즉시 실행할 수 있습니다!)*
 *(CMake는 `FFMPEG_DIR`/`SDL3_DIR` 환경변수 → `.\third_party\<lib>` 순으로 자동 탐색하며, 빌드 후 필요한 `.dll` 파일을 `.exe` 옆에 자동 복사합니다.)*
 
 ### 빌드 (Linux / macOS — `pkg-config`)

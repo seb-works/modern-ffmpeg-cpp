@@ -122,23 +122,15 @@ Remove-Item -Recurse -Force .\qa_png, .\qa_avio_png, .\qa_mcp_png, .\qa_stereo.w
 
 ## 3. 테스트 자동화 현황 & 향후 계획
 
-### A. 현재 구축 완료된 자동화 (가동 중)
-1. **GitHub Actions 크로스플랫폼 CI** (`.github/workflows/ci.yml`)
-   - 매 푸시/PR마다 **Ubuntu (`ubuntu-latest`) + Windows (`windows-latest`)** 양쪽에서:
-     - `node scripts/check-docs.mjs` (문서·링크·보안 검사)
-     - 전체 CMake/Ninja 빌드 (컴파일 경고 0 확인)
-     - 합성 MP4 생성 → `01_media_info` / `02a_video_decode_png` / `02b_hw_decode` / `02c_custom_avio` / `03_audio_to_wav` / `mff-mcp-server` 자동 스모크 테스트 실행
-2. **로컬 Git `pre-push` 자동 게이트** (`scripts/check-docs.mjs` + `.git/hooks/pre-push`)
-   - 푸시 전 UTF-8 깨짐, 깨진 상대 링크, 개인 경로/시크릿, 금지 바이너리 트래킹 자동 차단
-
-### B. `v0.1.1`에서 추가할 테스트 자동화 3단계
+### A. 현재 구축 완료된 자동화 (`v0.1.1` 가동 중)
 1. **로컬 원클릭 통합 QA 스크립트 (`scripts/run-qa.ps1`)**
-   - 위 **TC-01 ~ TC-18 전체(정상 + 예외/경계 케이스)**를 자동으로 돌리고 `PASS / FAIL` 표와 소요 시간을 한눈에 출력
-2. **CMake `CTest` 단위 테스트 (`tests/`)**
-   - 외부 미디어 파일 없이 0.1초 만에 도는 순수 단위 테스트:
-     - `json_escape` & `MiniJsonParser` (특수문자·유니코드·배열·중첩 객체·잘못된 JSON 예외)
-     - `MemoryByteStream` (`read`/`seek`/`EOF`/경계 초과)
-     - `WavFileSink` (44바이트 RIFF/WAVE 헤더 바이트 정확성 검증)
-     - `McpStdioServer::handle_line()` (프로토콜 오류 코드 `-32700`, `-32601`, notification 무응답, `v0.1.1` 조건 검증)
-3. **Linux CI 메모리 누수·UB 자동 검증 (`ASan` / `UBSan`)**
-   - Ubuntu CI에 `-fsanitize=address,undefined` 빌드 잡을 추가해 FFmpeg RAII 래퍼와 커스텀 `AVIOContext`의 **메모리 누수 0바이트**를 매 커밋마다 기계적으로 보증
+   - `.\scripts\run-qa.ps1` 한 줄로 문서/보안 게이트 → 빌드 → `CTest` 단위 테스트 → 정상(지정 시점 `[10,20,30]`, `max_width 640`, `--even`, `vaapi` SW 폴백, `start_sec 10` 오디오) + 경계 예외(길이 초과 시점, 역전 구간, 음수 MCP 타임스탬프) **총 12개 자동화 QA 케이스**를 일괄 실행하고 `PASS / FAIL` 표를 출력합니다.
+2. **CMake `CTest` 단위 테스트 (`tests/unit_tests.cpp` → `mff_unit_tests`)**
+   - 외부 미디어 파일 없이 0.05초 만에 실행: `json_escape`, `MemoryByteStream` (`read`/`seek`/`EOF`/범위 초과), `WavFileSink` (44바이트 RIFF/WAVE 헤더 정확성), `McpStdioServer::handle_line()` (`v0.1.1` 스키마·에러 코드 `-32700`/`-32601`·notification 무응답·잘못된 `timestamps_sec` 타입 검증).
+3. **GitHub Actions 크로스플랫폼 CI** (`.github/workflows/ci.yml`)
+   - 매 푸시/PR마다 **Ubuntu (`ubuntu-latest`) + Windows (`windows-latest`)** 양쪽에서 `check-docs.mjs` → 전체 빌드 → `ctest` → 6개 바이너리 실전 스모크 테스트를 실행합니다.
+4. **로컬 Git `pre-push` 자동 게이트** (`scripts/check-docs.mjs` + `.git/hooks/pre-push`)
+   - 푸시 전 UTF-8 깨짐, 깨진 상대 링크, 개인 경로/시크릿, 금지 바이너리 트래킹을 자동 차단합니다.
+
+### B. 추후 (`v0.2.0`+) 확장 예정 자동화
+- **Linux CI 메모리 누수·UB 자동 검증 (`ASan` / `UBSan`)**: `-fsanitize=address,undefined` 빌드 잡을 추가해 FFmpeg RAII 래퍼와 SDL3 렌더링/오디오 큐의 메모리 누수 0바이트를 지속 검증합니다.

@@ -86,7 +86,7 @@ Executable location (Windows):
 
 ---
 
-### 4. Exposed Tools Reference (`v0.1.0`)
+### 4. Exposed Tools Reference (`v0.1.1`)
 
 #### Tool 1: `probe_media`
 - **Arguments**: `uri` *(string, required)* — local media path or stream URL
@@ -96,18 +96,28 @@ Executable location (Windows):
 - **Arguments**:
   - `uri` *(string, required)*
   - `output_dir` *(string, optional, default `"mff_keyframes"`)*
-  - `max_frames` *(integer, optional, 1–20, default `5`)*
+  - `timestamps_sec` *(number[], optional)* — explicit seek timestamps in seconds, e.g. `[10, 20, 30]`
+  - `start_sec` *(number, optional, default `0`)* — range/interval start time in seconds
+  - `end_sec` *(number, optional, default `0` = end of video)* — range/interval end time in seconds
+  - `interval_sec` *(number, optional)* — extract one frame every N seconds across `[start_sec, end_sec]`
+  - `even_spread` *(boolean, optional, default `false`)* — evenly sample `max_frames` across the video or `[start_sec, end_sec]`
+  - `max_frames` *(integer, optional, 1–30, default `5`)*
+  - `keyframes_only` *(boolean, optional, default `true`)* — `true` for ultra-fast keyframe decode, `false` for frame-accurate PTS decode
+  - `max_width` *(integer, optional, default `0` = original)* — optional aspect-preserving downscale width in pixels (e.g. `1280` or `640` for 4K AI analysis)
   - `hw_accel` *(string, optional: `"auto"`, `"d3d11va"`, `"cuda"`, `"vaapi"`, `"videotoolbox"`, `"none"`, default `"auto"`)*
+- **Validation**: Negative timestamps, inverted ranges (`end_sec < start_sec`), out-of-duration seeks, and invalid types return clean MCP `isError: true` responses without crashing.
 - **Returns**: JSON with `backend` (e.g. `"HW (d3d11va)"`), `used_hw_accel`, `width`, `height`, `frames`, `elapsed_ms`, and absolute PNG `files[]` paths.
 
 #### Tool 3: `extract_audio_wav`
 - **Arguments**:
   - `uri` *(string, required)*
   - `output_path` *(string, optional, default `"mff_audio.wav"`)*
-  - `sample_rate` *(integer, optional, default `16000`)*
+  - `sample_rate` *(integer, optional, 8000–192000, default `16000`)*
   - `channels` *(integer, optional, `1` or `2`, default `1`)*
-  - `max_seconds` *(number, optional, `0` = full stream)*
-- **Returns**: JSON with `output_wav`, `codec`, `output_sample_rate`, `output_channels`, `duration_sec`, `pcm_bytes`, `elapsed_ms`.
+  - `start_sec` *(number, optional, default `0`)* — seek start position in seconds
+  - `max_seconds` *(number, optional, `0` = full stream)* — duration limit in seconds from `start_sec`
+  - `stream_index` *(integer, optional, `-1` = auto best stream)* — explicit audio stream index
+- **Returns**: JSON with `output_wav`, `codec`, `start_sec`, `output_sample_rate`, `output_channels`, `duration_sec`, `pcm_bytes`, `elapsed_ms`.
 
 ---
 
@@ -120,7 +130,7 @@ You can test `mff-mcp-server` directly without any AI client by piping JSON-RPC 
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}',
   '{"jsonrpc":"2.0","method":"notifications/initialized"}',
   '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}',
-  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"probe_media","arguments":{"uri":"D:/path/to/video.mp4"}}}'
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"extract_keyframes","arguments":{"uri":"C:/path/to/video.mp4","output_dir":"./mcp_ts","timestamps_sec":[10,20,30],"max_width":1280,"hw_accel":"auto"}}}'
 ) -join "`n" | .\build\examples\mcp_server\mff-mcp-server.exe
 ```
 
@@ -161,10 +171,10 @@ You can test `mff-mcp-server` directly without any AI client by piping JSON-RPC 
 
 1. **영상 스펙 정밀 점검**:
    > *"D:/videos/sample_4k.mp4 파일의 코덱, 해상도, FPS, 오디오 트랙 구성을 분석해서 표로 정리해 줘."* → AI가 `probe_media` 자동 호출
-2. **대용량 영상 내용 빠른 파악 (멀티모달 조합)**:
-   > *"이 4K 영상에서 키프레임 5장을 PNG로 추출한 뒤, 추출된 이미지를 직접 읽어서 영상이 어떤 내용인지 요약해 줘."* → AI가 `extract_keyframes` 호출 후 생성된 PNG 이미지를 `read_file`로 확인해 요약!
-3. **음성 AI / 자막 전처리 원클릭**:
-   > *"이 영상에서 앞 60초 오디오만 whisper.cpp 입력 규격(16kHz 모노 WAV)으로 뽑아줘."* → AI가 `extract_audio_wav` 호출
+2. **대용량 영상 특정 시점 내용 빠른 파악 (멀티모달 조합, `v0.1.1`)**:
+   > *"이 4K 영상에서 키프레임 기준으로 10초, 20초, 30초 구간의 이미지를 가로 1280px PNG로 추출한 뒤, 직접 읽어서 영상이 어떤 내용인지 요약해 줘."* → AI가 `extract_keyframes(timestamps_sec: [10, 20, 30], max_width: 1280)` 호출 후 생성된 PNG 이미지를 `read_file`로 확인해 요약!
+3. **음성 AI / 자막 전처리 원클릭 (`start_sec` 지원)**:
+   > *"이 영상에서 10초부터 60초 구간 오디오만 whisper.cpp 입력 규격(16kHz 모노 WAV)으로 뽑아줘."* → AI가 `extract_audio_wav(start_sec: 10, max_seconds: 60, sample_rate: 16000, channels: 1)` 호출
 4. **폴더 내 여러 영상 일괄 검수**:
    > *"D:/videos 폴더의 모든 mp4 파일을 `probe_media`로 검사해서 1080p 미만이나 오디오가 없는 파일만 골라내 줘."*
 5. **향후 `v0.3.0` 확장 시 (`analyze_video_quality` 추가 예정)**:

@@ -18,10 +18,15 @@
 - `src/application/include/mff/application/`: Use cases (`ProbeMediaUseCase`, `DecodeVideoUseCase`). Depends only on `mff::domain`.
 - `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegPngSink`.
 
-## Current Working Examples (Release v0.1.0)
+## Live Pages & Automated QA
+- Live Landing Page: https://seb-works.github.io/modern-ffmpeg-cpp/
+- `tests/unit_tests.cpp`: CMake CTest unit tests (`mff_unit_tests`).
+- `scripts/run-qa.ps1`: One-click 12-case local QA automation (doc gate, build, CTest, CLI happy/negative paths, live MCP verification).
+
+## Current Working Examples (Release v0.1.1)
 - `examples/01_media_info/`: Container & stream metadata probe (`--json`).
-- `examples/02a_video_decode_png/`: Fast keyframe extraction (default 5 keyframes via `AVDISCARD_NONKEY` + `AV_FRAME_FLAG_KEY`) to PNG (`--json`).
+- `examples/02a_video_decode_png/`: Fast keyframe & exact-frame extraction to PNG (`--timestamps`, `--start`, `--end`, `--interval`, `--even`, `--max-width`, `--hw`, `--json`).
 - `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with automatic SW fallback & benchmark (`--json`).
 - `examples/02c_custom_avio/`: In-memory byte stream (`IByteStream` + `MemoryByteStream`) decoding via custom `AVIOContext` (`--json`).
-- `examples/03_audio_to_wav/`: Audio resampling (`swr_alloc_set_opts2` + `AVChannelLayout`) to RIFF/WAVE (`WavFileSink`, `--16k-mono`, `--json`).
-- `examples/mcp_server/`: Single-binary native C++20 `stdio` JSON-RPC 2.0 MCP server (`mff-mcp-server`: `probe_media`, `extract_keyframes`, `extract_audio_wav`).
+- `examples/03_audio_to_wav/`: Audio resampling (`swr_alloc_set_opts2` + `AVChannelLayout`) to RIFF/WAVE (`WavFileSink`, `--start`, `--max-sec`, `--16k-mono`, `--json`).
+- `examples/mcp_server/`: Single-binary native C++20 `stdio` JSON-RPC 2.0 MCP server (`mff-mcp-server` v0.1.1: `probe_media`, flexible `extract_keyframes`, `extract_audio_wav`).

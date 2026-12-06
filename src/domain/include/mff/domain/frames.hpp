@@ -49,6 +49,14 @@ struct VideoDecodeOptions {
     HwAccelMode hw_accel = HwAccelMode::None;
     bool keyframes_only = true;
     std::size_t max_frames = 5;  // 0 means unlimited
+
+    // v0.1.1 flexible extraction & seek parameters:
+    std::vector<double> timestamps_sec;  // Explicit seek points (e.g. {10.0, 20.0, 30.0})
+    double start_sec = 0.0;              // Range start in seconds (>= 0)
+    double end_sec = 0.0;                // Range end in seconds (0 = full duration)
+    double interval_sec = 0.0;           // Fixed step sampling in seconds (> 0)
+    bool even_spread = false;            // Evenly sample max_frames across [start_sec, end_sec]
+    int max_width = 0;                   // Aspect-preserving downscale limit (0 = original width)
 };
 
 struct DecodeStats {
@@ -75,6 +83,7 @@ struct AudioDecodeOptions {
     int target_sample_rate = 48000;  // e.g. 48000 (standard) or 16000 (speech AI)
     int target_channels = 2;         // 1 (mono) or 2 (stereo)
     int stream_index = -1;           // -1 = auto-select best audio stream
+    double start_sec = 0.0;          // v0.1.1: seek start position in seconds (>= 0)
     double max_duration_sec = 0.0;   // 0.0 = full stream
 };
 

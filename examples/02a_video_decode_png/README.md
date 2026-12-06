@@ -15,8 +15,14 @@ By default, it extracts **5 keyframes** (`AVDISCARD_NONKEY` + `AV_FRAME_FLAG_KEY
 # Default: save 5 keyframes to .\out_png\
 .\build\examples\02a_video_decode_png\02a_video_decode_png.exe "path\to\video.mp4"
 
-# Custom output folder and frame count (e.g. 10 keyframes):
-.\build\examples\02a_video_decode_png\02a_video_decode_png.exe "path\to\video.mp4" .\my_frames 10
+# v0.1.1: Extract keyframes at 10s, 20s, 30s and resize to max 1280px width (preserving aspect ratio)
+.\build\examples\02a_video_decode_png\02a_video_decode_png.exe "path\to\video.mp4" .\out_ts --timestamps 10,20,30 --max-width 1280 --hw auto --json
+
+# v0.1.1: Extract 5 evenly spread keyframes across the video
+.\build\examples\02a_video_decode_png\02a_video_decode_png.exe "path\to\video.mp4" .\out_even 5 --even --max-width 640
+
+# v0.1.1: Extract 1 keyframe every 10s between 10s and 60s
+.\build\examples\02a_video_decode_png\02a_video_decode_png.exe "path\to\video.mp4" .\out_range --start 10 --end 60 --interval 10
 
 # Decode sequential frames instead of keyframes only:
 .\build\examples\02a_video_decode_png\02a_video_decode_png.exe "path\to\video.mp4" .\my_frames 5 --all-frames
@@ -45,8 +51,11 @@ cmake --build build --target 02a_video_decode_png
 # 기본 실행: 키프레임 5장을 .\out_png\ 폴더에 PNG로 저장
 .\build\examples\02a_video_decode_png\02a_video_decode_png.exe "C:\경로\영상.mp4"
 
-# 출력 폴더 및 장수 지정 (예: 키프레임 10장):
-.\build\examples\02a_video_decode_png\02a_video_decode_png.exe "C:\경로\영상.mp4" .\my_frames 10
+# v0.1.1: 10초·20초·30초 시점 키프레임을 가로 1280px 이하로 리사이즈 추출 (+ GPU 자동 가속)
+.\build\examples\02a_video_decode_png\02a_video_decode_png.exe "C:\경로\영상.mp4" .\out_ts --timestamps 10,20,30 --max-width 1280 --hw auto --json
+
+# v0.1.1: 전체 구간에서 균등 간격 5장 추출
+.\build\examples\02a_video_decode_png\02a_video_decode_png.exe "C:\경로\영상.mp4" .\out_even 5 --even --max-width 640
 
 # 키프레임 대신 연속 프레임 저장:
 .\build\examples\02a_video_decode_png\02a_video_decode_png.exe "C:\경로\영상.mp4" .\my_frames 5 --all-frames

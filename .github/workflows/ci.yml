@@ -21,10 +21,11 @@ jobs:
       - name: Run doc & security quality gate
         run: node scripts/check-docs.mjs
 
-      - name: Configure & Build
+      - name: Configure, Build, and Run CTest
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build
+          ctest --test-dir build --output-on-failure
 
       - name: Smoke test Part 1 examples
         run: |
@@ -57,11 +58,12 @@ jobs:
       - name: Setup MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Configure, Build, and Smoke Test
+      - name: Configure, Build, CTest, and Smoke Test
         shell: cmd
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFFMPEG_DIR=C:\ffmpeg
           cmake --build build
+          ctest --test-dir build --output-on-failure
           C:\ffmpeg\bin\ffmpeg.exe -y -f lavfi -i testsrc=duration=2:size=320x240:rate=30 -f lavfi -i sine=frequency=440:duration=2 -g 10 -c:v mpeg4 -c:a aac test_clip.mp4
           .\build\examples\01_media_info\01_media_info.exe test_clip.mp4 --json
           .\build\examples\02a_video_decode_png\02a_video_decode_png.exe test_clip.mp4 out_png 5 --json

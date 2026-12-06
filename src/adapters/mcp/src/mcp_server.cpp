@@ -87,21 +87,30 @@ std::string build_tools_list_json() {
            R"json("description":"Inspect container format, duration, bitrate, and video/audio/subtitle stream metadata via native FFmpeg libavformat/libavcodec.",)json"
            R"json("inputSchema":{"type":"object","properties":{"uri":{"type":"string","description":"Local media file path or stream URL"}},"required":["uri"]}},)json"
            R"json({"name":"extract_keyframes",)json"
-           R"json("description":"Extract video keyframes as individual PNG images using native FFmpeg decoding with automatic GPU hardware acceleration and SW fallback.",)json"
+           R"json("description":"Extract video keyframes or exact frames as PNG images with flexible timestamp seeking (timestamps_sec, start_sec/end_sec, interval_sec, even_spread), optional max_width downscaling, and automatic GPU HWAccel + SW fallback.",)json"
            R"json("inputSchema":{"type":"object","properties":{)json"
            R"json("uri":{"type":"string","description":"Local video file path or stream URL"},)json"
-           R"json("output_dir":{"type":"string","description":"Directory to save PNG keyframes (default: ./mff_keyframes)"},)json"
-           R"json("max_frames":{"type":"integer","description":"Maximum number of keyframes to extract (1-20, default: 5)"},)json"
+           R"json("output_dir":{"type":"string","description":"Directory to save PNG files (default: ./mff_keyframes)"},)json"
+           R"json("timestamps_sec":{"type":"array","items":{"type":"number"},"description":"Explicit seek timestamps in seconds, e.g. [10, 20, 30]"},)json"
+           R"json("start_sec":{"type":"number","description":"Start time in seconds for range or interval extraction (default: 0)"},)json"
+           R"json("end_sec":{"type":"number","description":"End time in seconds (0 = end of video)"},)json"
+           R"json("interval_sec":{"type":"number","description":"Extract one frame every N seconds across [start_sec, end_sec]"},)json"
+           R"json("even_spread":{"type":"boolean","description":"Evenly sample max_frames across the video or [start_sec, end_sec] (default: false)"},)json"
+           R"json("max_frames":{"type":"integer","description":"Maximum frames to extract (1-30, default: 5)"},)json"
+           R"json("keyframes_only":{"type":"boolean","description":"True for ultra-fast keyframe decode, false for frame-accurate PTS decode (default: true)"},)json"
+           R"json("max_width":{"type":"integer","description":"Optional max output width in pixels preserving aspect ratio (0 = original, e.g. 1280 for 4K AI analysis)"},)json"
            R"json("hw_accel":{"type":"string","description":"Hardware backend: auto, d3d11va, cuda, vaapi, videotoolbox, or none (default: auto)"})json"
            R"json(},"required":["uri"]}},)json"
            R"json({"name":"extract_audio_wav",)json"
-           R"json("description":"Decode and resample audio from a media file into a clean RIFF/WAVE PCM file (defaults to 16kHz Mono for speech AI pipelines).",)json"
+           R"json("description":"Decode and resample audio from a media file into a clean RIFF/WAVE PCM file (defaults to 16kHz Mono for speech AI pipelines). Supports start_sec seeking and stream_index selection.",)json"
            R"json("inputSchema":{"type":"object","properties":{)json"
            R"json("uri":{"type":"string","description":"Local media file path or stream URL"},)json"
            R"json("output_path":{"type":"string","description":"Output WAV file path (default: ./mff_audio.wav)"},)json"
-           R"json("sample_rate":{"type":"integer","description":"Target sample rate in Hz (default: 16000)"},)json"
+           R"json("sample_rate":{"type":"integer","description":"Target sample rate in Hz (8000-192000, default: 16000)"},)json"
            R"json("channels":{"type":"integer","description":"Target channel count: 1 (mono) or 2 (stereo), default: 1"},)json"
-           R"json("max_seconds":{"type":"number","description":"Optional duration limit in seconds (0 = full audio)"})json"
+           R"json("start_sec":{"type":"number","description":"Start time in seconds to seek before extracting (default: 0)"},)json"
+           R"json("max_seconds":{"type":"number","description":"Optional duration limit in seconds (0 = full audio)"},)json"
+           R"json("stream_index":{"type":"integer","description":"Optional explicit audio stream index (-1 = auto best stream)"})json"
            R"json(},"required":["uri"]}})json"
            R"json(]})json";
 }
@@ -122,6 +131,11 @@ std::string call_tool(const std::string& name, const JsonValue* args) {
         const auto* v = args->find(key);
         return v ? v->as_number(def) : def;
     };
+    auto get_bool = [&](const char* key, bool def) -> bool {
+        if (!args) return def;
+        const auto* v = args->find(key);
+        return (v && v->is_bool()) ? std::get<bool>(v->value) : def;
+    };
 
     if (name == "probe_media") {
         const std::string uri = get_str("uri");
@@ -138,14 +152,36 @@ std::string call_tool(const std::string& name, const JsonValue* args) {
         if (uri.empty()) return tool_text_result("Missing required argument: uri", true);
 
         const std::filesystem::path output_dir = get_str("output_dir", "mff_keyframes");
-        const int64_t raw_max = std::clamp<int64_t>(get_int("max_frames", 5), 1, 20);
-        const std::string hw = get_str("hw_accel", "auto");
+        const int64_t raw_max = std::clamp<int64_t>(get_int("max_frames", 5), 1, 30);
 
         domain::VideoDecodeOptions opts;
         opts.output_format = domain::PixelFormat::RGB24;
-        opts.keyframes_only = true;
+        opts.keyframes_only = get_bool("keyframes_only", true);
         opts.max_frames = static_cast<std::size_t>(raw_max);
-        opts.hw_accel = parse_hw_mode(hw);
+        opts.hw_accel = parse_hw_mode(get_str("hw_accel", "auto"));
+        opts.start_sec = get_num("start_sec", 0.0);
+        opts.end_sec = get_num("end_sec", 0.0);
+        opts.interval_sec = get_num("interval_sec", 0.0);
+        opts.even_spread = get_bool("even_spread", false);
+        opts.max_width = static_cast<int>(get_int("max_width", 0));
+
+        if (args) {
+            if (const auto* ts_val = args->find("timestamps_sec")) {
+                if (!ts_val->is_array()) {
+                    return tool_text_result("Invalid timestamps_sec: expected an array of numbers", true);
+                }
+                const auto& arr = std::get<JsonValue::Array>(ts_val->value);
+                for (const auto& item : arr) {
+                    if (!item.is_number()) {
+                        return tool_text_result("Invalid timestamps_sec element: expected number", true);
+                    }
+                    opts.timestamps_sec.push_back(item.as_number());
+                }
+                if (opts.timestamps_sec.size() > opts.max_frames && !args->find("max_frames")) {
+                    opts.max_frames = std::min<std::size_t>(opts.timestamps_sec.size(), 30);
+                }
+            }
+        }
 
         adapters::ffmpeg::FfmpegVideoDecoder decoder;
         adapters::ffmpeg::FfmpegPngSink png_sink(output_dir);
@@ -178,8 +214,10 @@ std::string call_tool(const std::string& name, const JsonValue* args) {
         const std::filesystem::path output_path = get_str("output_path", "mff_audio.wav");
         domain::AudioDecodeOptions opts;
         opts.target_sample_rate = static_cast<int>(std::clamp<int64_t>(get_int("sample_rate", 16000), 8000, 192000));
-        opts.target_channels = static_cast<int>(std::clamp<int64_t>(get_int("channels", 1), 1, 2));
-        opts.max_duration_sec = std::max(0.0, get_num("max_seconds", 0.0));
+        opts.target_channels = static_cast<int>(get_int("channels", 1));
+        opts.start_sec = get_num("start_sec", 0.0);
+        opts.max_duration_sec = get_num("max_seconds", 0.0);
+        opts.stream_index = static_cast<int>(get_int("stream_index", -1));
 
         adapters::ffmpeg::FfmpegAudioDecoder decoder;
         adapters::file::WavFileSink wav_sink(output_path);
@@ -191,6 +229,7 @@ std::string call_tool(const std::string& name, const JsonValue* args) {
             << "\"input\":\"" << json_escape(uri) << "\","
             << "\"output_wav\":\"" << json_escape(std::filesystem::absolute(wav_sink.output_path()).string()) << "\","
             << "\"codec\":\"" << json_escape(stats.codec_name) << "\","
+            << "\"start_sec\":" << std::fixed << std::setprecision(3) << opts.start_sec << ","
             << "\"output_sample_rate\":" << stats.output_sample_rate << ","
             << "\"output_channels\":" << stats.output_channels << ","
             << "\"duration_sec\":" << std::fixed << std::setprecision(3) << stats.duration_sec << ","
@@ -206,9 +245,7 @@ std::string call_tool(const std::string& name, const JsonValue* args) {
 }  // namespace
 
 std::string McpStdioServer::handle_line(const std::string& line) {
-    if (line.empty()) {
-        return "";
-    }
+    if (line.empty()) return "";
 
     JsonValue req;
     try {
@@ -225,9 +262,7 @@ std::string McpStdioServer::handle_line(const std::string& line) {
     }
 
     // JSON-RPC 2.0 notifications omit "id" and must NOT receive a response.
-    if (!id_val) {
-        return "";
-    }
+    if (!id_val) return "";
 
     const std::string id_json = id_val->serialize();
     const std::string method = method_val->as_string();
@@ -244,7 +279,7 @@ std::string McpStdioServer::handle_line(const std::string& line) {
             const std::string result =
                 "{\"protocolVersion\":\"" + json_escape(proto) +
                 "\",\"capabilities\":{\"tools\":{}},"
-                "\"serverInfo\":{\"name\":\"modern-ffmpeg-cpp\",\"version\":\"0.1.0\"}}";
+                "\"serverInfo\":{\"name\":\"modern-ffmpeg-cpp\",\"version\":\"0.1.1\"}}";
             return jsonrpc_ok(id_json, result);
         }
 
@@ -283,9 +318,7 @@ void McpStdioServer::run(std::istream& in, std::ostream& out) {
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
-        if (line.empty()) {
-            continue;
-        }
+        if (line.empty()) continue;
         const std::string response = handle_line(line);
         if (!response.empty()) {
             out << response << "\n";

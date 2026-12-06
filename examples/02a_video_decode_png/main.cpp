@@ -1,6 +1,5 @@
 // Example 02a: Decode video frames and save them as individual PNG files
-// Defaults to extracting 5 keyframes (fast via AVDISCARD_NONKEY + AV_FRAME_FLAG_KEY).
-// Supports --json for AI agents and automation pipelines.
+// v0.1.1: Supports --timestamps 10,20,30, --start/--end, --interval, --even, --max-width, --hw, --json.
 
 #include "mff/adapters/ffmpeg/ffmpeg_png_sink.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
@@ -11,11 +10,38 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
+
+namespace {
+
+mff::domain::HwAccelMode parse_hw_mode(const std::string& s) {
+    if (s == "auto")         return mff::domain::HwAccelMode::Auto;
+    if (s == "d3d11va")      return mff::domain::HwAccelMode::D3D11VA;
+    if (s == "cuda")         return mff::domain::HwAccelMode::CUDA;
+    if (s == "vaapi")        return mff::domain::HwAccelMode::VAAPI;
+    if (s == "videotoolbox") return mff::domain::HwAccelMode::VideoToolbox;
+    return mff::domain::HwAccelMode::None;
+}
+
+void parse_timestamps_csv(const std::string& csv, std::vector<double>& out) {
+    std::stringstream ss(csv);
+    std::string token;
+    while (std::getline(ss, token, ',')) {
+        if (!token.empty()) {
+            out.push_back(std::atof(token.c_str()));
+        }
+    }
+}
+
+}  // namespace
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
-        std::cerr << "Usage: 02a_video_decode_png <media-file> [output-dir] [max-frames=5] [--all-frames] [--json]\n";
+        std::cerr << "Usage: 02a_video_decode_png <media-file> [output-dir] [max-frames=5]\n"
+                  << "       [--timestamps 10,20,30] [--start S] [--end S] [--interval S]\n"
+                  << "       [--even] [--max-width W] [--hw auto|d3d11va|cuda|none]\n"
+                  << "       [--all-frames] [--json]\n";
         return 1;
     }
 
@@ -34,9 +60,23 @@ int main(int argc, char* argv[]) {
         const std::string arg = argv[i];
         if (arg == "--all-frames") {
             options.keyframes_only = false;
+        } else if (arg == "--even") {
+            options.even_spread = true;
         } else if (arg == "--json") {
             json_output = true;
-        } else {
+        } else if (arg == "--timestamps" && i + 1 < argc) {
+            parse_timestamps_csv(argv[++i], options.timestamps_sec);
+        } else if (arg == "--start" && i + 1 < argc) {
+            options.start_sec = std::atof(argv[++i]);
+        } else if (arg == "--end" && i + 1 < argc) {
+            options.end_sec = std::atof(argv[++i]);
+        } else if (arg == "--interval" && i + 1 < argc) {
+            options.interval_sec = std::atof(argv[++i]);
+        } else if (arg == "--max-width" && i + 1 < argc) {
+            options.max_width = std::atoi(argv[++i]);
+        } else if (arg == "--hw" && i + 1 < argc) {
+            options.hw_accel = parse_hw_mode(argv[++i]);
+        } else if (!arg.starts_with("--")) {
             if (positional_idx == 0) {
                 output_dir = arg;
             } else if (positional_idx == 1) {
@@ -59,6 +99,8 @@ int main(int argc, char* argv[]) {
                       << "\"input\":\"" << json_escape(input_uri) << "\","
                       << "\"output_dir\":\"" << json_escape(std::filesystem::absolute(output_dir).string()) << "\","
                       << "\"backend\":\"" << json_escape(stats.backend_name) << "\","
+                      << "\"width\":" << stats.width << ","
+                      << "\"height\":" << stats.height << ","
                       << "\"frames\":" << stats.frames_delivered << ","
                       << "\"elapsed_ms\":" << std::fixed << std::setprecision(2) << stats.elapsed_ms << ","
                       << "\"files\":[";
@@ -72,8 +114,8 @@ int main(int argc, char* argv[]) {
 
         std::cout << "Input  : " << input_uri << "\n";
         std::cout << "Output : " << std::filesystem::absolute(output_dir).string() << "\n";
-        std::cout << "Mode   : " << (options.keyframes_only ? "keyframes only" : "all frames")
-                  << " (max=" << options.max_frames << ", backend=" << stats.backend_name << ")\n";
+        std::cout << "Size   : " << stats.width << "x" << stats.height
+                  << " (backend=" << stats.backend_name << ")\n";
         std::cout << "\nSaved " << stats.frames_delivered << " PNG file(s) in "
                   << std::fixed << std::setprecision(1) << stats.elapsed_ms << " ms:\n";
         for (const auto& file : png_sink.saved_files()) {

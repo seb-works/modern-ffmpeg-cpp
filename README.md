@@ -3,7 +3,7 @@
 [![CI](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
 **A Clean Architecture Modern C++20 media framework & hands-on cookbook built on FFmpeg 7/8+ (`libav*`) and SDL3 — zero deprecated APIs, RAII memory-safe, one-click CMake build.**
 
@@ -25,15 +25,16 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 
 > Full phased roadmap & future extensions: [ROADMAP.md](./ROADMAP.md)
 
-### Release `v0.1.0` — Pure C++20 Core + Native MCP Server (Zero UI Dependencies)
+### Release `v0.1.1` — Pure C++20 Core + Flexible Native MCP Server + Automated QA
 | # | Example | What You Learn | Status |
 |---|---|---|---|
 | 1-1 | [`01_media_info`](./examples/01_media_info) | RAII wrappers, container metadata, streams, modern `AVChannelLayout` | ✅ Done |
-| 1-2a | [`02a_video_decode_png`](./examples/02a_video_decode_png) | `send_packet` / `receive_frame`, `AVDISCARD_NONKEY`, save 5 keyframes as PNGs | ✅ Done |
+| 1-2a | [`02a_video_decode_png`](./examples/02a_video_decode_png) | `send_packet` / `receive_frame`, multi-point `av_seek_frame` (`--timestamps 10,20,30`, `--even`, `--max-width`) | ✅ Done |
 | 1-2b | [`02b_hw_decode`](./examples/02b_hw_decode) | GPU hardware decoding (`D3D11VA` / `CUDA` / `VideoToolbox` / `VAAPI`) + SW fallback | ✅ Done |
 | 1-2c | [`02c_custom_avio`](./examples/02c_custom_avio) | Custom `AVIOContext` — decode directly from memory buffers / custom streams | ✅ Done |
-| 1-3 | [`03_audio_to_wav`](./examples/03_audio_to_wav) | Audio decoding & `SwrContext` resampling to standalone WAV files | ✅ Done |
-| 1-4 | [`mff-mcp-server`](./examples/mcp_server) | Single-binary Native C++20 MCP server (zero Python/Node) for Multimodal LLMs | ✅ Done |
+| 1-3 | [`03_audio_to_wav`](./examples/03_audio_to_wav) | Audio seeking (`--start`), `SwrContext` resampling to standalone WAV (`48kHz Stereo` / `16kHz Mono`) | ✅ Done |
+| 1-4 | [`mff-mcp-server`](./examples/mcp_server) | Single-binary Native C++20 MCP server (`timestamps_sec`, `even_spread`, `max_width`, audio `start_sec`) | ✅ Done |
+| QA | [`tests/`](./tests) & [`scripts/run-qa.ps1`](./scripts/run-qa.ps1) | CMake `CTest` unit tests (`mff_unit_tests`) + 12-case automated QA & portable Win64 Release zip | ✅ Done |
 
 ### Release `v0.2.0` — Pure C++20 Native Playback (`SDL3` + Real-time OSD)
 | # | Example | What You Learn | Status |
@@ -79,8 +80,12 @@ All third-party open-source dependencies are **dynamically linked (`DLL` / `.so`
 # One-command build (auto-loads MSVC x64 environment & copies runtime DLLs next to .exe):
 .\build.bat
 .\build\examples\01_media_info\01_media_info.exe path\to\video.mp4
-.\build\examples\02a_video_decode_png\02a_video_decode_png.exe path\to\video.mp4
+.\build\examples\02a_video_decode_png\02a_video_decode_png.exe path\to\video.mp4 .\out_ts --timestamps 10,20,30 --max-width 1280
+
+# Run unit tests + 12-case automated QA suite:
+.\scripts\run-qa.ps1
 ```
+*(No compiler? Download the prebuilt portable Win64 zip from [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) to run `mff-mcp-server.exe` immediately!)*
 *(CMake resolves each dependency in order: `FFMPEG_DIR`/`SDL3_DIR` env var → `.\third_party\<lib>`, and automatically copies required `.dll` files next to each executable.)*
 
 ### Build (Linux / macOS — `pkg-config`)

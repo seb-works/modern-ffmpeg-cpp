@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>modern-ffmpeg-cpp — Clean Architecture C++20 FFmpeg Framework &amp; Native MCP Server</title>
+  <meta name="description" content="Zero-deprecated Modern C++20 FFmpeg 7/8+ media framework with Clean Architecture, GPU HWAccel, custom AVIOContext, and a zero-Python single-binary native MCP server." />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --border: #243047;
+      --text: #e6edf3;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #34d399;
+      --code-bg: #0d1320;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: radial-gradient(circle at top right, #132238 0%, var(--bg) 50%);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 0 24px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 0; border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; color: #fff; }
+    .brand span { color: var(--accent); }
+    nav { display: flex; gap: 18px; align-items: center; font-size: 0.92rem; }
+    .lang-btn {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 0.85rem;
+    }
+    .lang-btn:hover { border-color: var(--accent); }
+    .hero { padding: 64px 0 48px; }
+    .pill {
+      display: inline-block; font-size: 0.8rem; font-weight: 600;
+      padding: 4px 12px; border-radius: 999px; margin-bottom: 16px;
+      background: rgba(56, 189, 248, 0.12); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    h1 { font-size: clamp(2rem, 4.5vw, 3.1rem); line-height: 1.15; letter-spacing: -0.03em; margin-bottom: 16px; }
+    .lead { font-size: 1.1rem; color: var(--muted); max-width: 720px; margin-bottom: 28px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-block; padding: 11px 20px; border-radius: 10px; font-weight: 600; font-size: 0.95rem;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #061018; border: none;
+    }
+    .btn:hover { text-decoration: none; opacity: 0.92; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin: 28px 0 48px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px;
+    }
+    .card h3 { font-size: 1.05rem; margin-bottom: 8px; color: #fff; }
+    .card p { color: var(--muted); font-size: 0.93rem; }
+    section { padding: 28px 0; border-top: 1px solid var(--border); }
+    h2 { font-size: 1.45rem; margin-bottom: 14px; letter-spacing: -0.02em; }
+    pre {
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; overflow-x: auto; font-size: 0.88rem; line-height: 1.55; margin: 14px 0;
+      color: #dbeafe;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    footer { padding: 36px 0 48px; color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--border); margin-top: 32px; }
+    .ko { display: none; }
+    body.lang-ko .en { display: none; }
+    body.lang-ko .ko { display: block; }
+    body.lang-ko span.ko { display: inline; }
+    body.lang-ko span.en { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">seb-works / <span>modern-ffmpeg-cpp</span></div>
+      <nav>
+        <a href="https://github.com/seb-works/modern-ffmpeg-cpp">GitHub</a>
+        <a href="https://github.com/seb-works/modern-ffmpeg-cpp/releases">Releases</a>
+        <a href="https://github.com/seb-works/modern-ffmpeg-cpp/blob/main/docs/MCP-GUIDE.md">MCP Guide</a>
+        <button class="lang-btn" id="langToggle" type="button">한국어 / EN</button>
+      </nav>
+    </header>
+
+    <div class="hero">
+      <div class="pill">MIT · Modern C++20 · FFmpeg 7/8+ · Official DLLs · Native MCP</div>
+      <h1>
+        <span class="en">Clean Architecture C++20 FFmpeg Framework &amp; Zero-Python Native MCP Server</span>
+        <span class="ko">클린 아키텍처 Modern C++20 FFmpeg 프레임워크 &amp; 네이티브 MCP 서버</span>
+      </h1>
+      <p class="lead en">
+        Zero deprecated FFmpeg APIs, RAII memory safety, official prebuilt LGPL DLL linking, and a single-binary native MCP server that lets AI agents inspect 4K video keyframes and extract 16kHz audio in milliseconds.
+      </p>
+      <p class="lead ko">
+        Deprecated API 제로, RAII 메모리 안전, 공식 LGPL 프리빌드 DLL 동적 링크 기반의 C++20 미디어 프레임워크와 Python/Node 없이 단일 바이너리로 동작하는 네이티브 MCP 서버를 제공합니다.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/seb-works/modern-ffmpeg-cpp/releases">Download Portable Win64 Zip</a>
+        <a class="btn" href="https://github.com/seb-works/modern-ffmpeg-cpp">View Source on GitHub</a>
+        <a class="btn" href="https://github.com/seb-works/modern-ffmpeg-cpp/blob/main/docs/DESIGN-AND-IMPLEMENTATION.md">Design &amp; Framework Docs</a>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Clean Architecture (CMake Enforced)</h3>
+        <p class="en"><code>mff::domain</code> &amp; <code>mff::application</code> contain zero FFmpeg or SDL3 headers. Swap sinks (PNG, WAV, MCP, SDL3) without touching core logic.</p>
+        <p class="ko"><code>mff::domain</code>과 <code>mff::application</code>에 FFmpeg/SDL3 헤더가 전혀 없어 PNG·WAV·MCP·SDL3 어댑터를 코어 수정 없이 교체할 수 있습니다.</p>
+      </div>
+      <div class="card">
+        <h3>Zero-Python Native C++20 MCP</h3>
+        <p class="en">Single <code>mff-mcp-server.exe</code> over <code>stdio</code> JSON-RPC 2.0: <code>probe_media</code>, GPU-accelerated timestamp <code>extract_keyframes</code>, and <code>extract_audio_wav</code>.</p>
+        <p class="ko">Python/Node 설치 없이 단일 바이너리로 <code>probe_media</code>, 지정 시점 <code>extract_keyframes</code>(GPU 가속), <code>extract_audio_wav</code>를 AI 에이전트에 연결합니다.</p>
+      </div>
+      <div class="card">
+        <h3>Real Production Recipes</h3>
+        <p class="en">GPU HWAccel (<code>D3D11VA</code>/<code>CUDA</code>/<code>VAAPI</code>/<code>VideoToolbox</code>) with SW fallback, custom in-memory <code>AVIOContext</code>, and 5.1→16kHz Mono <code>SwrContext</code>.</p>
+        <p class="ko">GPU 하드웨어 디코딩+SW 폴백, 메모리 버퍼 커스텀 <code>AVIOContext</code>, 5.1→16kHz 모노 <code>SwrContext</code>, 그리고 곧 추가될 SDL3 실시간 OSD·GPU 색변환 셰이더까지.</p>
+      </div>
+    </div>
+
+    <section>
+      <h2><span class="en">10-Second MCP Setup (Antigravity / Claude Desktop / Cursor)</span><span class="ko">10초 MCP 연결 설정 (Antigravity / Claude Desktop / Cursor)</span></h2>
+      <pre>{
+  "mcpServers": {
+    "modern-ffmpeg": {
+      "command": "C:/path/to/modern-ffmpeg-cpp/bin/mff-mcp-server.exe"
+    }
+  }
+}</pre>
+      <p class="en" style="color:var(--muted);">Ask your AI agent: <em>"Probe this 4K video, extract 1280px keyframes at 10s, 20s, and 30s, and export 15s of 16kHz mono WAV starting at 10s."</em></p>
+      <p class="ko" style="color:var(--muted);">AI 에이전트 프롬프트 예시: <em>"이 4K 영상의 메타데이터를 확인하고, 10초·20초·30초 키프레임을 1280px PNG로 뽑아 분석한 뒤 10초부터 15초간 16kHz 모노 WAV로 추출해 줘."</em></p>
+    </section>
+
+    <section>
+      <h2><span class="en">Release Roadmap</span><span class="ko">릴리스 로드맵</span></h2>
+      <table>
+        <thead>
+          <tr><th>Release</th><th>Scope</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>v0.1.x</strong></td><td>Clean Architecture C++20 Core (<code>01_media_info</code>, <code>02a_png</code>, <code>02b_hw_decode</code>, <code>02c_custom_avio</code>, <code>03_audio_to_wav</code>) + Native C++20 MCP Server + CTest + Portable Win64 Release</td><td>Live</td></tr>
+          <tr><td><strong>v0.2.0</strong></td><td>SDL3 Native Playback (<code>SDL_Texture</code> YUV420P, <code>SDL_AudioStream</code>, Audio-Master A/V Sync, Seek/Resync) + <code>Tab</code>/<code>I</code> Real-time OSD Telemetry Overlay</td><td>Next</td></tr>
+          <tr><td><strong>v0.3.0</strong></td><td>SW/CUDA Scaling, <code>libavfilter</code> Frame Quality Analysis (<code>signalstats</code>/<code>scdet</code>/<code>ebur128</code> + MCP), SDL3 <code>SDL_GPU</code> Color-Conversion &amp; Post-Processing Shaders</td><td>Planned</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      Built by <a href="https://github.com/seb-works">seb-works</a> · Source MIT License · FFmpeg dynamically linked via official LGPL shared builds.
+    </footer>
+  </div>
+  <script>
+    const btn = document.getElementById("langToggle");
+    if ((navigator.language || "").toLowerCase().startsWith("ko")) {
+      document.body.classList.add("lang-ko");
+    }
+    btn.addEventListener("click", () => document.body.classList.toggle("lang-ko"));
+  </script>
+</body>
+</html>

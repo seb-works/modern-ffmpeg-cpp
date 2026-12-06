@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(modern_ffmpeg_cpp VERSION 0.2.0 LANGUAGES CXX)
+project(modern_ffmpeg_cpp VERSION 0.1.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -135,10 +135,14 @@ add_subdirectory(src/adapters/file)
 add_subdirectory(src/adapters/ffmpeg)
 add_subdirectory(src/adapters/mcp)
 
-# Release v0.1.0 — Pure C++20 Core Examples + Native MCP Server
+# Release v0.1.x — Pure C++20 Core Examples + Native MCP Server
 add_subdirectory(examples/01_media_info)
 add_subdirectory(examples/02a_video_decode_png)
 add_subdirectory(examples/02b_hw_decode)
 add_subdirectory(examples/02c_custom_avio)
 add_subdirectory(examples/03_audio_to_wav)
 add_subdirectory(examples/mcp_server)
+
+# Automated Unit Tests (CTest)
+enable_testing()
+add_subdirectory(tests)

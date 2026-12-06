@@ -7,6 +7,13 @@ REM   .\build.bat                    (build all examples)
 REM   .\build.bat 01_media_info      (build a specific target)
 
 set "TARGET=%~1"
+if "%TARGET%"=="--clean" (
+    if exist "build" rmdir /s /q build
+    set "TARGET=%~2"
+)
+
+REM Force English MSVC diagnostics so Ninja accurately tracks /showIncludes header deps on non-English Windows
+set "VSLANG=1033"
 
 REM 1. Locate Visual Studio (BuildTools / Community / Professional / Enterprise)
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"

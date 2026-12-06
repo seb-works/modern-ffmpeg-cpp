@@ -18,10 +18,10 @@ Organized into **shippable milestone releases** so every stage delivers runnable
 
 ## 🔧 Release `v0.1.1` — Flexible Query Parameters, Edge-Case Validation & Test Automation
 
-- [ ] **Flexible Video Extraction (`02a` & MCP)**: Support `timestamps_sec` (e.g. `[10, 20, 30]`), `start_sec`/`end_sec` range, `interval_sec`, `even_spread`, `keyframes_only` toggle, and aspect-preserving `max_width` resize via fast `av_seek_frame`
-- [ ] **Flexible Audio Extraction (`03` & MCP)**: Support `start_sec` seeking and `stream_index` selection
-- [ ] **Strict Input & Boundary Validation**: Safe handling for negative timestamps, inverted ranges (`end < start`), out-of-duration seeks, invalid stream indices, and clamped limits
-- [ ] **Expanded Automated Testing**: Local one-click QA suite (`scripts/run-qa.ps1`), CMake `CTest` unit tests (`MiniJsonParser`, `MemoryByteStream`, `WavFileSink`, `McpStdioServer`), and Linux CI `ASan`/`UBSan` leak checks
+- [x] **Flexible Video Extraction (`02a` & MCP)**: Support `timestamps_sec` (e.g. `[10, 20, 30]`), `start_sec`/`end_sec` range, `interval_sec`, `even_spread`, `keyframes_only` toggle, and aspect-preserving `max_width` resize via fast `av_seek_frame`
+- [x] **Flexible Audio Extraction (`03` & MCP)**: Support `start_sec` seeking and `stream_index` selection
+- [x] **Strict Input & Boundary Validation**: Safe handling for negative timestamps, inverted ranges (`end < start`), out-of-duration seeks, invalid stream indices, and clamped limits
+- [x] **Automated Testing & Release Packaging**: Local one-click 12-case QA suite (`scripts/run-qa.ps1`), CMake `CTest` unit tests (`mff_unit_tests`), GitHub Actions portable Win64 Release zip (`.github/workflows/release.yml`), and GitHub Pages site (`site/index.html`)
 
 ## 🎬 Release `v0.2.0` — Pure C++20 Native Playback (`SDL3` + Real-time OSD)
 
@@ -58,10 +58,10 @@ Organized into **shippable milestone releases** so every stage delivers runnable
 - [x] **1-4 (`mff-mcp-server`)**: Python/Node 없는 단일 바이너리 **네이티브 C++20 MCP 서버** (`probe_media`, 멀티모달 LLM용 HW `extract_keyframes`, `extract_audio_wav`)
 
 ### 🔧 `v0.1.1` — 유연한 조건/인자 처리, 경계 예외 검증 & 테스트 자동화
-- [ ] **비디오·MCP 조건 확장**: 지정 시점(`timestamps_sec: [10, 20, 30]`), 구간(`start_sec`/`end_sec`), 간격(`interval_sec`), 균등 샘플링(`even_spread`), `keyframes_only`, `max_width` 리사이즈
-- [ ] **오디오·MCP 조건 확장**: `start_sec` 시작 시점 Seek + `stream_index` 선택
-- [ ] **경계·예외 조건 검증**: 음수/역전 구간/길이 초과 시점/잘못된 스트림 등 안전한 검증 및 에러 처리
-- [ ] **테스트 자동화 강화**: 원클릭 통합 QA 스크립트(`scripts/run-qa.ps1`), CMake `CTest` 단위 테스트, Linux CI `ASan`/`UBSan` 누수 검증
+- [x] **비디오·MCP 조건 확장**: 지정 시점(`timestamps_sec: [10, 20, 30]`), 구간(`start_sec`/`end_sec`), 간격(`interval_sec`), 균등 샘플링(`even_spread`), `keyframes_only`, `max_width` 리사이즈
+- [x] **오디오·MCP 조건 확장**: `start_sec` 시작 시점 Seek + `stream_index` 선택
+- [x] **경계·예외 조건 검증**: 음수/역전 구간/길이 초과 시점/잘못된 스트림 등 안전한 검증 및 에러 처리
+- [x] **테스트 자동화 & 배포 자동화**: 원클릭 12케이스 QA 스크립트(`scripts/run-qa.ps1`), CMake `CTest` 단위 테스트(`mff_unit_tests`), GitHub Release Win64 포터블 zip 자동 패키징, GitHub Pages 랜딩 페이지
 
 ### 🎬 `v0.2.0` — 순수 C++20 네이티브 플레이어 (`SDL3` + 실시간 OSD)
 - [ ] **2-1 (`04_sdl3_video_render`)**: SDL3 `SDL_Texture` 비디오 렌더링 + **단축키(`Tab`/`I`) 실시간 OSD 오버레이** (SW/HW 디코딩 모드·백엔드, 코덱·컨테이너·FPS·GOP·비트레이트·색공간·색심도)

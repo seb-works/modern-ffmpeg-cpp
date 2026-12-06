@@ -12,8 +12,8 @@ Extract and resample the audio stream from any video/audio file into a standard 
 # Default: 48kHz Stereo WAV
 .\build\examples\03_audio_to_wav\03_audio_to_wav.exe "path\to\video.mp4" .\out_stereo.wav
 
-# Speech AI / whisper.cpp ready: 16kHz Mono WAV (first 10 seconds)
-.\build\examples\03_audio_to_wav\03_audio_to_wav.exe "path\to\video.mp4" .\out_16k.wav --16k-mono --max-sec 10 --json
+# Speech AI / whisper.cpp ready: 16kHz Mono WAV (10 seconds starting at 10s, v0.1.1)
+.\build\examples\03_audio_to_wav\03_audio_to_wav.exe "path\to\video.mp4" .\out_16k.wav --16k-mono --start 10 --max-sec 10 --json
 ```
 
 ---
@@ -26,8 +26,8 @@ Extract and resample the audio stream from any video/audio file into a standard 
 # 기본 실행: 48kHz Stereo WAV 저장
 .\build\examples\03_audio_to_wav\03_audio_to_wav.exe "C:\경로\영상.mp4" .\out_stereo.wav
 
-# 음성 AI(whisper.cpp 등) 입력 규격: 16kHz Mono WAV (앞 10초 추출)
-.\build\examples\03_audio_to_wav\03_audio_to_wav.exe "C:\경로\영상.mp4" .\out_16k.wav --16k-mono --max-sec 10 --json
+# 음성 AI(whisper.cpp 등) 입력 규격: 16kHz Mono WAV (10초부터 10초간 추출, v0.1.1)
+.\build\examples\03_audio_to_wav\03_audio_to_wav.exe "C:\경로\영상.mp4" .\out_16k.wav --16k-mono --start 10 --max-sec 10 --json
 ```
 
 ### 핵심 포인트
