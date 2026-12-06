@@ -1,0 +1,92 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace mff::domain {
+
+enum class PixelFormat {
+    RGB24,
+    RGBA32,
+};
+
+enum class HwAccelMode {
+    None,          // Force software (CPU) decoding
+    Auto,          // Auto-select platform GPU backend, fallback to SW on failure
+    D3D11VA,       // Windows Direct3D 11 Video Acceleration
+    CUDA,          // NVIDIA NVDEC / CUDA
+    VAAPI,         // Linux VA-API
+    VideoToolbox,  // macOS VideoToolbox
+};
+
+inline const char* to_string(HwAccelMode mode) noexcept {
+    switch (mode) {
+        case HwAccelMode::None:         return "none";
+        case HwAccelMode::Auto:         return "auto";
+        case HwAccelMode::D3D11VA:      return "d3d11va";
+        case HwAccelMode::CUDA:         return "cuda";
+        case HwAccelMode::VAAPI:        return "vaapi";
+        case HwAccelMode::VideoToolbox: return "videotoolbox";
+    }
+    return "none";
+}
+
+struct VideoFrame {
+    int width = 0;
+    int height = 0;
+    PixelFormat format = PixelFormat::RGB24;
+    int stride = 0;
+    double pts_sec = 0.0;
+    std::size_t frame_index = 0;
+    bool is_keyframe = false;
+    std::vector<std::uint8_t> data;
+};
+
+struct VideoDecodeOptions {
+    PixelFormat output_format = PixelFormat::RGB24;
+    HwAccelMode hw_accel = HwAccelMode::None;
+    bool keyframes_only = true;
+    std::size_t max_frames = 5;  // 0 means unlimited
+};
+
+struct DecodeStats {
+    std::size_t frames_delivered = 0;
+    bool used_hw_accel = false;
+    bool fell_back_to_sw = false;
+    std::string backend_name = "SW (cpu)";
+    std::string codec_name;
+    int width = 0;
+    int height = 0;
+    double elapsed_ms = 0.0;
+};
+
+// Interleaved 16-bit signed PCM audio chunk (domain-neutral)
+struct AudioBuffer {
+    int sample_rate = 0;
+    int channels = 0;
+    int num_samples_per_channel = 0;
+    double pts_sec = 0.0;
+    std::vector<std::int16_t> pcm_s16;
+};
+
+struct AudioDecodeOptions {
+    int target_sample_rate = 48000;  // e.g. 48000 (standard) or 16000 (speech AI)
+    int target_channels = 2;         // 1 (mono) or 2 (stereo)
+    int stream_index = -1;           // -1 = auto-select best audio stream
+    double max_duration_sec = 0.0;   // 0.0 = full stream
+};
+
+struct AudioDecodeStats {
+    std::string codec_name;
+    int source_sample_rate = 0;
+    int source_channels = 0;
+    int output_sample_rate = 0;
+    int output_channels = 0;
+    std::size_t total_samples_per_channel = 0;
+    double duration_sec = 0.0;
+    double elapsed_ms = 0.0;
+};
+
+}  // namespace mff::domain

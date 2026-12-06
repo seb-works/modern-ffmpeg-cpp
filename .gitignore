@@ -1,0 +1,41 @@
+# External prebuilt DLLs & headers (downloaded via scripts/setup-deps.ps1)
+third_party/
+
+# Build directories
+build/
+out/
+cmake-build-*/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.dll
+*.so
+*.dylib
+
+# Node / Electron
+node_modules/
+dist/
+*.node
+npm-debug.log*
+
+# Test media artifacts
+test_media/
+out_png/
+out_avio_png/
+mff_keyframes/
+*.mp4
+*.mkv
+*.webm
+*.ppm
+*.png
+*.pcm
+*.wav
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

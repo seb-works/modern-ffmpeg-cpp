@@ -1,0 +1,27 @@
+# modern-ffmpeg-cpp — llms.txt
+
+> Clean Architecture Modern C++20 media framework & cookbook built on FFmpeg 7/8+ (`libav*`) and SDL3.
+> License: MIT (source code). External dependencies dynamically linked from official LGPL/Zlib prebuilt releases.
+
+## Repository Map
+- `docs/DESIGN-AND-IMPLEMENTATION.md`: Thorough EN/KR guide covering Clean Architecture layers, FFmpeg 7/8+ patterns (RAII, HWAccel, AVIO, SwrContext), and CMake framework integration.
+- `docs/MCP-GUIDE.md`: Thorough EN/KR guide explaining MCP, `stdio` JSON-RPC 2.0 flow, Antigravity/Claude/Cursor setup, tool schemas, debugging, and adding custom tools.
+- `docs/TESTING-AND-QA.md`: Manual QA procedure, 18 happy/edge test cases, and current/planned test automation (`CTest`, `run-qa.ps1`, `ASan`/`UBSan`).
+- `ARCHITECTURE.md`: 4-layer Clean Architecture (`mff_domain` <- `mff_application` <- `mff_adapter_*` <- `examples`).
+- `ROADMAP.md`: Phased milestones (Part 1 Core/HW/AVIO/WAV, Part 2 SDL3 Playback/Sync/Seek/OSD, Part 3 Scale/Filters/Analysis/CUDA/SDL3 GPU Shaders, Part 4 MCP Server / Electron / AI / RTSP).
+- `AGENTS.md`: Strict coding, RAII, zero-deprecated FFmpeg, and dynamic-linking rules for AI agents.
+- `scripts/setup-deps.ps1`: Downloads official Windows prebuilt DLLs (FFmpeg LGPL shared + SDL3 VC devel) into `./third_party/`.
+- `build.bat`: One-command Windows MSVC x64 + Ninja build helper.
+
+## Core Modules
+- `src/domain/include/mff/domain/`: Pure C++20 models (`MediaInfo`, `VideoFrame`, `VideoDecodeOptions`) and port interfaces (`IMediaProbe`, `IVideoDecoder`, `IVideoSink`). Zero external headers.
+- `src/application/include/mff/application/`: Use cases (`ProbeMediaUseCase`, `DecodeVideoUseCase`). Depends only on `mff::domain`.
+- `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegPngSink`.
+
+## Current Working Examples (Release v0.1.0)
+- `examples/01_media_info/`: Container & stream metadata probe (`--json`).
+- `examples/02a_video_decode_png/`: Fast keyframe extraction (default 5 keyframes via `AVDISCARD_NONKEY` + `AV_FRAME_FLAG_KEY`) to PNG (`--json`).
+- `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with automatic SW fallback & benchmark (`--json`).
+- `examples/02c_custom_avio/`: In-memory byte stream (`IByteStream` + `MemoryByteStream`) decoding via custom `AVIOContext` (`--json`).
+- `examples/03_audio_to_wav/`: Audio resampling (`swr_alloc_set_opts2` + `AVChannelLayout`) to RIFF/WAVE (`WavFileSink`, `--16k-mono`, `--json`).
+- `examples/mcp_server/`: Single-binary native C++20 `stdio` JSON-RPC 2.0 MCP server (`mff-mcp-server`: `probe_media`, `extract_keyframes`, `extract_audio_wav`).

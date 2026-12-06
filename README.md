@@ -1,0 +1,101 @@
+# modern-ffmpeg-cpp
+
+[![CI](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+
+**A Clean Architecture Modern C++20 media framework & hands-on cookbook built on FFmpeg 7/8+ (`libav*`) and SDL3 — zero deprecated APIs, RAII memory-safe, one-click CMake build.**
+
+Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_register_all`, `avcodec_decode_video2`, `AVPicture`), leak memory, and tangle decoding with UI code.
+
+`modern-ffmpeg-cpp` solves this with a clean **Ports & Adapters** C++20 framework where every step is both a **runnable, self-contained example** and a **reusable library layer** ready for custom players, hardware decoding, custom `AVIOContext` streams, and future bindings (Electron N-API, AI pipelines, RTSP).
+
+---
+
+## Why This Repo?
+
+- **Zero deprecated APIs**: Built against modern FFmpeg 7/8+ (`avcodec_send_packet` / `avcodec_receive_frame`, `AVChannelLayout`, `swr_alloc_set_opts2`, `av_hwdevice_ctx_create`) with C++20 RAII wrappers.
+- **Clean Architecture framework**: `domain` and `application` layers have **zero FFmpeg or SDL3 headers** — swap sinks (`PNG`, `WAV`, `SDL3`, or your own UI/AI backend) without changing core logic.
+- **Real-world production topics**: Covers hardware decoding, custom `AVIOContext` memory streams, SDL3 GPU video & `SDL_AudioStream`, audio-master A/V sync, and seek + resync.
+
+---
+
+## Roadmap & Examples
+
+> Full phased roadmap & future extensions: [ROADMAP.md](./ROADMAP.md)
+
+### Release `v0.1.0` — Pure C++20 Core + Native MCP Server (Zero UI Dependencies)
+| # | Example | What You Learn | Status |
+|---|---|---|---|
+| 1-1 | [`01_media_info`](./examples/01_media_info) | RAII wrappers, container metadata, streams, modern `AVChannelLayout` | ✅ Done |
+| 1-2a | [`02a_video_decode_png`](./examples/02a_video_decode_png) | `send_packet` / `receive_frame`, `AVDISCARD_NONKEY`, save 5 keyframes as PNGs | ✅ Done |
+| 1-2b | [`02b_hw_decode`](./examples/02b_hw_decode) | GPU hardware decoding (`D3D11VA` / `CUDA` / `VideoToolbox` / `VAAPI`) + SW fallback | ✅ Done |
+| 1-2c | [`02c_custom_avio`](./examples/02c_custom_avio) | Custom `AVIOContext` — decode directly from memory buffers / custom streams | ✅ Done |
+| 1-3 | [`03_audio_to_wav`](./examples/03_audio_to_wav) | Audio decoding & `SwrContext` resampling to standalone WAV files | ✅ Done |
+| 1-4 | [`mff-mcp-server`](./examples/mcp_server) | Single-binary Native C++20 MCP server (zero Python/Node) for Multimodal LLMs | ✅ Done |
+
+### Release `v0.2.0` — Pure C++20 Native Playback (`SDL3` + Real-time OSD)
+| # | Example | What You Learn | Status |
+|---|---|---|---|
+| 2-1 | `04_sdl3_video_render` | Direct YUV420P GPU rendering (`SDL_Texture`) + `Tab`/`I` real-time OSD telemetry | 🚧 Next |
+| 2-2 | `05_sdl3_audio_output` | Real-time PCM playback via SDL3 `SDL_AudioStream` | 📋 Planned |
+| 2-3 | `06_sdl3_av_sync` | Multithreaded queues + Audio Master Clock A/V synchronization | 📋 Planned |
+| 2-4 | `07_sdl3_seek_resync` | Seeking (`av_seek_frame` + `avcodec_flush_buffers`) & clock resynchronization | 📋 Planned |
+
+### Release `v0.3.0` — Scaling, Filters, Analysis, CUDA & SDL3 GPU Color Shaders
+| # | Example | What You Learn | Status |
+|---|---|---|---|
+| 3-1 | `08_sw_scale_colorspace` | Software scaling (`SwsContext`) + color space/range conversion (`BT.601`/`BT.709`) | 📋 Planned |
+| 3-2 | `09_audio_filter_convert` | Audio channel/format conversion & `libavfilter` chains (`5.1→Stereo`, `loudnorm`, `atempo`) | 📋 Planned |
+| 3-3 | `10_filtergraph_analysis` | Frame analysis tools via `libavfilter` metadata (`signalstats`, `scdet`, `ebur128`) + MCP tool | 📋 Planned |
+| 3-4 | `11_hw_scale_cuda` | CUDA hardware scaling (`scale_cuda` filter graph) + automatic SW fallback | 📋 Planned |
+| 3-5 | `12_sdl3_gpu_shader` | SDL3 `SDL_GPU` color-conversion & post-processing shaders (YUV/NV12/P010→RGB, BT.601/709/2020, Limited↔Full, effects) | 📋 Planned |
+
+### Release `v1.0.0+` — Ecosystem Extensions (Reusing This C++ Framework)
+- **Electron N-API Wrapping & Service**: Wrap the pure C++ core with `node-addon-api` for desktop apps/services
+- **Local AI Subtitles (`whisper.cpp`)**: Plug in an `IAudioSink` for in-memory speech-to-text
+- **RTSP Multi-Stream Viewer**: Plug in a reconnecting network `IMediaSource`
+
+---
+
+## Quick Start
+
+### Prerequisites (Official Prebuilt Dynamic Libraries Only)
+All third-party open-source dependencies are **dynamically linked (`DLL` / `.so` / `.dylib`)** from official distributions — no binaries committed to Git, no static source vendoring.
+- C++20 compiler (MSVC 2022, GCC 11+, or Clang 14+)
+- CMake 3.20+ & Ninja
+- **FFmpeg 7.x / 8.x LGPL Shared** (Windows: official [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases) linked from [ffmpeg.org](https://ffmpeg.org/download.html), Linux/macOS: `apt`/`brew`)
+- **SDL3 Shared** *(for Part 2+)* (Windows: official [libsdl-org/SDL Releases](https://github.com/libsdl-org/SDL/releases) `SDL3-devel-*-VC.zip`, Linux/macOS: `apt`/`brew`)
+
+### Build (Windows — MSVC + Official DLLs)
+```powershell
+# Option 1 (Recommended): auto-download official FFmpeg LGPL + SDL3 VC DLL packages into .\third_party\
+.\scripts\setup-deps.ps1
+
+# Option 2 (Manual): extract official packages into .\third_party\ffmpeg and .\third_party\sdl3
+#                    OR point FFMPEG_DIR / SDL3_DIR environment variables to your existing folders.
+
+# One-command build (auto-loads MSVC x64 environment & copies runtime DLLs next to .exe):
+.\build.bat
+.\build\examples\01_media_info\01_media_info.exe path\to\video.mp4
+.\build\examples\02a_video_decode_png\02a_video_decode_png.exe path\to\video.mp4
+```
+*(CMake resolves each dependency in order: `FFMPEG_DIR`/`SDL3_DIR` env var → `.\third_party\<lib>`, and automatically copies required `.dll` files next to each executable.)*
+
+### Build (Linux / macOS — `pkg-config`)
+```bash
+sudo apt install build-essential cmake ninja-build pkg-config libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev
+
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/examples/01_media_info/01_media_info path/to/video.mp4
+./build/examples/02a_video_decode_png/02a_video_decode_png path/to/video.mp4
+```
+
+---
+
+## License & FFmpeg Compliance Note
+
+- This repository's source code is licensed under the **MIT License**.
+- **FFmpeg Licensing**: Linking dynamically against an **LGPL** build of FFmpeg (without `--enable-gpl` / `libx264`) allows commercial closed-source distribution when you comply with LGPL requirements (dynamic linking, license notice, user ability to replace FFmpeg shared libraries). Always verify the build configuration of the FFmpeg binaries you ship.

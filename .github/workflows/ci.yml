@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install FFmpeg dev libraries and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config ffmpeg \
+            libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev libavfilter-dev
+
+      - name: Run doc & security quality gate
+        run: node scripts/check-docs.mjs
+
+      - name: Configure & Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Smoke test Part 1 examples
+        run: |
+          ffmpeg -y -f lavfi -i testsrc=duration=2:size=320x240:rate=30 \
+                 -f lavfi -i sine=frequency=440:duration=2 \
+                 -g 10 -c:v mpeg4 -c:a aac test_clip.mp4
+          ./build/examples/01_media_info/01_media_info test_clip.mp4 --json
+          ./build/examples/02a_video_decode_png/02a_video_decode_png test_clip.mp4 out_png 5 --json
+          ./build/examples/02b_hw_decode/02b_hw_decode test_clip.mp4 --benchmark --frames 15 --json
+          ./build/examples/02c_custom_avio/02c_custom_avio test_clip.mp4 --frames 3 --json
+          ./build/examples/03_audio_to_wav/03_audio_to_wav test_clip.mp4 out_16k.wav --16k-mono --json
+          printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}\n{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"probe_media","arguments":{"uri":"test_clip.mp4"}}}\n' | ./build/examples/mcp_server/mff-mcp-server
+          ls -lh out_png/*.png out_16k.wav
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download FFmpeg LGPL shared dev build
+        shell: pwsh
+        run: |
+          $url = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-lgpl-shared-8.1.zip"
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_ext -Force
+          $dir = (Get-ChildItem ffmpeg_ext -Directory | Select-Object -First 1).FullName
+          Move-Item $dir C:\ffmpeg
+          "FFMPEG_DIR=C:\ffmpeg" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Setup MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure, Build, and Smoke Test
+        shell: cmd
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFFMPEG_DIR=C:\ffmpeg
+          cmake --build build
+          C:\ffmpeg\bin\ffmpeg.exe -y -f lavfi -i testsrc=duration=2:size=320x240:rate=30 -f lavfi -i sine=frequency=440:duration=2 -g 10 -c:v mpeg4 -c:a aac test_clip.mp4
+          .\build\examples\01_media_info\01_media_info.exe test_clip.mp4 --json
+          .\build\examples\02a_video_decode_png\02a_video_decode_png.exe test_clip.mp4 out_png 5 --json
+          .\build\examples\02b_hw_decode\02b_hw_decode.exe test_clip.mp4 --benchmark --frames 15 --json
+          .\build\examples\02c_custom_avio\02c_custom_avio.exe test_clip.mp4 --frames 3 --json
+          .\build\examples\03_audio_to_wav\03_audio_to_wav.exe test_clip.mp4 out_16k.wav --16k-mono --json
+          dir out_png\*.png out_16k.wav
