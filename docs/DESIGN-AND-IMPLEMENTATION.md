@@ -20,20 +20,24 @@ examples/ (Composition Roots — 50-150 lines each)
    ├── 02b_hw_decode        ──► DecodeVideoUseCase  + FfmpegVideoDecoder (HWAccel + SW fallback)
    ├── 02c_custom_avio      ──► FfmpegAvioVideoDecoder + MemoryByteStream (IByteStream)
    ├── 03_audio_to_wav      ──► ExtractAudioUseCase + FfmpegAudioDecoder + WavFileSink
-   └── mff-mcp-server       ──► McpStdioServer      + all Application Use Cases
+   ├── mff-mcp-server       ──► McpStdioServer      + all Application Use Cases
+   ├── 04_sdl3_video_render ──► PlaybackEngine      + FfmpegPlaybackSource + Sdl3VideoSink (YUV420P + OSD)
+   ├── 05_sdl3_audio_output ──► PlaybackEngine      + FfmpegPlaybackSource + Sdl3AudioSink (SDL_AudioStream)
+   ├── 06_sdl3_av_sync      ──► PlaybackEngine      + FfmpegPlaybackSource + Sdl3VideoSink + Sdl3AudioSink (Audio Master Clock)
+   └── 07_sdl3_seek_resync  ──► PlaybackEngine      + Interactive Seek/Pause/OSD + Serial Flush & Clock Resync
 
 src/adapters/ (Infrastructure — isolates external C/C++ libraries)
    ├── mff::adapter_ffmpeg  ──► links mff::domain + ffmpeg::all (LGPL shared DLLs)
    ├── mff::adapter_file    ──► links ONLY mff::domain (pure C++20: WavFileSink, MemoryByteStream)
    ├── mff::adapter_mcp     ──► links mff::application + adapters (zero Python/Node stdio MCP)
-   └── mff::adapter_sdl3    ──► (v0.2.0) links ONLY mff::domain + sdl3::shared (zero FFmpeg headers!)
+   └── mff::adapter_sdl3    ──► links ONLY mff::domain + sdl3::shared (zero FFmpeg headers!)
 
 src/application/ (mff::application — links ONLY mff::domain)
-   └── ProbeMediaUseCase, DecodeVideoUseCase, ExtractAudioUseCase
+   └── ProbeMediaUseCase, DecodeVideoUseCase, ExtractAudioUseCase, PlaybackEngine (BoundedQueue + A/V Sync + Seek)
 
 src/domain/ (mff::domain — pure C++20 STL, ZERO external dependencies)
-   ├── Models: MediaInfo, VideoFrame, VideoDecodeOptions, DecodeStats, AudioBuffer, AudioDecodeOptions
-   └── Ports : IByteStream, IMediaProbe, IVideoDecoder, ICustomIoVideoDecoder, IVideoSink, IAudioDecoder, IAudioSink
+   ├── Models: MediaInfo, VideoFrame (RGB24/RGBA32/YUV420P + ColorInfo), AudioBuffer, DecodeStats, PlaybackTelemetry, PlaybackClock
+   └── Ports : IByteStream, IMediaProbe, IVideoDecoder, ICustomIoVideoDecoder, IVideoSink, IAudioDecoder, IAudioSink, IPlaybackSource, IVideoDisplay, IAudioOutput, IClock
 ```
 
 **Why this matters**: If `mff::application` accidentally tries `#include <libavformat/avformat.h>`, CMake fails the build immediately because `mff::application` does not inherit FFmpeg include paths.
@@ -77,6 +81,13 @@ And for error reporting, C99's `av_err2str()` fails in C++ — we replace it wit
 2. Size output buffers safely via `swr_get_out_samples()`.
 3. On EOF, flush BOTH the decoder (`avcodec_send_packet(ctx, nullptr)`) AND the resampler (`swr_convert(..., nullptr, 0)`).
 4. Stream S16LE PCM into pure-C++ `WavFileSink`, which writes a 44-byte RIFF/WAVE header and backpatches exact chunk sizes on `finish()`.
+
+#### 2.6 SDL3 Native Playback, Real-time Telemetry OSD, A/V Sync & Seek (`v0.2.0`: `04`–`07`)
+1. **Strict Adapter Boundary**: `mff::adapter_sdl3` links ONLY `mff::domain` + `sdl3::shared`. It never sees FFmpeg types, and `mff::application::PlaybackEngine` never sees FFmpeg or SDL3 headers.
+2. **Direct Planar YUV420P GPU Upload (`04_sdl3_video_render`)**: `FfmpegPlaybackSource` outputs planar `PixelFormat::YUV420P` frames (with hardware decoding + automatic SW fallback) alongside full color metadata (`bit_depth`, `color_space`, `color_range`, `color_transfer`, `color_primaries`). `Sdl3VideoSink` uploads planes directly via `SDL_UpdateYUVTexture()` onto `SDL_PIXELFORMAT_IYUV`, avoiding CPU RGB conversion.
+3. **Zero-Dependency Real-time OSD (`Tab` / `I`)**: `Sdl3VideoSink` draws a translucent HUD panel using SDL3's built-in `SDL_RenderDebugText()` (zero TTF/font DLL dependencies) displaying decode backend (`SW (cpu)` vs `HW (...)`), container, video/audio codecs, resolution, source/render FPS, live GOP length, average & live sliding-window bitrate, pixel format, bit depth, color space/range/transfer/primaries, PTS, A/V drift (ms), and dropped frames.
+4. **Audio Master Clock & Multithreaded Queues (`05`–`06`)**: `PlaybackEngine` coordinates a producer thread (`IPlaybackSource::read_next()`), bounded serial-tagged video/audio queues, an audio consumer thread pushing S16LE PCM into `SDL_AudioStream` (`Sdl3AudioSink`), and the main render thread (required by OS windowing). The audio thread updates `PlaybackClock` as `buf.pts_sec - audio_output->queued_duration_sec()`, and the video loop paces frames against `clock.now_sec()` (sleeping when early, dropping when >100 ms late).
+5. **Generation-Tagged Seek & Resync (`07_sdl3_seek_resync`)**: On `Left`/`Right` (±5 s) or programmatic seek, `PlaybackEngine` records the target timestamp and bumps the queue `serial`. The producer executes `av_seek_frame(AVSEEK_FLAG_BACKWARD)` + `avcodec_flush_buffers()` + fast-forward to target PTS, flushes video/audio queues and `SDL_ClearAudioStream()`, and resets `PlaybackClock` cleanly without stale frames leaking across seeks.
 
 ---
 
@@ -139,8 +150,8 @@ int main() {
 일반적인 FFmpeg 예제는 디먹싱·디코딩·색공간 변환·파일 저장·화면 출력이 600줄짜리 `main()` 하나에 뒤섞여 있어, CLI 도구에서 SDL3 플레이어나 MCP 서버, Electron 네이티브 모듈로 확장할 때 코드를 통째로 다시 짜야 합니다.
 
 `modern-ffmpeg-cpp`는 CMake 타겟 분리를 통해 **의존성이 항상 안쪽(`domain`)으로만 향하도록 컴파일 시점에 강제**합니다:
-- **`mff::domain`** (`src/domain`): 외부 라이브러리 의존성 **0%**. 순수 C++20 모델(`MediaInfo`, `VideoFrame`, `AudioBuffer`, `DecodeStats`)과 포트 인터페이스(`IByteStream`, `IMediaProbe`, `IVideoDecoder`, `IVideoSink`, `IAudioDecoder`, `IAudioSink`)만 정의.
-- **`mff::application`** (`src/application`): 오직 `mff::domain`만 의존하는 유즈케이스(`ProbeMediaUseCase`, `DecodeVideoUseCase`, `ExtractAudioUseCase`). FFmpeg나 SDL3 헤더를 실수로 `#include`하면 즉시 컴파일 에러 발생.
+- **`mff::domain`** (`src/domain`): 외부 라이브러리 의존성 **0%**. 순수 C++20 모델(`MediaInfo`, `VideoFrame(YUV420P+ColorInfo)`, `AudioBuffer`, `DecodeStats`, `PlaybackTelemetry`, `PlaybackClock`)과 포트 인터페이스(`IByteStream`, `IMediaProbe`, `IVideoDecoder`, `IVideoSink`, `IAudioDecoder`, `IAudioSink`, `IPlaybackSource`, `IVideoDisplay`, `IAudioOutput`, `IClock`)만 정의.
+- **`mff::application`** (`src/application`): 오직 `mff::domain`만 의존하는 유즈케이스(`ProbeMediaUseCase`, `DecodeVideoUseCase`, `ExtractAudioUseCase`) 및 멀티스레드 재생·A/V 동기화·Seek 엔진(`PlaybackEngine`). FFmpeg나 SDL3 헤더를 실수로 `#include`하면 즉시 컴파일 에러 발생.
 - **`mff::adapter_ffmpeg` / `mff::adapter_file` / `mff::adapter_mcp` / `mff::adapter_sdl3`**: 외부 라이브러리와 입출력 구현을 각각 독립 어댑터로 격리.
 - **`examples/`**: 필요한 어댑터를 유즈케이스에 조립(Composition Root)해 실행하는 50~150줄짜리 진입점.
 
@@ -154,6 +165,7 @@ int main() {
    - *4K 실측 교훈*: GPU 디코딩 후 매 프레임을 PCIe로 CPU에 복사하고 SW `sws_scale`을 돌리면 오히려 CPU보다 느릴 수 있습니다. 진정한 GPU 가속은 프레임을 GPU에 유지하는 `v0.3.0`(`scale_cuda`, `SDL_GPU` 색변환 셰이더)에서 완성됩니다.
 4. **커스텀 `AVIOContext` (`02c_custom_avio`)**: 파일 경로 없이 `IByteStream` 인터페이스(메모리 버퍼, 암호화 스트림 등)로 디코딩합니다. 종료 시 반드시 **`fmt_ctx`를 먼저 닫고 → `av_freep(&avio->buffer)` → `avio_context_free(&avio)`** 순서를 지켜야 안전합니다.
 5. **최신 오디오 리샘플링 & WAV 저장 (`03_audio_to_wav`)**: `swr_alloc_set_opts2` + `AVChannelLayout`으로 5.1 AC3도 16kHz Mono/48kHz Stereo로 안전하게 다운믹스하며, EOF 시 디코더와 리샘플러를 모두 드레인한 뒤 순수 C++ `WavFileSink`로 44바이트 RIFF/WAVE 헤더 크기를 정확히 기록합니다.
+6. **SDL3 네이티브 재생 · 실시간 OSD · A/V 동기화 · Seek (`v0.2.0`: `04`~`07`)**: `FfmpegPlaybackSource`가 평면 `YUV420P` 프레임(HW 가속 + SW 폴백)과 색공간·색심도·패킷 메타데이터를 공급하면, `PlaybackEngine`이 세대(`serial`) 태그가 붙은 Bounded Queue와 **오디오 마스터 클럭(`PlaybackClock`)**으로 A/V를 동기화합니다. `Sdl3VideoSink`는 `SDL_UpdateYUVTexture(SDL_PIXELFORMAT_IYUV)`로 GPU 직접 렌더링과 `SDL_RenderDebugText` 기반 단축키(`Tab`/`I`) 실시간 OSD 오버레이를 추가 폰트 DLL 없이 제공하고, `Sdl3AudioSink`는 `SDL_AudioStream`으로 PCM을 출력하며 Seek 시 큐·디코더·오디오 스트림·클럭을 일괄 플러시해 재동기화합니다.
 
 ---
 

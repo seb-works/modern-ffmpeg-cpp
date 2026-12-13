@@ -11,10 +11,12 @@ namespace mff::adapters::ffmpeg {
 
 namespace {
 
-AVPixelFormat to_png_pix_fmt(domain::PixelFormat fmt) noexcept {
+AVPixelFormat to_png_pix_fmt(domain::PixelFormat fmt) {
     switch (fmt) {
-        case domain::PixelFormat::RGB24:  return AV_PIX_FMT_RGB24;
-        case domain::PixelFormat::RGBA32: return AV_PIX_FMT_RGBA;
+        case domain::PixelFormat::RGB24:   return AV_PIX_FMT_RGB24;
+        case domain::PixelFormat::RGBA32:  return AV_PIX_FMT_RGBA;
+        case domain::PixelFormat::YUV420P:
+            throw std::invalid_argument("FfmpegPngSink requires RGB24 or RGBA32 frames (not YUV420P)");
     }
     return AV_PIX_FMT_RGB24;
 }

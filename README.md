@@ -39,10 +39,10 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 ### Release `v0.2.0` — Pure C++20 Native Playback (`SDL3` + Real-time OSD)
 | # | Example | What You Learn | Status |
 |---|---|---|---|
-| 2-1 | `04_sdl3_video_render` | Direct YUV420P GPU rendering (`SDL_Texture`) + `Tab`/`I` real-time OSD telemetry | 🚧 Next |
-| 2-2 | `05_sdl3_audio_output` | Real-time PCM playback via SDL3 `SDL_AudioStream` | 📋 Planned |
-| 2-3 | `06_sdl3_av_sync` | Multithreaded queues + Audio Master Clock A/V synchronization | 📋 Planned |
-| 2-4 | `07_sdl3_seek_resync` | Seeking (`av_seek_frame` + `avcodec_flush_buffers`) & clock resynchronization | 📋 Planned |
+| 2-1 | [`04_sdl3_video_render`](./examples/04_sdl3_video_render) | Direct YUV420P GPU rendering (`SDL_Texture`) + `Tab`/`I` real-time OSD telemetry | ✅ Done |
+| 2-2 | [`05_sdl3_audio_output`](./examples/05_sdl3_audio_output) | Real-time PCM playback via SDL3 `SDL_AudioStream` | ✅ Done |
+| 2-3 | [`06_sdl3_av_sync`](./examples/06_sdl3_av_sync) | Multithreaded queues + Audio Master Clock A/V synchronization | ✅ Done |
+| 2-4 | [`07_sdl3_seek_resync`](./examples/07_sdl3_seek_resync) | Seeking (`av_seek_frame` + `avcodec_flush_buffers`) & clock resynchronization | ✅ Done |
 
 ### Release `v0.3.0` — Scaling, Filters, Analysis, CUDA & SDL3 GPU Color Shaders
 | # | Example | What You Learn | Status |

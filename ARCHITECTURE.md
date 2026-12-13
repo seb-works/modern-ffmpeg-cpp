@@ -40,11 +40,13 @@ src/domain/ (mff_domain — Pure C++20 Models & Port Interfaces, ZERO external d
 | `IByteStream` | Abstract readable/seekable byte source for custom I/O | `MemoryByteStream`, encrypted/network streams |
 | `IVideoDecoder` | Decode compressed packets into `VideoFrame` (SW / HWAccel) | `FfmpegVideoDecoder`, `FfmpegHwVideoDecoder` |
 | `IAudioDecoder` | Decode & resample audio into normalized `AudioBuffer` | `FfmpegAudioDecoder` |
-| `IVideoSink` | Consume decoded video frames | `FfmpegPngSink`, `Sdl3VideoSink`, `Sdl3GpuShaderSink`, *(future: Electron N-API)* |
-| `IAudioSink` | Consume decoded PCM audio | `WavFileSink`, `Sdl3AudioSink`, *(future: `whisper.cpp`)* |
+| `IVideoSink` | Consume decoded video frames | `FfmpegPngSink`, *(future: Electron N-API)* |
+| `IVideoDisplay` | Render `YUV420P` frames with OSD overlay & poll player commands | `Sdl3VideoSink`, *(v0.3: `Sdl3GpuShaderSink`)* |
+| `IAudioSink` / `IAudioOutput` | Consume decoded PCM audio / real-time audio stream playback | `WavFileSink`, `Sdl3AudioSink`, *(future: `whisper.cpp`)* |
+| `IPlaybackSource` | Streaming demux/decode source with color metadata & `av_seek_frame` | `FfmpegPlaybackSource`, *(future: RTSP source)* |
 | `IVideoFilter` / `IAudioFilter` | Transform frames/PCM (SW scale, color space, CUDA scale, audio filters) | `FfmpegSwScaler`, `FfmpegFilterGraph`, `FfmpegCudaScaler` |
 | `IFrameAnalyzer` | Extract per-frame quality/signal metrics via filter metadata | `FfmpegSignalAnalyzer` (`signalstats`, `scdet`, `ebur128`) |
-| `IClock` | Master playback clock for A/V sync & resync after seeking | `AudioMasterClock`, `SystemClock` |
+| `IClock` | Master playback clock for A/V sync & resync after seeking | `PlaybackClock` (Audio Master / System) |
 
 ---
 

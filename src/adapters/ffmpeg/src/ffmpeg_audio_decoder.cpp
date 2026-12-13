@@ -120,7 +120,12 @@ domain::AudioDecodeStats FfmpegAudioDecoder::decode_audio(
         out.pcm_s16.resize(static_cast<std::size_t>(max_out) * static_cast<std::size_t>(out_channels));
 
         uint8_t* out_planes[1] = { reinterpret_cast<uint8_t*>(out.pcm_s16.data()) };
+#if LIBSWRESAMPLE_VERSION_MAJOR >= 5
         const int converted = swr_convert(swr_ctx.get(), out_planes, max_out, in_data, in_samples);
+#else
+        const int converted = swr_convert(
+            swr_ctx.get(), out_planes, max_out, const_cast<const uint8_t**>(in_data), in_samples);
+#endif
         check(converted, "swr_convert");
         if (converted == 0) return;
 

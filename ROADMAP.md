@@ -25,10 +25,10 @@ Organized into **shippable milestone releases** so every stage delivers runnable
 
 ## 🎬 Release `v0.2.0` — Pure C++20 Native Playback (`SDL3` + Real-time OSD)
 
-- [ ] **2-1 (`04_sdl3_video_render`)**: Direct YUV420P GPU rendering via SDL3 `SDL_Texture` + **hotkey-toggled (`Tab`/`I`) real-time OSD telemetry overlay** (SW/HW decode backend, codec, container, FPS, live GOP, live bitrate, color space, range, bit depth)
-- [ ] **2-2 (`05_sdl3_audio_output`)**: Real-time PCM playback via SDL3 `SDL_AudioStream` (`Sdl3AudioSink`)
-- [ ] **2-3 (`06_sdl3_av_sync`)**: Multithreaded queues + Audio Master Clock A/V synchronization (`PlaybackEngine`)
-- [ ] **2-4 (`07_sdl3_seek_resync`)**: Interactive seeking (`av_seek_frame` + `avcodec_flush_buffers`) with queue flush & clock resynchronization
+- [x] **2-1 (`04_sdl3_video_render`)**: Direct YUV420P GPU rendering via SDL3 `SDL_Texture` + **hotkey-toggled (`Tab`/`I`) real-time OSD telemetry overlay** (SW/HW decode backend, codec, container, FPS, live GOP, live bitrate, color space, range, bit depth)
+- [x] **2-2 (`05_sdl3_audio_output`)**: Real-time PCM playback via SDL3 `SDL_AudioStream` (`Sdl3AudioSink`)
+- [x] **2-3 (`06_sdl3_av_sync`)**: Multithreaded queues + Audio Master Clock A/V synchronization (`PlaybackEngine`)
+- [x] **2-4 (`07_sdl3_seek_resync`)**: Interactive seeking (`av_seek_frame` + `avcodec_flush_buffers`) with queue flush & clock resynchronization
 
 ## ⚡ Release `v0.3.0` — Scaling, Filters, Frame Analysis, CUDA & SDL3 GPU Color Shaders
 
@@ -64,10 +64,10 @@ Organized into **shippable milestone releases** so every stage delivers runnable
 - [x] **테스트 자동화 & 배포 자동화**: 원클릭 12케이스 QA 스크립트(`scripts/run-qa.ps1`), CMake `CTest` 단위 테스트(`mff_unit_tests`), GitHub Release Win64 포터블 zip 자동 패키징, GitHub Pages 랜딩 페이지
 
 ### 🎬 `v0.2.0` — 순수 C++20 네이티브 플레이어 (`SDL3` + 실시간 OSD)
-- [ ] **2-1 (`04_sdl3_video_render`)**: SDL3 `SDL_Texture` 비디오 렌더링 + **단축키(`Tab`/`I`) 실시간 OSD 오버레이** (SW/HW 디코딩 모드·백엔드, 코덱·컨테이너·FPS·GOP·비트레이트·색공간·색심도)
-- [ ] **2-2 (`05_sdl3_audio_output`)**: SDL3 `SDL_AudioStream` 오디오 출력
-- [ ] **2-3 (`06_sdl3_av_sync`)**: **오디오 마스터 클럭 기준** 비디오/오디오 동기화
-- [ ] **2-4 (`07_sdl3_seek_resync`)**: **탐색(Seek) 및 재동기화** (버퍼/큐 플러시 + 클럭 리셋)
+- [x] **2-1 (`04_sdl3_video_render`)**: SDL3 `SDL_Texture` 비디오 렌더링 + **단축키(`Tab`/`I`) 실시간 OSD 오버레이** (SW/HW 디코딩 모드·백엔드, 코덱·컨테이너·FPS·GOP·비트레이트·색공간·색심도)
+- [x] **2-2 (`05_sdl3_audio_output`)**: SDL3 `SDL_AudioStream` 오디오 출력
+- [x] **2-3 (`06_sdl3_av_sync`)**: **오디오 마스터 클럭 기준** 비디오/오디오 동기화
+- [x] **2-4 (`07_sdl3_seek_resync`)**: **탐색(Seek) 및 재동기화** (버퍼/큐 플러시 + 클럭 리셋)
 
 ### ⚡ `v0.3.0` — 스케일, 필터 분석, CUDA & SDL3 GPU 색변환 셰이더
 - [ ] **3-1 (`08_sw_scale_colorspace`)**: SW 스케일링(`SwsContext`) & 색공간/범위 변환 (`BT.601`/`BT.709`, Limited↔Full)

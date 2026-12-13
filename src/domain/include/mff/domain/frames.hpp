@@ -10,6 +10,16 @@ namespace mff::domain {
 enum class PixelFormat {
     RGB24,
     RGBA32,
+    YUV420P,
+};
+
+struct ColorInfo {
+    std::string pixel_format = "unknown";
+    int bit_depth = 8;
+    std::string color_space = "unknown";
+    std::string color_range = "unknown";
+    std::string color_transfer = "unknown";
+    std::string color_primaries = "unknown";
 };
 
 enum class HwAccelMode {
@@ -37,11 +47,19 @@ struct VideoFrame {
     int width = 0;
     int height = 0;
     PixelFormat format = PixelFormat::RGB24;
-    int stride = 0;
+    int stride = 0;  // Packed row stride (RGB24/RGBA32) or Y-plane stride (YUV420P)
     double pts_sec = 0.0;
+    double duration_sec = 0.0;
     std::size_t frame_index = 0;
+    std::size_t packet_bytes = 0;
     bool is_keyframe = false;
-    std::vector<std::uint8_t> data;
+    std::uint64_t serial = 0;
+    ColorInfo color;
+    std::vector<std::uint8_t> data;  // Packed pixels or Y plane
+    int u_stride = 0;
+    int v_stride = 0;
+    std::vector<std::uint8_t> u_data;  // U plane (YUV420P)
+    std::vector<std::uint8_t> v_data;  // V plane (YUV420P)
 };
 
 struct VideoDecodeOptions {
@@ -76,6 +94,7 @@ struct AudioBuffer {
     int channels = 0;
     int num_samples_per_channel = 0;
     double pts_sec = 0.0;
+    std::uint64_t serial = 0;
     std::vector<std::int16_t> pcm_s16;
 };
 

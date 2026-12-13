@@ -14,19 +14,24 @@
 - `build.bat`: One-command Windows MSVC x64 + Ninja build helper.
 
 ## Core Modules
-- `src/domain/include/mff/domain/`: Pure C++20 models (`MediaInfo`, `VideoFrame`, `VideoDecodeOptions`) and port interfaces (`IMediaProbe`, `IVideoDecoder`, `IVideoSink`). Zero external headers.
-- `src/application/include/mff/application/`: Use cases (`ProbeMediaUseCase`, `DecodeVideoUseCase`). Depends only on `mff::domain`.
-- `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegPngSink`.
+- `src/domain/include/mff/domain/`: Pure C++20 models (`MediaInfo`, `VideoFrame` RGB/YUV420P+`ColorInfo`, `AudioBuffer`, `PlaybackTelemetry`, `PlaybackClock`) and port interfaces (`IMediaProbe`, `IVideoDecoder`, `IVideoSink`, `IAudioDecoder`, `IAudioSink`, `IPlaybackSource`, `IVideoDisplay`, `IAudioOutput`, `IClock`). Zero external headers.
+- `src/application/include/mff/application/`: Use cases (`ProbeMediaUseCase`, `DecodeVideoUseCase`, `ExtractAudioUseCase`) and multithreaded `PlaybackEngine` (serial-tagged bounded queues, Audio Master Clock A/V sync, seek & resync). Depends only on `mff::domain`.
+- `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, `FfmpegAudioDecoder`, `FfmpegPngSink`, `FfmpegPlaybackSource`.
+- `src/adapters/sdl3/`: `Sdl3VideoSink` (YUV420P `SDL_Texture` + `Tab`/`I` `SDL_RenderDebugText` real-time OSD), `Sdl3AudioSink` (`SDL_AudioStream`). Zero FFmpeg headers.
 
 ## Live Pages & Automated QA
 - Live Landing Page: https://seb-works.github.io/modern-ffmpeg-cpp/
-- `tests/unit_tests.cpp`: CMake CTest unit tests (`mff_unit_tests`).
+- `tests/unit_tests.cpp`: CMake CTest unit tests (`mff_unit_tests`, including `PlaybackClock`, `TelemetryTracker`, `BoundedSerialQueue`, and mock `PlaybackEngine` A/V + seek tests).
 - `scripts/run-qa.ps1`: One-click 12-case local QA automation (doc gate, build, CTest, CLI happy/negative paths, live MCP verification).
 
-## Current Working Examples (Release v0.1.1)
+## Current Working Examples (Release v0.2.0)
 - `examples/01_media_info/`: Container & stream metadata probe (`--json`).
 - `examples/02a_video_decode_png/`: Fast keyframe & exact-frame extraction to PNG (`--timestamps`, `--start`, `--end`, `--interval`, `--even`, `--max-width`, `--hw`, `--json`).
 - `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with automatic SW fallback & benchmark (`--json`).
 - `examples/02c_custom_avio/`: In-memory byte stream (`IByteStream` + `MemoryByteStream`) decoding via custom `AVIOContext` (`--json`).
 - `examples/03_audio_to_wav/`: Audio resampling (`swr_alloc_set_opts2` + `AVChannelLayout`) to RIFF/WAVE (`WavFileSink`, `--start`, `--max-sec`, `--16k-mono`, `--json`).
-- `examples/mcp_server/`: Single-binary native C++20 `stdio` JSON-RPC 2.0 MCP server (`mff-mcp-server` v0.1.1: `probe_media`, flexible `extract_keyframes`, `extract_audio_wav`).
+- `examples/mcp_server/`: Single-binary native C++20 `stdio` JSON-RPC 2.0 MCP server (`mff-mcp-server`: `probe_media`, flexible `extract_keyframes`, `extract_audio_wav`).
+- `examples/04_sdl3_video_render/`: Direct YUV420P GPU rendering (`SDL_Texture`) + `Tab`/`I` real-time OSD telemetry overlay (`SDL_RenderDebugText`).
+- `examples/05_sdl3_audio_output/`: Real-time PCM playback via SDL3 `SDL_AudioStream`.
+- `examples/06_sdl3_av_sync/`: Multithreaded queues + Audio Master Clock A/V synchronization with live A/V drift telemetry.
+- `examples/07_sdl3_seek_resync/`: Interactive seeking (`Left`/`Right` ±5s, `Space` pause, `Tab`/`I` OSD) with serial queue flush, `av_seek_frame` + `avcodec_flush_buffers`, and clock resync.

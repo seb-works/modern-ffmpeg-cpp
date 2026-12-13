@@ -1,0 +1,81 @@
+#include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
+#include "mff/adapters/sdl3/sdl3_video_sink.hpp"
+#include "mff/application/playback_engine.hpp"
+
+#include <iostream>
+#include <string>
+
+namespace {
+
+mff::domain::HwAccelMode parse_hw_mode(const std::string& val) {
+    if (val == "none" || val == "sw") return mff::domain::HwAccelMode::None;
+    if (val == "d3d11va") return mff::domain::HwAccelMode::D3D11VA;
+    if (val == "cuda") return mff::domain::HwAccelMode::CUDA;
+    if (val == "vaapi") return mff::domain::HwAccelMode::VAAPI;
+    if (val == "videotoolbox") return mff::domain::HwAccelMode::VideoToolbox;
+    return mff::domain::HwAccelMode::Auto;
+}
+
+void print_usage() {
+    std::cerr << "Usage: 04_sdl3_video_render <media_path> [options]\n"
+              << "Options:\n"
+              << "  --hw <auto|none|d3d11va|cuda|vaapi|videotoolbox>  Decode mode (default: auto)\n"
+              << "  --no-osd                                          Start with OSD hidden (Tab/I toggles)\n"
+              << "  --max-frames <N>                                  Stop after N rendered frames\n"
+              << "  --fast                                            Disable real-time pacing (headless QA)\n";
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        print_usage();
+        return 1;
+    }
+
+    const std::string uri = argv[1];
+    mff::application::PlaybackEngineOptions opts;
+    opts.enable_video = true;
+    opts.enable_audio = false;
+    opts.enable_av_sync = true;
+    opts.enable_seek = false;
+    opts.window_title = "04_sdl3_video_render — YUV420P + Real-time OSD";
+
+    try {
+        for (int i = 2; i < argc; ++i) {
+            const std::string arg = argv[i];
+            if (arg == "--hw" && i + 1 < argc) {
+                opts.hw_accel = parse_hw_mode(argv[++i]);
+            } else if (arg == "--no-osd") {
+                opts.start_osd_visible = false;
+            } else if (arg == "--max-frames" && i + 1 < argc) {
+                opts.max_frames = static_cast<std::size_t>(std::stoull(argv[++i]));
+            } else if (arg == "--fast") {
+                opts.realtime_pacing = false;
+            } else if (arg == "--help" || arg == "-h") {
+                print_usage();
+                return 0;
+            } else {
+                std::cerr << "Unknown argument: " << arg << "\n";
+                print_usage();
+                return 1;
+            }
+        }
+
+        mff::adapters::ffmpeg::FfmpegPlaybackSource source;
+        mff::adapters::sdl3::Sdl3VideoSink display;
+        mff::application::PlaybackEngine engine(source, &display, nullptr);
+
+        const auto summary = engine.run(uri, opts);
+        std::cout << "[04_sdl3_video_render] Done | backend=" << summary.decode_backend
+                  << " | codec=" << summary.video_codec
+                  << " | " << summary.width << "x" << summary.height
+                  << " | rendered=" << summary.frames_rendered
+                  << " | dropped=" << summary.dropped_frames
+                  << " | last_pts=" << summary.last_pts_sec << "s\n";
+        return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "Error: " << ex.what() << "\n";
+        return 1;
+    }
+}

@@ -1,0 +1,99 @@
+#include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
+#include "mff/adapters/sdl3/sdl3_audio_sink.hpp"
+#include "mff/adapters/sdl3/sdl3_video_sink.hpp"
+#include "mff/application/playback_engine.hpp"
+
+#include <iostream>
+#include <string>
+
+namespace {
+
+mff::domain::HwAccelMode parse_hw_mode(const std::string& val) {
+    if (val == "none" || val == "sw") return mff::domain::HwAccelMode::None;
+    if (val == "d3d11va") return mff::domain::HwAccelMode::D3D11VA;
+    if (val == "cuda") return mff::domain::HwAccelMode::CUDA;
+    if (val == "vaapi") return mff::domain::HwAccelMode::VAAPI;
+    if (val == "videotoolbox") return mff::domain::HwAccelMode::VideoToolbox;
+    return mff::domain::HwAccelMode::Auto;
+}
+
+void print_usage() {
+    std::cerr << "Usage: 07_sdl3_seek_resync <media_path> [options]\n"
+              << "Hotkeys:\n"
+              << "  Left / Right       Seek -/+ step seconds (default: 5s)\n"
+              << "  Space              Pause / Resume\n"
+              << "  Tab / I            Toggle Real-time Telemetry OSD\n"
+              << "  Esc / Q            Quit\n"
+              << "Options:\n"
+              << "  --hw <mode>              Decode mode (auto|none|d3d11va|cuda|vaapi|videotoolbox)\n"
+              << "  --start <SEC>            Initial start timestamp in seconds\n"
+              << "  --seek-step <SEC>        Arrow key seek step in seconds (default: 5.0)\n"
+              << "  --no-osd                 Start with OSD hidden\n"
+              << "  --max-frames <N>         Stop after N rendered frames\n"
+              << "  --auto-seek-after <N>    Trigger automatic seek after N frames (QA/CI)\n"
+              << "  --auto-seek-to <SEC>     Target timestamp for --auto-seek-after\n"
+              << "  --fast                   Disable real-time pacing (headless QA)\n";
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        print_usage();
+        return 1;
+    }
+
+    const std::string uri = argv[1];
+    mff::application::PlaybackEngineOptions opts;
+    opts.enable_video = true;
+    opts.enable_audio = true;
+    opts.enable_av_sync = true;
+    opts.enable_seek = true;
+    opts.window_title = "07_sdl3_seek_resync — Interactive Player (Left/Right Seek, Space Pause, Tab/I OSD)";
+
+    try {
+        for (int i = 2; i < argc; ++i) {
+            const std::string arg = argv[i];
+            if (arg == "--hw" && i + 1 < argc) {
+                opts.hw_accel = parse_hw_mode(argv[++i]);
+            } else if (arg == "--start" && i + 1 < argc) {
+                opts.start_sec = std::stod(argv[++i]);
+            } else if (arg == "--seek-step" && i + 1 < argc) {
+                opts.seek_step_sec = std::stod(argv[++i]);
+            } else if (arg == "--no-osd") {
+                opts.start_osd_visible = false;
+            } else if (arg == "--max-frames" && i + 1 < argc) {
+                opts.max_frames = static_cast<std::size_t>(std::stoull(argv[++i]));
+            } else if (arg == "--auto-seek-after" && i + 1 < argc) {
+                opts.auto_seek_after_frames = static_cast<std::size_t>(std::stoull(argv[++i]));
+            } else if (arg == "--auto-seek-to" && i + 1 < argc) {
+                opts.auto_seek_target_sec = std::stod(argv[++i]);
+            } else if (arg == "--fast") {
+                opts.realtime_pacing = false;
+            } else if (arg == "--help" || arg == "-h") {
+                print_usage();
+                return 0;
+            } else {
+                std::cerr << "Unknown argument: " << arg << "\n";
+                print_usage();
+                return 1;
+            }
+        }
+
+        mff::adapters::ffmpeg::FfmpegPlaybackSource source;
+        mff::adapters::sdl3::Sdl3VideoSink display;
+        mff::adapters::sdl3::Sdl3AudioSink audio;
+        mff::application::PlaybackEngine engine(source, &display, &audio);
+
+        const auto summary = engine.run(uri, opts);
+        std::cout << "[07_sdl3_seek_resync] Done | backend=" << summary.decode_backend
+                  << " | rendered=" << summary.frames_rendered
+                  << " | dropped=" << summary.dropped_frames
+                  << " | seeks=" << summary.seek_count
+                  << " | last_pts=" << summary.last_pts_sec << "s\n";
+        return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "Error: " << ex.what() << "\n";
+        return 1;
+    }
+}

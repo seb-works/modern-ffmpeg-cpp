@@ -27,13 +27,23 @@ jobs:
           $dir = (Get-ChildItem ffmpeg_ext -Directory | Select-Object -First 1).FullName
           Move-Item $dir C:\ffmpeg
 
+      - name: Download official SDL3 VC devel build
+        shell: pwsh
+        run: |
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/libsdl-org/SDL/releases/latest" -Headers @{ "User-Agent" = "modern-ffmpeg-cpp-release" }
+          $asset = $rel.assets | Where-Object { $_.name -match "^SDL3-devel-.*-VC\.zip$" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile sdl3.zip
+          Expand-Archive -Path sdl3.zip -DestinationPath sdl3_ext -Force
+          $dir = (Get-ChildItem sdl3_ext -Directory | Select-Object -First 1).FullName
+          Move-Item $dir C:\sdl3
+
       - name: Setup MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Configure, Build, and Run CTest
         shell: cmd
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFFMPEG_DIR=C:\ffmpeg
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFFMPEG_DIR=C:\ffmpeg -DSDL3_DIR=C:\sdl3
           cmake --build build
           ctest --test-dir build --output-on-failure
 
@@ -49,13 +59,17 @@ jobs:
           Get-ChildItem -Path build\examples -Recurse -Filter "*.exe" | ForEach-Object {
             Copy-Item $_.FullName -Destination $binDir -Force
           }
-          # Copy official FFmpeg LGPL shared DLLs
+          # Copy official FFmpeg LGPL & SDL3 shared DLLs
           Copy-Item "C:\ffmpeg\bin\*.dll" -Destination $binDir -Force
+          Copy-Item "C:\sdl3\lib\x64\SDL3.dll" -Destination $binDir -Force
 
-          # Copy MIT & FFmpeg LGPL license notices
+          # Copy MIT, FFmpeg LGPL, and SDL3 Zlib license notices
           Copy-Item "LICENSE" -Destination "$stage\LICENSE-MIT.txt" -Force
           if (Test-Path "C:\ffmpeg\LICENSE.txt") {
             Copy-Item "C:\ffmpeg\LICENSE.txt" -Destination "$stage\LICENSE-FFMPEG-LGPL.txt" -Force
+          }
+          if (Test-Path "C:\sdl3\LICENSE.txt") {
+            Copy-Item "C:\sdl3\LICENSE.txt" -Destination "$stage\LICENSE-SDL3-ZLIB.txt" -Force
           }
 
           # Sample mcp_config.json
@@ -81,11 +95,17 @@ jobs:
              .\bin\02b_hw_decode.exe path\to\video.mp4 --benchmark --frames 30
              .\bin\03_audio_to_wav.exe path\to\video.mp4 .\out_16k.wav --16k-mono --start 10 --max-sec 20
 
-          2) Native C++20 MCP Server (Antigravity / Claude Desktop / Cursor):
+          2) SDL3 Native Player & Real-time OSD (v0.2.0):
+             .\bin\04_sdl3_video_render.exe path\to\video.mp4
+             .\bin\05_sdl3_audio_output.exe path\to\video.mp4
+             .\bin\06_sdl3_av_sync.exe path\to\video.mp4
+             .\bin\07_sdl3_seek_resync.exe path\to\video.mp4   (Left/Right: Seek, Space: Pause, Tab/I: OSD)
+
+          3) Native C++20 MCP Server (Antigravity / Claude Desktop / Cursor):
              Point your mcp_config.json "command" to: <unzipped-folder>/bin/mff-mcp-server.exe
 
-          3) LGPL Compliance:
-             FFmpeg shared DLLs in .\bin\ are dynamically linked LGPL builds and may be replaced by the user.
+          4) LGPL & Zlib Compliance:
+             FFmpeg LGPL and SDL3 shared DLLs in .\bin\ are dynamically linked and may be replaced by the user.
           "@ | Set-Content -Path "$stage\QUICKSTART.txt" -Encoding UTF8
 
           $zipName = "modern-ffmpeg-cpp-$tag-win64.zip"

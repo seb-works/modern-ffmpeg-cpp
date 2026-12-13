@@ -3,8 +3,13 @@
 #include "mff/adapters/file/memory_byte_stream.hpp"
 #include "mff/adapters/file/wav_file_sink.hpp"
 #include "mff/adapters/mcp/mcp_server.hpp"
+#include "mff/application/playback_engine.hpp"
+#include "mff/domain/clock.hpp"
 #include "mff/domain/json_util.hpp"
+#include "mff/domain/telemetry.hpp"
 
+#include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -132,6 +137,213 @@ void test_mcp_protocol_and_validation() {
                .find("\"isError\":true") != std::string::npos);
 }
 
+void test_playback_clock() {
+    double fake_mono = 100.0;
+    mff::domain::PlaybackClock clock([&]() { return fake_mono; });
+
+    EXPECT(std::abs(clock.now_sec() - 0.0) < 1e-6);
+    fake_mono += 1.25;
+    EXPECT(std::abs(clock.now_sec() - 1.25) < 1e-6);
+
+    clock.set_paused(true);
+    EXPECT(clock.is_paused());
+    fake_mono += 5.0;
+    EXPECT(std::abs(clock.now_sec() - 1.25) < 1e-6);
+
+    clock.set_paused(false);
+    EXPECT(!clock.is_paused());
+    fake_mono += 0.5;
+    EXPECT(std::abs(clock.now_sec() - 1.75) < 1e-6);
+
+    clock.reset(10.0);
+    EXPECT(std::abs(clock.now_sec() - 10.0) < 1e-6);
+    fake_mono += 0.25;
+    EXPECT(std::abs(clock.now_sec() - 10.25) < 1e-6);
+}
+
+void test_telemetry_tracker() {
+    mff::domain::TelemetryTracker tracker;
+    mff::domain::PlaybackTelemetry base;
+    base.container_format = "mp4";
+    base.video_codec = "h264";
+    base.decode_backend = "HW (d3d11va)";
+    base.width = 1920;
+    base.height = 1080;
+    base.source_fps = 30.0;
+    tracker.init(base);
+
+    // Feed 11 frames: keyframe at 0 and 10 -> GOP = 10, 10 intervals in 0.5s -> 20 fps
+    for (int i = 0; i <= 10; ++i) {
+        mff::domain::VideoFrame f;
+        f.width = 1920;
+        f.height = 1080;
+        f.pts_sec = static_cast<double>(i) * 0.05;
+        f.is_keyframe = (i == 0 || i == 10);
+        f.packet_bytes = 5000;
+        f.color.pixel_format = "yuv420p";
+        f.color.bit_depth = 8;
+        tracker.on_video_frame_presented(f, 10.0 + static_cast<double>(i) * 0.05, f.pts_sec - 0.01, false, true, 0);
+    }
+
+    const auto& t = tracker.current();
+    EXPECT(t.frames_rendered == 11);
+    EXPECT(t.gop_length == 10);
+    EXPECT(std::abs(t.render_fps - 20.0) < 0.5);
+    EXPECT(t.live_bitrate_kbps > 700.0);
+    EXPECT(std::abs(t.av_drift_ms - 10.0) < 0.1);
+}
+
+void test_bounded_serial_queue() {
+    mff::application::BoundedSerialQueue<int> q(4);
+    const auto s1 = q.serial();
+    EXPECT(q.push(10, s1));
+    EXPECT(q.push(20, s1));
+    EXPECT(q.size() == 2);
+
+    // Bump serial flushes stale items
+    const auto s2 = q.flush_and_bump_serial();
+    EXPECT(s2 == s1 + 1);
+    EXPECT(q.size() == 0);
+    EXPECT(!q.push(30, s1));  // stale serial rejected
+    EXPECT(q.push(40, s2));
+
+    std::uint64_t pop_s = 0;
+    auto val = q.pop(pop_s);
+    EXPECT(val.has_value() && *val == 40 && pop_s == s2);
+}
+
+class MockPlaybackSource final : public mff::domain::IPlaybackSource {
+public:
+    mff::domain::PlaybackStreamMeta open(
+        const std::string&,
+        const mff::domain::PlaybackSourceOptions&) override {
+        mff::domain::PlaybackStreamMeta meta;
+        meta.container_format = "mock";
+        meta.video_codec = "mock_v";
+        meta.audio_codec = "mock_a";
+        meta.decode_backend = "SW (mock)";
+        meta.width = 64;
+        meta.height = 64;
+        meta.source_fps = 30.0;
+        meta.duration_sec = 5.0;
+        meta.has_video = true;
+        meta.has_audio = true;
+        meta.audio_sample_rate = 48000;
+        meta.audio_channels = 2;
+        step_ = 0;
+        return meta;
+    }
+
+    mff::domain::DecodedItem read_next() override {
+        mff::domain::DecodedItem item;
+        if (step_ >= 40) {
+            item.kind = mff::domain::DecodedItem::Kind::Eof;
+            return item;
+        }
+        const int idx = step_++;
+        if (idx % 2 == 0) {
+            item.kind = mff::domain::DecodedItem::Kind::Video;
+            item.video.width = 64;
+            item.video.height = 64;
+            item.video.format = mff::domain::PixelFormat::YUV420P;
+            item.video.stride = 64;
+            item.video.u_stride = 32;
+            item.video.v_stride = 32;
+            item.video.pts_sec = base_pts_ + static_cast<double>(idx / 2) * 0.033;
+            item.video.is_keyframe = ((idx / 2) % 5 == 0);
+            item.video.packet_bytes = 2000;
+        } else {
+            item.kind = mff::domain::DecodedItem::Kind::Audio;
+            item.audio.sample_rate = 48000;
+            item.audio.channels = 2;
+            item.audio.num_samples_per_channel = 1024;
+            item.audio.pts_sec = base_pts_ + static_cast<double>(idx / 2) * 0.033;
+            item.audio.pcm_s16.assign(2048, 0);
+        }
+        return item;
+    }
+
+    double seek(double target_sec) override {
+        base_pts_ = target_sec;
+        step_ = 0;
+        ++seek_calls;
+        return target_sec;
+    }
+
+    void close() noexcept override {}
+
+    int seek_calls = 0;
+
+private:
+    int step_ = 0;
+    double base_pts_ = 0.0;
+};
+
+class MockVideoDisplay final : public mff::domain::IVideoDisplay {
+public:
+    void open(const std::string&, int, int) override {}
+    void present(const mff::domain::VideoFrame&, const mff::domain::PlaybackTelemetry& tel) override {
+        ++present_calls;
+        last_telemetry = tel;
+    }
+    std::vector<mff::domain::PlayerEvent> poll_events() override { return {}; }
+    void set_osd_visible(bool v) override { osd_ = v; }
+    bool is_osd_visible() const noexcept override { return osd_; }
+    void close() noexcept override {}
+
+    int present_calls = 0;
+    mff::domain::PlaybackTelemetry last_telemetry;
+
+private:
+    bool osd_ = true;
+};
+
+class MockAudioOutput final : public mff::domain::IAudioOutput {
+public:
+    void open(int, int) override {}
+    void enqueue(const mff::domain::AudioBuffer&) override { ++enqueue_calls; }
+    double queued_duration_sec() const override { return 0.02; }
+    void set_paused(bool) override {}
+    void flush() override { ++flush_calls; }
+    void close() noexcept override {}
+
+    std::atomic<int> enqueue_calls{ 0 };
+    std::atomic<int> flush_calls{ 0 };
+};
+
+void test_playback_engine_mock_av_and_seek() {
+    MockPlaybackSource src;
+    MockVideoDisplay display;
+    MockAudioOutput audio;
+    mff::application::PlaybackEngine engine(src, &display, &audio);
+
+    // Invalid start_sec must throw
+    bool threw_negative = false;
+    try {
+        mff::application::PlaybackEngineOptions bad_opts;
+        bad_opts.start_sec = -1.0;
+        engine.run("mock.mp4", bad_opts);
+    } catch (const std::invalid_argument&) {
+        threw_negative = true;
+    }
+    EXPECT(threw_negative);
+
+    // Run with deterministic auto-seek after 4 frames -> target 2.0s
+    mff::application::PlaybackEngineOptions opts;
+    opts.realtime_pacing = false;
+    opts.auto_seek_after_frames = 4;
+    opts.auto_seek_target_sec = 2.0;
+    opts.max_frames = 10;
+
+    const auto summary = engine.run("mock.mp4", opts);
+    EXPECT(summary.frames_rendered == 10);
+    EXPECT(summary.seek_count >= 1);
+    EXPECT(src.seek_calls >= 1);
+    EXPECT(audio.flush_calls.load() >= 1);
+    EXPECT(display.present_calls == 10);
+    EXPECT(summary.last_pts_sec >= 2.0);
+}
+
 }  // namespace
 
 int main() {
@@ -140,6 +352,10 @@ int main() {
         test_memory_byte_stream();
         test_wav_file_sink_header();
         test_mcp_protocol_and_validation();
+        test_playback_clock();
+        test_telemetry_tracker();
+        test_bounded_serial_queue();
+        test_playback_engine_mock_av_and_seek();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

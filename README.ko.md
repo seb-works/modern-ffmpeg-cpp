@@ -39,10 +39,10 @@
 ### Release `v0.2.0` — 순수 C++20 네이티브 플레이어 (`SDL3` + 실시간 OSD)
 | # | 예제 | 학습 및 구현 내용 | 상태 |
 |---|---|---|---|
-| 2-1 | `04_sdl3_video_render` | SDL3 `SDL_Texture` YUV420P GPU 렌더링 + `Tab`/`I` 실시간 OSD 텔레메트리 | 🚧 다음 |
-| 2-2 | `05_sdl3_audio_output` | SDL3 `SDL_AudioStream`을 이용한 실시간 오디오 출력 | 📋 예정 |
-| 2-3 | `06_sdl3_av_sync` | 멀티스레드 큐 + **오디오 마스터 클럭 기준** 비디오/오디오 동기화 | 📋 예정 |
-| 2-4 | `07_sdl3_seek_resync` | **탐색(Seek) 및 재동기화** (`av_seek_frame` + `avcodec_flush_buffers` + 클럭 리셋) | 📋 예정 |
+| 2-1 | [`04_sdl3_video_render`](./examples/04_sdl3_video_render) | SDL3 `SDL_Texture` YUV420P GPU 렌더링 + `Tab`/`I` 실시간 OSD 텔레메트리 | ✅ 완료 |
+| 2-2 | [`05_sdl3_audio_output`](./examples/05_sdl3_audio_output) | SDL3 `SDL_AudioStream`을 이용한 실시간 오디오 출력 | ✅ 완료 |
+| 2-3 | [`06_sdl3_av_sync`](./examples/06_sdl3_av_sync) | 멀티스레드 큐 + **오디오 마스터 클럭 기준** 비디오/오디오 동기화 | ✅ 완료 |
+| 2-4 | [`07_sdl3_seek_resync`](./examples/07_sdl3_seek_resync) | **탐색(Seek) 및 재동기화** (`av_seek_frame` + `avcodec_flush_buffers` + 클럭 리셋) | ✅ 완료 |
 
 ### Release `v0.3.0` — 스케일, 필터 분석, CUDA & SDL3 GPU 색변환 셰이더
 | # | 예제 | 학습 및 구현 내용 | 상태 |
