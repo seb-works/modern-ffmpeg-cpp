@@ -57,16 +57,19 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [ ] Fuzzing harnesses (`MiniJsonParser`, custom `AVIO` paths) + `TSan` concurrency verification
 - [ ] **`v1.0.0` GA Release** with complete architecture/migration documentation
 
-### 🚀 Post-`v1.0` Vision: Synchronized Parallel & Distributed Playback (`v1.1` – `v2.0`)
+### 🚀 Post-`v1.0` Vision: Synchronized Parallel, Distributed & Multi-Projection Playback (`v1.1` – `v3.0`)
 
-After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-cpp` into a synchronized multi-stream, multi-window, and distributed parallel playback architecture built on the no-global-state core, `v0.4` shared `IClock` abstraction, and `v0.5` multi-instance frame pool:
+After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-cpp` into a synchronized multi-stream, multi-window, distributed, and multi-projection playback architecture built on the no-global-state core, `v0.4` shared `IClock` abstraction, and `v0.5` multi-instance frame pool.
+
+- **#1 Quality Bar**: **Frame-accurate synchronization where multiple displays render as a single unified canvas**, targeting **commercial-grade multi-projection and media-art system** reliability.
 
 | Version | Milestone | Scope |
 |---|---|---|
 | **`v1.1`** | **Single Render-Texture Multi-Video Compositing** | Decode and composite multiple video sources simultaneously onto a single GPU render texture (side-by-side / grid / overlay layouts) for encoded A/B comparison, ABR rendition inspection, and multi-cam sync |
 | **`v1.2`** | **Independent Per-Display Rendering Windows** | Render multiple synchronized outputs across independent windows per display, including projecting a single shared source onto multiple windows with per-view sizing, colorspace, and OSD telemetry |
 | **`v1.3`** | **Flexible Multi-Stream Selection & Rendering** | Select one or multiple streams freely from multi-stream media or live streaming sources and render them concurrently with independent or grouped transport controls |
-| **`v2.0`** | **Distributed Parallel Playback Across Independent Servers** | Synchronize playback across independent nodes/servers via cross-server clock synchronization, playback command propagation, scheduled start timestamps, and continuous drift compensation |
+| **`v2.0`** | **Distributed Parallel Synchronized Playback & Fault Handling** | Synchronize playback across independent servers at frame-accurate single-canvas precision: **frame sync** (every display presents the exact same frame number at the exact same instant), **phase/VSync sync**, **decoder & renderer latency equalization**, **long-duration drift measurement & compensation**, and **fault handling** (global wait on node delay or policy-based frame drop & resynchronization) |
+| **`v3.0`** | **Multi-Projection Calibration** | Commercial multi-projection optical/display calibration: **edge blending**, **geometric warping**, and **color calibration** (color temperature & gamma) |
 
 - **Functional Scope**:
   - Load and play multiple distinct media contents concurrently under synchronized timing (A/B comparison, ABR rendition verification, multi-cam sync, per-track timing comparison)
@@ -75,8 +78,8 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - **4-Layer Parallel Playback Architecture**:
   - **Source Layer**: Content and stream selection, fan-out, and zero-duplicate source sharing
   - **Session Layer**: Per-stream demuxer, decoder, and packet/frame queues; shared master clock synchronization; both global (grouped) and per-session `seek`, `pause`, and playback speed control
-  - **Rendering Layer**: Single composited render texture (`v1.1`), independent multi-window/per-display outputs (`v1.2`), and per-view sizing, colorspace handling, and OSD overlays
-  - **Distribution Layer (`v2.0`)**: Cross-server clock synchronization, playback command propagation, scheduled start time coordination, and continuous drift compensation
+  - **Rendering Layer**: Single composited render texture (`v1.1`), independent multi-window/per-display outputs (`v1.2`), per-view sizing/colorspace/OSD overlays, and multi-projection calibration passes (`v3.0`: edge blending, geometric warping, color temperature & gamma)
+  - **Distribution Layer (`v2.0`)**: Cross-server clock synchronization, playback command propagation, scheduled start timestamps, frame & phase/VSync sync, decoder/renderer latency equalization, long-duration drift measurement & compensation, and fault handling (global wait vs. policy-based frame drop & resync)
 - **Engine Instance Topology**:
   - One **Engine** instance manages **1 `SyncCoordinator`** and **N `StreamSession`** instances (`1 Engine → 1 SyncCoordinator + N StreamSession`), keeping synchronization policy centralized per engine while isolating per-stream decoding and buffering state.
 - **Additional Ecosystem Adapters**:
@@ -127,16 +130,19 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 ### 🏁 `v0.9.x` ~ `v1.0.0` — 코어 API 동결 · 골든 테스트 코퍼스 · 퍼징 (GA)
 - [ ] SemVer 기준 C++20 코어 API 및 에러 모델 동결, 합성 테스트 코퍼스 + 골든 JSON 회귀 테스트, 파서/AVIO 퍼징 + `TSan` 검증 후 **`v1.0.0` GA 완성**
 
-### 🚀 `v1.0` 이후 후속 비전: 병렬 · 분산 재생 동기화 (`v1.1` ~ `v2.0`)
+### 🚀 `v1.0` 이후 후속 비전: 병렬 · 분산 · 멀티프로젝션 동기화 재생 (`v1.1` ~ `v3.0`)
 
-`v1.0.0` 완성 이후에는 무전역/무싱글턴 코어 + `v0.4` 공유 클럭 추상화(`IClock`) + `v0.5` 다중 인스턴스 프레임 풀을 바탕으로 단계적인 **병렬·분산 재생 아키텍처**로 확장합니다.
+`v1.0.0` 완성 이후에는 무전역/무싱글턴 코어 + `v0.4` 공유 클럭 추상화(`IClock`) + `v0.5` 다중 인스턴스 프레임 풀을 바탕으로 단계적인 **병렬·분산·멀티프로젝션 재생 아키텍처**로 확장합니다.
+
+- **1순위 품질 기준**: **여러 화면이 마치 한 장처럼 렌더링되는 프레임 정확 동기화** — **멀티프로젝션·미디어 아트 시스템 급 상용제품 수준**을 목표로 합니다.
 
 | 버전 | 단계 | 핵심 내용 |
 |---|---|---|
 | **`v1.1`** | **단일 렌더 텍스처 다중 영상 합성 렌더링** | 한 렌더 텍스처 위에 여러 영상을 동시에 합성 렌더링(A/B 인코딩본 비교, ABR rendition 검증, 멀티캠 동기화, 트랙별 타이밍 비교) |
 | **`v1.2`** | **디스플레이별 독립 렌더링 창** | 디스플레이마다 독립된 렌더링 창을 구성하고, 단일 콘텐츠의 다중 창 공유 출력 및 뷰별 크기·색공간·오버레이 제어 지원 |
 | **`v1.3`** | **멀티 스트림 자유 선택 렌더링** | 멀티 스트림 미디어·스트리밍 중 하나 또는 여러 스트림을 자유롭게 선택해 동시 렌더링(전체/개별 제어 포함) |
-| **`v2.0`** | **독립 서버 간 분산 병렬 재생** | 독립된 여러 서버 간 클럭 동기화, 재생 명령 전파, 시작 시각 예약, 드리프트 보정 기반의 분산 병렬 재생 |
+| **`v2.0`** | **독립 서버 간 분산 병렬 동기화 재생 & 장애 대응** | 모든 디스플레이가 **같은 프레임 번호를 같은 순간 표시**하는 프레임 동기화, **위상/vsync 동기화**, **디코더·렌더러 지연 균등화**, **장시간 드리프트 측정·보정**, **장애 대응**(노드 지연 시 전체 대기 또는 정책 기반 프레임 드롭과 재동기화) |
+| **`v3.0`** | **멀티프로젝션 보정** | **엣지 블렌딩**, **기하 워핑**, **색상 캘리브레이션(색온도·감마)** 등 상용 멀티프로젝션 디스플레이 보정 |
 
 - **기능 범위**:
   - 여러 콘텐츠 동시 로드·재생
@@ -145,8 +151,8 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - **4계층 아키텍처**:
   - **소스 계층 (Source Layer)**: 콘텐츠/스트림 선택·공유
   - **세션 계층 (Session Layer)**: 스트림별 디먹서·디코더·큐, 공통 클럭 동기화, 전체/개별 seek·일시정지·속도 제어
-  - **렌더링 계층 (Rendering Layer)**: 합성 텍스처(`v1.1`), 다중 창(`v1.2`), 뷰별 크기·색공간·오버레이
-  - **분산 계층 (Distribution Layer, `v2.0`)**: 서버 간 클럭 동기화, 재생 명령 전파, 시작 시각 예약, 드리프트 보정
+  - **렌더링 계층 (Rendering Layer)**: 합성 텍스처(`v1.1`), 다중 창(`v1.2`), 뷰별 크기·색공간·오버레이, 멀티프로젝션 보정 패스(`v3.0`: 엣지 블렌딩·기하 워핑·색온도/감마 캘리브레이션)
+  - **분산 계층 (Distribution Layer, `v2.0`)**: 서버 간 클럭 동기화, 재생 명령 전파, 시작 시각 예약, 프레임·위상/vsync 동기화, 디코더·렌더러 지연 균등화, 장시간 드리프트 측정·보정, 노드 지연 시 장애 대응(전체 대기 또는 정책 기반 프레임 드롭·재동기화)
 - **엔진 인스턴스 구조**:
   - **하나의 엔진 인스턴스가 `SyncCoordinator` 1개와 `StreamSession` 여러 개를 관리하는 구조** (`1 Engine → 1 SyncCoordinator + N StreamSession`)로 설계하여 동기화 정책은 일관되게 통합하고 스트림별 디코딩·버퍼 상태는 완전히 격리합니다.
 - **기타 생태계 어댑터**: Electron N-API 브리지, `whisper.cpp` 로컬 AI 자막, RTSP 멀티채널 관제 뷰어

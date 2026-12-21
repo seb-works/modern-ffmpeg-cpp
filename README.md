@@ -61,12 +61,13 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 | `v0.7`–`v0.8` | User-driven refinements and prioritized features from community feedback | 📋 Planned |
 | `v0.9`–`v1.0` | Stable C++20 core API freeze, synthetic golden test corpus, fuzzing + `TSan`, **`v1.0.0` GA** | 📋 Planned |
 
-### Post-`v1.0` Vision — Synchronized Parallel & Distributed Playback (`v1.1` – `v2.0`)
-Built on the `v1.0` no-global-state core, `v0.4` shared `IClock`, and `v0.5` multi-instance frame pool, with **1 Engine managing 1 `SyncCoordinator` + N `StreamSession` instances** across four layers (**Source** → **Session** → **Rendering** → **Distribution**):
+### Post-`v1.0` Vision — Synchronized Parallel, Distributed & Multi-Projection Playback (`v1.1` – `v3.0`)
+Targeting **commercial-grade multi-projection & media-art system** quality — **#1 priority: frame-accurate synchronization where multiple displays render as a single unified canvas** — built with **1 Engine managing 1 `SyncCoordinator` + N `StreamSession` instances** across four layers (**Source** → **Session** → **Rendering** → **Distribution**):
 - **`v1.1`**: Multi-video composited rendering onto a single render texture (A/B comparison, ABR rendition verification, multi-cam sync)
 - **`v1.2`**: Independent rendering windows per display (including sharing a single content source across multiple windows with per-view sizing, colorspace, and overlays)
 - **`v1.3`**: Flexible multi-stream selection & concurrent rendering from multi-stream streaming media (global and per-session seek/pause/speed)
-- **`v2.0`**: Distributed parallel playback across independent servers (cross-server clock sync, playback command propagation, scheduled start times, drift compensation)
+- **`v2.0`**: Distributed parallel synchronized playback across independent servers + fault handling (exact same frame number at the same instant across displays, phase/VSync sync, decoder/renderer latency equalization, long-duration drift measurement & compensation, global wait or policy-based frame drop & resync on node delay)
+- **`v3.0`**: Multi-projection calibration (**edge blending**, **geometric warping**, **color calibration** — color temperature & gamma)
 - **Additional Ecosystem Adapters**: Electron N-API bridge, local AI subtitles (`whisper.cpp` via `IAudioSink`), RTSP multi-stream monitoring viewer *(full breakdown in [ROADMAP.md](./ROADMAP.md))*
 
 ---
