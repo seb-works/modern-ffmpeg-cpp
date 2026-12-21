@@ -1,82 +1,128 @@
 # Roadmap (`modern-ffmpeg-cpp`)
 
-> **🇰🇷 한국어 로드맵은 아래에 함께 포함되어 있습니다.** · Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md)
+> **🇰🇷 한국어 로드맵은 아래에 함께 포함되어 있습니다.** · Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md) · Changelog: [CHANGELOG.md](./CHANGELOG.md)
 
-Organized into **shippable milestone releases** so every stage delivers runnable value without scope bloat.
+`modern-ffmpeg-cpp` prioritizes delivering a clean, production-grade **v1.0.0** embeddable Modern C++20 media engine and frame-accurate analysis/playback toolkit before expanding into post-1.0 flagship features.
+
+Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen version branch; critical hotfixes only) + `vX.Y.Z` tag + GitHub Release** policy, broken down into small weekly shippable patches.
 
 ---
 
-## 🚀 Release `v0.1.0` — Pure C++20 Core + Native MCP Server (Zero UI Deps)
+## Release Roadmap (English)
 
-- [x] **Architecture & Official DLL Build**: `mff_domain` ← `mff_application` ← `mff_adapter_ffmpeg`, `scripts/setup-deps.ps1`, Ubuntu/Windows CI
-- [x] **1-1 (`01_media_info`)**: Media container & stream inspection (`ProbeMediaUseCase`, `--json` supported)
-- [x] **1-2a (`02a_video_decode_png`)**: Fast keyframe extraction (default 5 keyframes via `AVDISCARD_NONKEY` / `AV_FRAME_FLAG_KEY`) to PNG (`--json` supported)
-- [x] **1-2b (`02b_hw_decode`)**: Hardware-accelerated decoding (`D3D11VA` / `CUDA` / `VideoToolbox` / `VAAPI`) with automatic SW fallback & 4K benchmark (`--json` supported)
-- [x] **1-2c (`02c_custom_avio`)**: Custom `AVIOContext` (`IByteStream`) — decode directly from memory buffers / custom byte streams
-- [x] **1-3 (`03_audio_to_wav`)**: Audio decoding & `SwrContext` (`swr_alloc_set_opts2`) resampling to standalone WAV (`48kHz Stereo` / `16kHz Mono`)
-- [x] **1-4 (`mff-mcp-server`)**: Zero Python/Node single-binary **Native C++20 MCP Server** (`stdio` JSON-RPC 2.0) exposing `probe_media`, HW-accelerated `extract_keyframes` (for Multimodal LLMs), and `extract_audio_wav`
+### ✅ `v0.1.x` — Pure C++20 Core + Flexible Native MCP Server + Automated QA *(Completed)*
+- [x] **1-1 (`01_media_info`)**: Container & stream metadata probe (`--json`)
+- [x] **1-2a (`02a_video_decode_png`)**: Fast keyframe & frame-accurate extraction (`--timestamps`, `--start`/`--end`, `--interval`, `--even`, `--max-width`, `--json`)
+- [x] **1-2b (`02b_hw_decode`)**: Cross-platform GPU hardware decoding (`D3D11VA` / `CUDA` / `VideoToolbox` / `VAAPI`) with automatic SW fallback & benchmark (`--json`)
+- [x] **1-2c (`02c_custom_avio`)**: Custom `AVIOContext` (`IByteStream`) in-memory stream decoding
+- [x] **1-3 (`03_audio_to_wav`)**: `SwrContext` (`swr_alloc_set_opts2` + `AVChannelLayout`) resampling to RIFF/WAVE (`48kHz Stereo` / `16kHz Mono`, `--start`, `--json`)
+- [x] **1-4 (`mff-mcp-server`)**: Single-binary native C++20 `stdio` JSON-RPC 2.0 MCP server (`probe_media`, `extract_keyframes`, `extract_audio_wav`)
+- [x] **QA & Release**: CMake `CTest` (`mff_unit_tests`), GitHub Actions CI (Ubuntu/Windows), portable Win64 Release zip, GitHub Pages
 
-## 🔧 Release `v0.1.1` — Flexible Query Parameters, Edge-Case Validation & Test Automation
+### 🚧 `v0.2.x` — SDL3 Native Player, Compliance, Hardening & Cross-Platform Foundation
+- [x] **`v0.2.0` (`04`–`07`)**: `04_sdl3_video_render` (direct YUV420P GPU upload + BT.709/BT.2020/BT.601 colorspace + `Tab`/`I` real-time `SDL_RenderDebugText` OSD), `05_sdl3_audio_output` (`SDL_AudioStream`), `06_sdl3_av_sync` (Audio Master Clock), `07_sdl3_seek_resync` (zero-drop seek, rapid-seek accumulation, paused preview), 15s demo GIF
+- [x] **`v0.2.1`**: Formal license & compliance system (`THIRD_PARTY_NOTICES.md`, `licenses/{LGPL-3.0,GPL-3.0,SDL3-ZLIB}.txt`), pinned official FFmpeg/SDL3 builds with SHA-256 verification, version sync (`mff::domain::kVersion`), `release/vX.Y.Z` branch policy
+- [x] **`v0.2.2`**: Security & stability hardening (`MiniJsonParser` depth limit/RFC 8259 numbers/UTF-16 surrogates, `noexcept` `AVIO` C callbacks, `mff-mcp-server --allow-dir` sandbox, network open timeout guard, `SwrContext` seek reset, transitive static-lib notice appendix), Official MCP Registry listing (`io.github.seb-works/modern-ffmpeg-cpp`)
+- [ ] **`v0.2.3`**: OSS governance (`CONTRIBUTING.md`, `SECURITY.md`, issue/PR templates), Linux SDL3 setup script (`scripts/setup-deps.sh`), one-click `.mcpb` bundle packaging in `release.yml`
+- [ ] **`v0.2.4`**: Linux `ASan`/`UBSan` CI job + `macos-latest` (Homebrew FFmpeg/SDL3) CI verification
 
-- [x] **Flexible Video Extraction (`02a` & MCP)**: Support `timestamps_sec` (e.g. `[10, 20, 30]`), `start_sec`/`end_sec` range, `interval_sec`, `even_spread`, `keyframes_only` toggle, and aspect-preserving `max_width` resize via fast `av_seek_frame`
-- [x] **Flexible Audio Extraction (`03` & MCP)**: Support `start_sec` seeking and `stream_index` selection
-- [x] **Strict Input & Boundary Validation**: Safe handling for negative timestamps, inverted ranges (`end < start`), out-of-duration seeks, invalid stream indices, and clamped limits
-- [x] **Automated Testing & Release Packaging**: Local one-click 12-case QA suite (`scripts/run-qa.ps1`), CMake `CTest` unit tests (`mff_unit_tests`), GitHub Actions portable Win64 Release zip (`.github/workflows/release.yml`), and GitHub Pages site (`site/index.html`)
+### ⚡ `v0.3.x` — Colorspace, Audio Filters & Automated Quality Analysis
+- [ ] **`08_sw_scale_colorspace`**: Explicit software scaling (`SwsContext`) + color space & range conversion (`BT.601`↔`BT.709`, Limited↔Full) with `--json` verification
+- [ ] **`09_audio_filter_convert`**: `SwrContext` (`5.1 → Stereo`) + `libavfilter` audio filter graphs (`loudnorm`, `atempo`, `volume`)
+- [ ] **`10_filtergraph_analysis`**: `libavfilter` frame/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) with versioned JSON & CSV report export
+- [ ] **MCP Expansion**: Expose `analyze_video_quality` and anomaly detection tools in `mff-mcp-server`
 
-## 🎬 Release `v0.2.0` — Pure C++20 Native Playback (`SDL3` + Real-time OSD)
+### 🎯 `v0.4.x` — Integer Timestamps, Timeline Inspection, Frame-Stepping & Benchmarks
+- [ ] **Integer Timestamp Model**: Introduce exact `int64_t` PTS/DTS + `Rational` `time_base` across `mff::domain` (with `pts_sec()` helper) for frame-accurate VFR/B-frame accuracy
+- [ ] **Clock Abstraction for Multi-Instance Sync**: Design `IClock` / injectable shared master clock so multiple independent `PlaybackEngine` instances can synchronize cleanly later without core rewrites
+- [ ] **Packet/Frame/GOP Timeline & Side Data**: Export packet/frame/GOP/bitrate timelines (JSON/CSV) and side data (rotation, HDR10/Mastering Display) + MCP `inspect_timeline`
+- [ ] **Analysis Player UX**: Frame step (`.`), playback speed control, audio track switching, fullscreen (`F`)
+- [ ] **Benchmarks**: Reproducible HW vs SW decode & Seek accuracy benchmark CLI (`--json`)
 
-- [x] **2-1 (`04_sdl3_video_render`)**: Direct YUV420P GPU rendering via SDL3 `SDL_Texture` + **hotkey-toggled (`Tab`/`I`) real-time OSD telemetry overlay** (SW/HW decode backend, codec, container, FPS, live GOP, live bitrate, color space, range, bit depth)
-- [x] **2-2 (`05_sdl3_audio_output`)**: Real-time PCM playback via SDL3 `SDL_AudioStream` (`Sdl3AudioSink`)
-- [x] **2-3 (`06_sdl3_av_sync`)**: Multithreaded queues + Audio Master Clock A/V synchronization (`PlaybackEngine`)
-- [x] **2-4 (`07_sdl3_seek_resync`)**: Interactive seeking (`av_seek_frame` + `avcodec_flush_buffers`) with queue flush & clock resynchronization
+### 🎨 `v0.5.x` — GPU Zero-Copy Path, Frame Pool & 10-bit/HDR `SDL_GPU` Shaders
+- [ ] **Multi-Instance-Ready Frame Pool & GPU Surface Abstraction**: Replace per-frame CPU `std::vector` allocations with reusable buffer pools and opaque GPU surface handles designed for both single-stream and future parallel multi-stream playback
+- [ ] **`11_hw_scale_cuda`**: CUDA hardware GPU scaling (`scale_cuda`, `hwupload_cuda`) with automatic SW fallback
+- [ ] **`12_sdl3_gpu_shader`**: SDL3 `SDL_GPU` custom fragment shaders for YUV420P/NV12/P010 → RGB color conversion (`BT.601`/`709`/`2020`, Limited↔Full), real-time post-processing, and basic HDR tone mapping
 
-## ⚡ Release `v0.3.0` — Scaling, Filters, Frame Analysis, CUDA & SDL3 GPU Color Shaders
+### 🌐 `v0.6.x` — Network Streaming Diagnostics & Self-Contained HTML Reports
+- [ ] **Cancellation & Network Diagnostics**: Unified `CancellationToken` ↔ `AVIOInterruptCB`, RTSP/HLS/HTTP auto-reconnect, packet loss / PTS-DTS discontinuity / decode corruption detection
+- [ ] **Self-Contained HTML Diagnostic Report**: Single-file browser-viewable report (no external CDN) plotting bitrate, GOP, A/V drift, and detected anomalies
 
-- [ ] **3-1 (`08_sw_scale_colorspace`)**: Software scaling (`SwsContext`) + color space & range conversion (`BT.601`/`BT.709`, Limited↔Full)
-- [ ] **3-2 (`09_audio_filter_convert`)**: Audio conversion (`SwrContext` 5.1 → Stereo) & `libavfilter` chains (`volume`, `atempo`, `loudnorm`)
-- [ ] **3-3 (`10_filtergraph_analysis`)**: Frame data analysis via `libavfilter` metadata (`signalstats`, `scdet`, `blackdetect`, `ebur128`) + add `analyze_video_quality` tool to `mff-mcp-server`
-- [ ] **3-4 (`11_hw_scale_cuda`)**: CUDA hardware GPU scaling (`scale_cuda`, `hwupload_cuda`) with automatic SW fallback
-- [ ] **3-5 (`12_sdl3_gpu_shader`)**: SDL3 `SDL_GPU` custom **color-conversion & post-processing shaders** (GPU YUV420P/NV12/P010 → RGB, BT.601/709/2020 matrix, Limited↔Full range, real-time effects)
+### 🧩 `v0.7.x` – `v0.8.x` — User-Driven Refinements & Prioritized Extensions
+- [ ] Prioritized features, format/codec edge-case fixes, and analysis/MCP improvements driven directly by community feedback, GitHub Issues, and real-world usage metrics
 
-## 🌐 Release `v1.0.0+` — Ecosystem Follow-up Adapters (Zero Core Changes)
+### 🏁 `v0.9.x` – `v1.0.0` — Stable Core API Freeze, Golden Corpus & Fuzzing (GA)
+- [ ] Freeze SemVer-stable C++20 core headers (`mff::domain`, `mff::application`) and structured `ErrorCode`/result boundary
+- [ ] Synthetic deterministic test corpus (VFR, B-frame, 10-bit BT.709/2020, 5.1 audio, black/silence/corrupted segments) with golden JSON regression tests
+- [ ] Fuzzing harnesses (`MiniJsonParser`, custom `AVIO` paths) + `TSan` concurrency verification
+- [ ] **`v1.0.0` GA Release** with complete architecture/migration documentation
 
-- [ ] **Electron N-API Bridge & Desktop Service**: Wrap `mff_domain` + `mff_application` + `mff_adapter_ffmpeg` with `node-addon-api`
-- [ ] **Local AI Subtitles (`FFmpeg + whisper.cpp`)**: Implement `IAudioSink` for in-memory 16kHz PCM speech-to-text
-- [ ] **RTSP Low-Latency Multi-Stream Viewer**: Implement network-reconnecting `IMediaSource` for IP cameras & monitoring
+### 🚀 Post-`v1.0` Flagship Candidates (Zero Core Rewrites)
+- **Synchronized Parallel Playback (Flagship Candidate)**:
+  - Side-by-side / synchronized multi-instance playback built on the no-global-state core, `v0.4` shared `IClock` abstraction, and `v0.5` multi-instance frame pool:
+    - Encoded output **A/B visual & telemetry comparison** (source vs transcoded / codec shootout)
+    - **ABR rendition verification** across bitrate/resolution ladders
+    - **Multi-cam synchronized playback**
+    - **Per-track timing comparison**
+- **Ecosystem Adapters**:
+  - Electron N-API bridge (`node-addon-api`)
+  - Local AI subtitles (`FFmpeg + whisper.cpp` via `IAudioSink`)
+  - RTSP multi-channel low-latency monitoring viewer
+
+### Architectural Guardrails Enforced Now (for `v1.0` & Post-`v1.0` Parallel Playback)
+- **No Global Mutable State / No Singletons**: Never introduce global/singleton state that blocks running multiple independent player, decoder, or analyzer instances in the same process.
+- **Injectable Shared Clock (`v0.4`)**: Keep clock ownership injectable via `IClock` so multiple playback instances can bind to a common master clock cleanly.
+- **Multi-Instance-Aware Frame Pool (`v0.5`)**: Design frame pools and GPU surface handles to avoid allocator contention across concurrent streams.
 
 ---
 
 ## 로드맵 (한국어)
 
-### 🚀 `v0.1.0` — 순수 C++20 코어 + 네이티브 MCP 서버 (UI 의존성 0)
-- [x] **아키텍처 & 공식 DLL 빌드**: `mff_domain` ← `mff_application` ← `mff_adapter_ffmpeg`, `setup-deps.ps1`, CI 통과
-- [x] **1-1 (`01_media_info`)**: 컨테이너·스트림 조회 (`--json` 지원 완료)
-- [x] **1-2a (`02a_video_decode_png`)**: 키프레임 5장 PNG 저장 (`--json` 지원 완료)
-- [x] **1-2b (`02b_hw_decode`)**: 하드웨어 가속 디코딩 (`D3D11VA` / `CUDA` / `VideoToolbox` / `VAAPI`) + SW 폴백 & 4K 벤치마크 (`--json` 지원 완료)
-- [x] **1-2c (`02c_custom_avio`)**: 커스텀 `AVIOContext` (메모리 버퍼/스트림 직접 디코딩)
-- [x] **1-3 (`03_audio_to_wav`)**: 오디오 추출·리샘플링 → 개별 WAV 저장
-- [x] **1-4 (`mff-mcp-server`)**: Python/Node 없는 단일 바이너리 **네이티브 C++20 MCP 서버** (`probe_media`, 멀티모달 LLM용 HW `extract_keyframes`, `extract_audio_wav`)
+`modern-ffmpeg-cpp`는 후속 확장 기능보다 **임베더블 Modern C++20 미디어 엔진 및 프레임 정확 분석·재생 도구킷의 `v1.0.0` 완성**을 최우선 목표로 합니다.
 
-### 🔧 `v0.1.1` — 유연한 조건/인자 처리, 경계 예외 검증 & 테스트 자동화
-- [x] **비디오·MCP 조건 확장**: 지정 시점(`timestamps_sec: [10, 20, 30]`), 구간(`start_sec`/`end_sec`), 간격(`interval_sec`), 균등 샘플링(`even_spread`), `keyframes_only`, `max_width` 리사이즈
-- [x] **오디오·MCP 조건 확장**: `start_sec` 시작 시점 Seek + `stream_index` 선택
-- [x] **경계·예외 조건 검증**: 음수/역전 구간/길이 초과 시점/잘못된 스트림 등 안전한 검증 및 에러 처리
-- [x] **테스트 자동화 & 배포 자동화**: 원클릭 12케이스 QA 스크립트(`scripts/run-qa.ps1`), CMake `CTest` 단위 테스트(`mff_unit_tests`), GitHub Release Win64 포터블 zip 자동 패키징, GitHub Pages 랜딩 페이지
+모든 릴리스는 **`main`(개발) + `release/vX.Y.Z`(버전별 고정 브랜치, 치명적 핫픽스 전용) + `vX.Y.Z` 태그 + GitHub Release** 정책을 따르며, 매주 릴리스 가능한 작은 패치 단위로 진행합니다.
 
-### 🎬 `v0.2.0` — 순수 C++20 네이티브 플레이어 (`SDL3` + 실시간 OSD)
-- [x] **2-1 (`04_sdl3_video_render`)**: SDL3 `SDL_Texture` 비디오 렌더링 + **단축키(`Tab`/`I`) 실시간 OSD 오버레이** (SW/HW 디코딩 모드·백엔드, 코덱·컨테이너·FPS·GOP·비트레이트·색공간·색심도)
-- [x] **2-2 (`05_sdl3_audio_output`)**: SDL3 `SDL_AudioStream` 오디오 출력
-- [x] **2-3 (`06_sdl3_av_sync`)**: **오디오 마스터 클럭 기준** 비디오/오디오 동기화
-- [x] **2-4 (`07_sdl3_seek_resync`)**: **탐색(Seek) 및 재동기화** (버퍼/큐 플러시 + 클럭 리셋)
+### ✅ `v0.1.x` — 순수 C++20 코어 + 유연한 네이티브 MCP 서버 + 자동화 QA *(완료)*
+- [x] `01_media_info`, `02a_video_decode_png`, `02b_hw_decode`, `02c_custom_avio`, `03_audio_to_wav`, `mff-mcp-server`, `CTest`, Ubuntu/Windows CI, 포터블 Win64 릴리스, GitHub Pages
 
-### ⚡ `v0.3.0` — 스케일, 필터 분석, CUDA & SDL3 GPU 색변환 셰이더
-- [ ] **3-1 (`08_sw_scale_colorspace`)**: SW 스케일링(`SwsContext`) & 색공간/범위 변환 (`BT.601`/`BT.709`, Limited↔Full)
-- [ ] **3-2 (`09_audio_filter_convert`)**: 오디오 변환(`5.1 → Stereo`) 및 오디오 필터 (`volume`, `atempo`, `loudnorm`)
-- [ ] **3-3 (`10_filtergraph_analysis`)**: `libavfilter` 프레임 데이터 분석 (`signalstats`, `scdet`, `blackdetect`, `ebur128`) + MCP `analyze_video_quality` 연동
-- [ ] **3-4 (`11_hw_scale_cuda`)**: CUDA 하드웨어 스케일(`scale_cuda`) + SW 폴백
-- [ ] **3-5 (`12_sdl3_gpu_shader`)**: SDL3 `SDL_GPU` **색변환·후처리 셰이더 가속** (GPU YUV420P/NV12/P010 → RGB, BT.601/709/2020, Limited↔Full + 실시간 후처리)
+### 🚧 `v0.2.x` — SDL3 네이티브 플레이어 · 라이선스 · 보안 하드닝 · 크로스플랫폼 기반
+- [x] **`v0.2.0`**: SDL3 플레이어 4종(`04`~`07`), 동적 BT.709/2020/601 색공간, `Tab`/`I` 실시간 OSD, 오디오 마스터 클럭 A/V 동기화, 제로 드롭 Seek & 일시정지 프리뷰, 15초 데모 GIF
+- [x] **`v0.2.1`**: `THIRD_PARTY_NOTICES.md` · `licenses/{LGPL-3.0,GPL-3.0,SDL3-ZLIB}.txt`, 공식 FFmpeg/SDL3 핀닝 + SHA-256 검증, 단일 버전 상수, `release/vX.Y.Z` 브랜치 정책 도입
+- [x] **`v0.2.2`**: `MiniJsonParser` 깊이/숫자/서로게이트 하드닝, `AVIO` C 콜백 `noexcept`/`try-catch`, `mff-mcp-server --allow-dir` 샌드박스, 네트워크 오픈 타임아웃 가드, `SwrContext` Seek 리셋, 정적 라이브러리 고지 부록, Official MCP Registry(`io.github.seb-works/modern-ffmpeg-cpp`) 등재
+- [ ] **`v0.2.3`**: `CONTRIBUTING.md`/`SECURITY.md`/이슈·PR 템플릿, Linux SDL3 설치 스크립트(`setup-deps.sh`), `release.yml` 원클릭 `.mcpb` 번들 자동 생성
+- [ ] **`v0.2.4`**: Linux `ASan`/`UBSan` CI + `macos-latest` CI 검증
 
-### 🌐 `v1.0.0+` — 후속 생태계 확장 (코어 수정 0줄)
-- [ ] **Electron N-API 래핑 & 서비스화**
-- [ ] **`whisper.cpp` 로컬 AI 자동 자막** (`IAudioSink` 확장)
-- [ ] **RTSP 멀티채널 저지연 관제 뷰어** (`IMediaSource` 확장)
+### ⚡ `v0.3.x` — 색공간 · 오디오 필터 · 자동 품질 분석
+- [ ] `08_sw_scale_colorspace` (`BT.601`↔`BT.709`, Limited↔Full), `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`), `10_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) + JSON/CSV 리포트 + MCP `analyze_video_quality`
+
+### 🎯 `v0.4.x` — 정수 타임스탬프 · 타임라인 · 프레임 스텝 · 벤치마크
+- [ ] 정수 `int64_t` PTS/DTS + `Rational` `time_base` 모델 도입
+- [ ] **병렬 재생 확장을 고려한 클럭 추상화(`IClock` 외부 마스터 클럭 주입 구조)** 정리
+- [ ] 패킷/프레임/GOP/비트레이트 타임라인 및 사이드데이터(회전·HDR10) 덤프 + MCP `inspect_timeline`
+- [ ] 플레이어 프레임 스텝(`.`), 배속, 오디오 트랙 전환, 전체화면(`F`) + HW vs SW & Seek 정확도 벤치마크 CLI
+
+### 🎨 `v0.5.x` — GPU 제로카피 · 프레임 풀 · 10-bit/HDR `SDL_GPU` 셰이더
+- [ ] **다중 인스턴스 병렬 재생을 고려한 프레임 풀(Frame Pool)** 및 불투명 GPU 표면 핸들 추상화
+- [ ] `11_hw_scale_cuda` (CUDA GPU 스케일 + SW 폴백), `12_sdl3_gpu_shader` (`SDL_GPU` YUV420P/NV12/P010 색변환·후처리·기본 HDR 톤매핑 셰이더)
+
+### 🌐 `v0.6.x` — 네트워크 진단 · 자립형 HTML 리포트
+- [ ] `CancellationToken` ↔ `AVIOInterruptCB` 통합, RTSP/HLS/HTTP 자동 재연결, 패킷 손실·PTS/DTS 불연속·손상 프레임 검출, 단일 파일 HTML 진단 리포트
+
+### 🧩 `v0.7.x` ~ `v0.8.x` — 사용자 요구 기반 확장
+- [ ] 커뮤니티 피드백·GitHub 이슈·실사용 지표에 따라 우선순위가 높은 기능·포맷 대응·분석/MCP 개선 집중 반영
+
+### 🏁 `v0.9.x` ~ `v1.0.0` — 코어 API 동결 · 골든 테스트 코퍼스 · 퍼징 (GA)
+- [ ] SemVer 기준 C++20 코어 API 및 에러 모델 동결, 합성 테스트 코퍼스 + 골든 JSON 회귀 테스트, 파서/AVIO 퍼징 + `TSan` 검증 후 **`v1.0.0` GA 완성**
+
+### 🚀 `v1.0` 이후 후속 대표 기능 후보 (코어 무수정 확장)
+- **병렬 재생 동기화 (후속 대표 기능 후보)**:
+  - 무전역/무싱글턴 코어 + `v0.4` 공유 클럭 추상화 + `v0.5` 프레임 풀 위에서 구현하는 다중 인스턴스 동기화 재생:
+    - **인코딩본 A/B 비교** (원본 vs 트랜스코딩/코덱 화질·지표 비교)
+    - **ABR rendition 검증** (다중 비트레이트/해상도 레더 동시 확인)
+    - **멀티캠(Multi-cam) 동기화**
+    - **트랙별 타이밍 비교**
+- **생태계 어댑터**: Electron N-API 브리지, `whisper.cpp` 로컬 AI 자막, RTSP 멀티채널 관제 뷰어
+
+### 지금부터 지키는 핵심 설계 원칙 (`v1.0` 및 병렬 재생 대비)
+- **전역 상태 · 싱글턴 금지**: 한 프로세스 안에서 여러 플레이어/디코더/분석기 인스턴스를 동시에 실행하는 것을 막는 전역 가변 상태나 싱글턴을 두지 않습니다.
+- **`v0.4` 클럭 추상화 & `v0.5` 프레임 풀**: 병렬 재생 동기화를 전제로 외부 마스터 클럭 주입(`IClock`)과 다중 인스턴스 친화적 프레임 풀을 설계합니다.

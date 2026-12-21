@@ -50,19 +50,20 @@
 | 2-3 | [`06_sdl3_av_sync`](./examples/06_sdl3_av_sync) | 멀티스레드 큐 + **오디오 마스터 클럭 기준** 비디오/오디오 동기화 | ✅ 완료 |
 | 2-4 | [`07_sdl3_seek_resync`](./examples/07_sdl3_seek_resync) | **탐색(Seek) 및 재동기화** (`av_seek_frame` + `avcodec_flush_buffers` + 클럭 리셋) | ✅ 완료 |
 
-### Release `v0.3.0` — 스케일, 필터 분석, CUDA & SDL3 GPU 색변환 셰이더
-| # | 예제 | 학습 및 구현 내용 | 상태 |
-|---|---|---|---|
-| 3-1 | `08_sw_scale_colorspace` | SW 스케일(`SwsContext`) & 색공간·색범위 변환 (`BT.601`/`BT.709`) | 📋 예정 |
-| 3-2 | `09_audio_filter_convert` | 오디오 변환 & `libavfilter` 필터 (`5.1→Stereo`, `loudnorm`, `atempo`) | 📋 예정 |
-| 3-3 | `10_filtergraph_analysis` | `libavfilter` 기반 프레임 데이터 분석 (`signalstats`, `scdet`, `ebur128`) + MCP 연동 | 📋 예정 |
-| 3-4 | `11_hw_scale_cuda` | CUDA 하드웨어 스케일(`scale_cuda`) + SW 폴백 | 📋 예정 |
-| 3-5 | `12_sdl3_gpu_shader` | SDL3 `SDL_GPU` 색변환·후처리 셰이더 가속 (YUV/NV12/P010→RGB, BT.601/709/2020, Limited↔Full, 실시간 후처리) | 📋 예정 |
+### Release `v0.3.x` ~ `v1.0.0` — `v1.0` 완성 로드맵 (분석 · 정밀도 · GPU · 안정성)
+| 버전 | 핵심 목표 | 상태 |
+|---|---|---|
+| `v0.2.x` | 라이선스/SHA-256(`v0.2.1`), 보안·안정성 하드닝 & Official MCP Registry 등재(`v0.2.2`), 거버넌스/`.mcpb`/`ASan`+macOS CI(`v0.2.3`~`v0.2.4`) | 🚧 진행 중 |
+| `v0.3.x` | `08_sw_scale_colorspace`, `09_audio_filter_convert`, `10_filtergraph_analysis` (`signalstats`/`scdet`/`blackdetect`/`silencedetect`/`ebur128`) + JSON/CSV + MCP `analyze_video_quality` | 📋 예정 |
+| `v0.4.x` | 정수 `int64_t` PTS/`Rational` 타임스탬프, 다중 인스턴스 대비 `IClock` 추상화, 패킷/GOP 타임라인, 프레임 스텝(`.`), HW vs SW & Seek 정확도 벤치마크 | 📋 예정 |
+| `v0.5.x` | 다중 인스턴스 대비 프레임 풀 & GPU 제로카피 추상화, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (10-bit/HDR YUV/NV12/P010 색변환 셰이더) | 📋 예정 |
+| `v0.6.x` | 네트워크 진단(`AVIOInterruptCB`, RTSP/HLS 재연결, 손상/불연속 검출) + 자립형 HTML 리포트 | 📋 예정 |
+| `v0.7`~`v0.8` | 실사용자 피드백·이슈·수요 기반 우선 기능 확장 | 📋 예정 |
+| `v0.9`~`v1.0` | 안정 C++20 코어 API 동결, 합성 골든 테스트 코퍼스, 퍼징 + `TSan`, **`v1.0.0` GA 완성** | 📋 예정 |
 
-### Release `v1.0.0+` — 후속 생태계 확장 (완성된 순수 C++ 프레임워크 재활용)
-- **Electron N-API 래핑 & 서비스화**: 완성된 C++ 코어 라이브러리를 `node-addon-api`로 래핑해 Electron 앱/서비스로 확장
-- **로컬 AI 자동 자막 (`whisper.cpp`)**: `IAudioSink` 구현체 추가로 메모리 내 실시간 자막 생성
-- **RTSP 멀티채널 관제 뷰어**: 네트워크 재연결 `IMediaSource` 구현체 확장
+### `v1.0` 이후 후속 대표 기능 후보 (코어 무수정 확장)
+- **병렬 재생 동기화 (후속 대표 후보)**: **인코딩본 A/B 비교, ABR rendition 검증, 멀티캠 동기화, 트랙별 타이밍 비교** — 전역 상태/싱글턴 금지 원칙, `v0.4` 클럭 추상화, `v0.5` 프레임 풀을 바탕으로 다중 인스턴스 동시 재생 구현
+- **생태계 어댑터**: Electron N-API 래핑, `whisper.cpp` 로컬 AI 자막(`IAudioSink`), RTSP 멀티채널 관제 뷰어
 
 ---
 

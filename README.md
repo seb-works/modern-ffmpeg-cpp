@@ -50,19 +50,20 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 | 2-3 | [`06_sdl3_av_sync`](./examples/06_sdl3_av_sync) | Multithreaded queues + Audio Master Clock A/V synchronization | ✅ Done |
 | 2-4 | [`07_sdl3_seek_resync`](./examples/07_sdl3_seek_resync) | Seeking (`av_seek_frame` + `avcodec_flush_buffers`) & clock resynchronization | ✅ Done |
 
-### Release `v0.3.0` — Scaling, Filters, Analysis, CUDA & SDL3 GPU Color Shaders
-| # | Example | What You Learn | Status |
-|---|---|---|---|
-| 3-1 | `08_sw_scale_colorspace` | Software scaling (`SwsContext`) + color space/range conversion (`BT.601`/`BT.709`) | 📋 Planned |
-| 3-2 | `09_audio_filter_convert` | Audio channel/format conversion & `libavfilter` chains (`5.1→Stereo`, `loudnorm`, `atempo`) | 📋 Planned |
-| 3-3 | `10_filtergraph_analysis` | Frame analysis tools via `libavfilter` metadata (`signalstats`, `scdet`, `ebur128`) + MCP tool | 📋 Planned |
-| 3-4 | `11_hw_scale_cuda` | CUDA hardware scaling (`scale_cuda` filter graph) + automatic SW fallback | 📋 Planned |
-| 3-5 | `12_sdl3_gpu_shader` | SDL3 `SDL_GPU` color-conversion & post-processing shaders (YUV/NV12/P010→RGB, BT.601/709/2020, Limited↔Full, effects) | 📋 Planned |
+### Release `v0.3.x` – `v1.0.0` — Path to `v1.0` GA (Analysis, Precision, GPU & Stability)
+| Version | Focus | Status |
+|---|---|---|
+| `v0.2.x` | Compliance (`v0.2.1`), security/stability hardening & Official MCP Registry (`v0.2.2`), OSS governance / `.mcpb` / `ASan`+macOS CI (`v0.2.3`–`v0.2.4`) | 🚧 In Progress |
+| `v0.3.x` | `08_sw_scale_colorspace`, `09_audio_filter_convert`, `10_filtergraph_analysis` (`signalstats`/`scdet`/`blackdetect`/`silencedetect`/`ebur128`) + JSON/CSV + MCP `analyze_video_quality` | 📋 Planned |
+| `v0.4.x` | Integer `int64_t` PTS/`Rational` timestamps, multi-instance-ready `IClock` abstraction, packet/GOP timeline, frame step (`.`), HW vs SW & Seek benchmarks | 📋 Planned |
+| `v0.5.x` | Multi-instance-ready frame pool & GPU zero-copy abstraction, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (10-bit/HDR YUV/NV12/P010 color shaders) | 📋 Planned |
+| `v0.6.x` | Network diagnostics (`AVIOInterruptCB`, RTSP/HLS reconnect, corruption/discontinuity detection) + self-contained HTML reports | 📋 Planned |
+| `v0.7`–`v0.8` | User-driven refinements and prioritized features from community feedback | 📋 Planned |
+| `v0.9`–`v1.0` | Stable C++20 core API freeze, synthetic golden test corpus, fuzzing + `TSan`, **`v1.0.0` GA** | 📋 Planned |
 
-### Release `v1.0.0+` — Ecosystem Extensions (Reusing This C++ Framework)
-- **Electron N-API Wrapping & Service**: Wrap the pure C++ core with `node-addon-api` for desktop apps/services
-- **Local AI Subtitles (`whisper.cpp`)**: Plug in an `IAudioSink` for in-memory speech-to-text
-- **RTSP Multi-Stream Viewer**: Plug in a reconnecting network `IMediaSource`
+### Post-`v1.0` Flagship Candidates (Zero Core Rewrites)
+- **Synchronized Parallel Playback**: Multi-instance synchronized playback for **encoded A/B comparison, ABR rendition verification, multi-cam sync, and per-track timing comparison** (enabled by our no-global-state architecture, `v0.4` shared clock abstraction, and `v0.5` frame pool)
+- **Ecosystem Adapters**: Electron N-API bridge, local AI subtitles (`whisper.cpp` via `IAudioSink`), RTSP multi-stream monitoring viewer
 
 ---
 
