@@ -7,6 +7,12 @@
 
 **최신 FFmpeg 7/8+ (`libav*`) & SDL3 기반 클린 아키텍처 Modern C++20 미디어 프레임워크 & 실전 쿡북 — Deprecated API 제로, RAII 메모리 안전, CMake 원클릭 빌드.**
 
+<p align="center">
+  <img src="./docs/assets/v0.2.0-sdl3-osd-demo.gif" alt="modern-ffmpeg-cpp v0.2.0 — SDL3 네이티브 플레이어 + 실시간 OSD 텔레메트리 + 오디오 마스터 A/V 동기화 + 제로 드롭 Seek" width="720" />
+  <br />
+  <sub><strong>v0.2.0 실영상 데모 (<code>07_sdl3_seek_resync</code>)</strong>: 1080p <code>HW (d3d11va)</code> 가속 디코딩, <code>Tab</code>/<code>I</code> 실시간 OSD 토글, <code>←</code>/<code>→</code> ±5초 제로 드롭 Seek &amp; 일시정지 프리뷰, <code>Space</code> 일시정지/재개.</sub>
+</p>
+
 인터넷의 FFmpeg C/C++ 예제 대부분은 구버전 API(`av_register_all`, `avcodec_decode_video2`, `AVPicture`)라 최신 버전에서 컴파일되지 않거나, 메모리 누수와 UI 코드 뒤섞임 때문에 실무에 바로 쓰기 어렵습니다.
 
 `modern-ffmpeg-cpp`는 **클린 아키텍처(Ports & Adapters)**로 계층을 분리해, 각 단계가 **바로 실행해 볼 수 있는 독립 예제**이면서 동시에 **실무 프로젝트에 그대로 가져다 쓰는 확장형 C++20 미디어 프레임워크**가 되도록 설계했습니다.

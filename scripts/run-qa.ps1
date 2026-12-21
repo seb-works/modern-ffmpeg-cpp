@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     One-click local automated QA suite for modern-ffmpeg-cpp (v0.1.1).
     Runs: doc/security gate + build + CTest unit tests + happy & negative integration tests.

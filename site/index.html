@@ -56,6 +56,14 @@
       color: #061018; border: none;
     }
     .btn:hover { text-decoration: none; opacity: 0.92; }
+    .demo-frame {
+      margin-top: 32px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; text-align: center;
+    }
+    .demo-frame img {
+      width: 100%; max-width: 720px; height: auto; border-radius: 10px; display: block; margin: 0 auto;
+    }
+    .demo-caption { color: var(--muted); font-size: 0.88rem; margin-top: 10px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin: 28px 0 48px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px;
@@ -109,6 +117,11 @@
         <a class="btn" href="https://github.com/seb-works/modern-ffmpeg-cpp">View Source on GitHub</a>
         <a class="btn" href="https://github.com/seb-works/modern-ffmpeg-cpp/blob/main/docs/DESIGN-AND-IMPLEMENTATION.md">Design &amp; Framework Docs</a>
       </div>
+      <div class="demo-frame">
+        <img src="./assets/v0.2.0-sdl3-osd-demo.gif" alt="modern-ffmpeg-cpp v0.2.0 SDL3 Native Player with Real-time OSD Telemetry and Zero-Drop Seek" />
+        <p class="demo-caption en"><strong>v0.2.0 Live Demo (<code>07_sdl3_seek_resync</code>)</strong> — 1080p <code>HW (d3d11va)</code> decode, <code>Tab</code>/<code>I</code> real-time OSD telemetry, <code>←</code>/<code>→</code> ±5s zero-drop seek &amp; paused preview, and <code>Space</code> pause/resume.</p>
+        <p class="demo-caption ko"><strong>v0.2.0 실영상 데모 (<code>07_sdl3_seek_resync</code>)</strong> — 1080p <code>HW (d3d11va)</code> 가속 디코딩, <code>Tab</code>/<code>I</code> 실시간 OSD 토글, <code>←</code>/<code>→</code> ±5초 제로 드롭 Seek &amp; 일시정지 프리뷰, <code>Space</code> 일시정지/재개.</p>
+      </div>
     </div>
 
     <div class="grid">
@@ -150,7 +163,7 @@
         </thead>
         <tbody>
           <tr><td><strong>v0.1.x</strong></td><td>Clean Architecture C++20 Core (<code>01_media_info</code>, <code>02a_png</code>, <code>02b_hw_decode</code>, <code>02c_custom_avio</code>, <code>03_audio_to_wav</code>) + Native C++20 MCP Server + CTest + Portable Win64 Release</td><td>Live</td></tr>
-          <tr><td><strong>v0.2.0</strong></td><td>SDL3 Native Playback (<code>SDL_Texture</code> YUV420P, <code>SDL_AudioStream</code>, Audio-Master A/V Sync, Seek/Resync) + <code>Tab</code>/<code>I</code> Real-time OSD Telemetry Overlay</td><td>Next</td></tr>
+          <tr><td><strong>v0.2.0</strong></td><td>SDL3 Native Playback (<code>SDL_Texture</code> YUV420P, <code>SDL_AudioStream</code>, Audio-Master A/V Sync, Seek/Resync) + <code>Tab</code>/<code>I</code> Real-time OSD Telemetry Overlay</td><td>Live</td></tr>
           <tr><td><strong>v0.3.0</strong></td><td>SW/CUDA Scaling, <code>libavfilter</code> Frame Quality Analysis (<code>signalstats</code>/<code>scdet</code>/<code>ebur128</code> + MCP), SDL3 <code>SDL_GPU</code> Color-Conversion &amp; Post-Processing Shaders</td><td>Planned</td></tr>
         </tbody>
       </table>

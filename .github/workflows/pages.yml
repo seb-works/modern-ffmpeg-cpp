@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - 'site/**'
+      - 'docs/assets/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -25,6 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Stage demo assets for Pages
+        run: |
+          mkdir -p site/assets
+          cp -r docs/assets/* site/assets/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

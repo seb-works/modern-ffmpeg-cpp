@@ -7,6 +7,12 @@
 
 **A Clean Architecture Modern C++20 media framework & hands-on cookbook built on FFmpeg 7/8+ (`libav*`) and SDL3 — zero deprecated APIs, RAII memory-safe, one-click CMake build.**
 
+<p align="center">
+  <img src="./docs/assets/v0.2.0-sdl3-osd-demo.gif" alt="modern-ffmpeg-cpp v0.2.0 — SDL3 Native Player with Real-time OSD Telemetry, Audio-Master A/V Sync, and Zero-Drop Seek" width="720" />
+  <br />
+  <sub><strong>v0.2.0 Live Demo (<code>07_sdl3_seek_resync</code>)</strong>: 1080p <code>HW (d3d11va)</code> decode, <code>Tab</code>/<code>I</code> real-time OSD telemetry, <code>←</code>/<code>→</code> ±5s zero-drop seek &amp; paused preview, and <code>Space</code> pause/resume.</sub>
+</p>
+
 Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_register_all`, `avcodec_decode_video2`, `AVPicture`), leak memory, and tangle decoding with UI code.
 
 `modern-ffmpeg-cpp` solves this with a clean **Ports & Adapters** C++20 framework where every step is both a **runnable, self-contained example** and a **reusable library layer** ready for custom players, hardware decoding, custom `AVIOContext` streams, and future bindings (Electron N-API, AI pipelines, RTSP).
