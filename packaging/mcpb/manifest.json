@@ -1,0 +1,67 @@
+{
+  "manifest_version": "0.3",
+  "name": "modern-ffmpeg-cpp",
+  "display_name": "modern-ffmpeg-cpp (Native C++20 FFmpeg MCP)",
+  "version": "0.2.3",
+  "description": "Zero-Python native C++20 FFmpeg MCP server for media probing, keyframe extraction, and WAV export.",
+  "long_description": "Single-binary Modern C++20 MCP server calling FFmpeg (libavformat, libavcodec, libswscale, libswresample) directly in-process with automatic GPU HWAccel fallback and --allow-dir directory sandboxing. Bundled FFmpeg shared DLLs are LGPL-3.0 (see THIRD_PARTY_NOTICES.md and licenses/ inside the bundle).",
+  "author": {
+    "name": "seb-works",
+    "url": "https://github.com/seb-works"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/seb-works/modern-ffmpeg-cpp.git"
+  },
+  "homepage": "https://seb-works.github.io/modern-ffmpeg-cpp/",
+  "documentation": "https://github.com/seb-works/modern-ffmpeg-cpp/blob/main/docs/MCP-GUIDE.md",
+  "support": "https://github.com/seb-works/modern-ffmpeg-cpp/issues",
+  "license": "MIT",
+  "keywords": [
+    "ffmpeg",
+    "video",
+    "audio",
+    "multimedia",
+    "cpp20",
+    "native",
+    "media-analysis"
+  ],
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/mff-mcp-server.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/mff-mcp-server.exe",
+      "args": [
+        "--allow-dir",
+        "${user_config.allowed_directory}"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "probe_media",
+      "description": "Inspect container format, duration, bitrate, and video/audio/subtitle stream metadata via native FFmpeg."
+    },
+    {
+      "name": "extract_keyframes",
+      "description": "Extract video keyframes or frame-accurate PNGs with flexible timestamp seeking, max_width downscaling, and HWAccel fallback."
+    },
+    {
+      "name": "extract_audio_wav",
+      "description": "Decode and resample audio to clean RIFF/WAVE PCM (defaults to 16kHz mono for speech AI pipelines)."
+    }
+  ],
+  "user_config": {
+    "allowed_directory": {
+      "type": "directory",
+      "title": "Allowed Media Directory",
+      "description": "Local folder that mff-mcp-server is permitted to read media from and write extracted PNG/WAV outputs into (--allow-dir).",
+      "required": true
+    }
+  }
+}

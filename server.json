@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.seb-works/modern-ffmpeg-cpp",
+  "title": "modern-ffmpeg-cpp (Native C++20 FFmpeg MCP)",
+  "description": "Zero-Python native C++20 FFmpeg MCP server for media probing, keyframe extraction, and WAV export.",
+  "websiteUrl": "https://seb-works.github.io/modern-ffmpeg-cpp/",
+  "repository": {
+    "url": "https://github.com/seb-works/modern-ffmpeg-cpp",
+    "source": "github"
+  },
+  "version": "0.2.2"
+}
