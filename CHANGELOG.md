@@ -11,7 +11,29 @@ All notable changes to this project are documented in this file.
 
 ---
 
-## [0.2.1] — Release Candidate (Pending Approval)
+## [0.2.2] — Release Candidate (Pending Approval)
+
+### Security & Stability Hardening
+- **`MiniJsonParser` Hardening** (`src/adapters/mcp/src/mini_json.hpp`):
+  - Enforced recursion nesting depth limit (`kMaxDepth = 64`) to prevent stack overflow on deeply nested inputs.
+  - Added strict RFC 8259 number validation (rejecting leading zeros, malformed tokens like `"---"`, truncated exponents, and non-finite `strtod` overflow).
+  - Added full UTF-16 surrogate pair decoding (`\uD800`–`\uDBFF` + `\uDC00`–`\uDFFF` → 4-byte UTF-8) and rejected lone surrogates.
+- **Exception-Safe Custom AVIO Callbacks** (`src/adapters/ffmpeg/src/ffmpeg_avio_decoder.cpp`):
+  - Wrapped `avio_read_callback` and `avio_seek_callback` in `noexcept` + `try/catch (...)` so exceptions thrown by user `IByteStream` implementations never cross FFmpeg C frames (converted cleanly to `AVERROR(EIO)`).
+- **`mff-mcp-server` Directory Sandbox & Network Hang Guard** (`mcp_server.hpp`/`.cpp`, `examples/mcp_server/main.cpp`, `ffmpeg_raii.hpp`):
+  - Added repeatable `--allow-dir <PATH>` CLI option (plus `--version` / `--help`). When set, all `uri`, `output_dir`, and `output_path` arguments are verified via `weakly_canonical` path-component prefix matching to block `../` traversal and block network URI schemes; default behavior without `--allow-dir` remains backward-compatible.
+  - Added a 15-second `AVIOInterruptCB` deadline and `rw_timeout`/`timeout` dictionary options to `open_input()` for network URLs (`http://`, `https://`, `rtsp://`, etc.) to guard against indefinite open/probe hangs.
+- **Playback Seek & Error Propagation Fixes** (`src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp`):
+  - Reset `SwrContext` (`swr_close` + `swr_init`) during `seek()` so stale resampler FIFO samples do not leak across seeks.
+  - Stopped silently ignoring non-`EAGAIN` / non-`EOF` `avcodec_send_packet()` errors (and properly drain-retry on `EAGAIN`).
+- **Build & Compliance Cleanup**:
+  - Removed hardcoded personal fallback paths (`D:\tools\...`) from `build.bat`.
+  - Expanded [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) with Appendix A documenting directly enabled static libraries inside the pinned `BtbN/FFmpeg-Builds` DLLs, their license families, and explicitly separated unverified indirect sub-dependencies.
+  - Unified version strings to `0.2.2` across `CMakeLists.txt`, `version.hpp`, `mff-mcp-server`, SDL3 OSD, and docs.
+
+---
+
+## [0.2.1] — 2026-12-21
 
 ### Added
 - **Formal Third-Party License & Notice System**:

@@ -13,11 +13,13 @@
 #include "mff/domain/version.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace mff::adapters::mcp {
 
@@ -116,7 +118,66 @@ std::string build_tools_list_json() {
            R"json(]})json";
 }
 
-std::string call_tool(const std::string& name, const JsonValue* args) {
+bool has_uri_scheme(const std::string& s) noexcept {
+    const auto pos = s.find("://");
+    if (pos == std::string::npos || pos == 0 || pos > 12) {
+        return false;
+    }
+    for (std::size_t i = 0; i < pos; ++i) {
+        const unsigned char c = static_cast<unsigned char>(s[i]);
+        if (!std::isalnum(c) && c != '+' && c != '-' && c != '.') {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool is_path_within_dir(const std::filesystem::path& candidate, const std::filesystem::path& base_dir) {
+    std::error_code ec;
+    const auto norm_base = std::filesystem::weakly_canonical(std::filesystem::absolute(base_dir, ec), ec);
+    if (ec) return false;
+    const auto norm_cand = std::filesystem::weakly_canonical(std::filesystem::absolute(candidate, ec), ec);
+    if (ec) return false;
+
+    auto base_it = norm_base.begin();
+    auto cand_it = norm_cand.begin();
+    for (; base_it != norm_base.end(); ++base_it, ++cand_it) {
+        if (cand_it == norm_cand.end()) {
+            return false;
+        }
+        if (*base_it != *cand_it) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::string validate_sandbox_path(
+    const std::string& raw_path,
+    const char* field_name,
+    const McpServerOptions& options,
+    bool reject_uri_scheme) {
+    if (options.allowed_dirs.empty()) {
+        return "";
+    }
+    if (reject_uri_scheme && has_uri_scheme(raw_path)) {
+        return std::string("Access denied for ") + field_name +
+               ": network/URI schemes are blocked when --allow-dir is active";
+    }
+    const std::filesystem::path p(raw_path);
+    for (const auto& dir : options.allowed_dirs) {
+        if (is_path_within_dir(p, dir)) {
+            return "";
+        }
+    }
+    return std::string("Access denied for ") + field_name +
+           ": path escapes configured --allow-dir sandbox (" + raw_path + ")";
+}
+
+std::string call_tool(
+    const std::string& name,
+    const JsonValue* args,
+    const McpServerOptions& options) {
     auto get_str = [&](const char* key, const std::string& def = "") -> std::string {
         if (!args) return def;
         const auto* v = args->find(key);
@@ -141,6 +202,9 @@ std::string call_tool(const std::string& name, const JsonValue* args) {
     if (name == "probe_media") {
         const std::string uri = get_str("uri");
         if (uri.empty()) return tool_text_result("Missing required argument: uri", true);
+        if (const auto err = validate_sandbox_path(uri, "uri", options, true); !err.empty()) {
+            return tool_text_result(err, true);
+        }
 
         adapters::ffmpeg::FfmpegMediaProbe probe_adapter;
         application::ProbeMediaUseCase use_case(probe_adapter);
@@ -152,7 +216,14 @@ std::string call_tool(const std::string& name, const JsonValue* args) {
         const std::string uri = get_str("uri");
         if (uri.empty()) return tool_text_result("Missing required argument: uri", true);
 
-        const std::filesystem::path output_dir = get_str("output_dir", "mff_keyframes");
+        const std::string out_dir_str = get_str("output_dir", "mff_keyframes");
+        if (const auto err = validate_sandbox_path(uri, "uri", options, true); !err.empty()) {
+            return tool_text_result(err, true);
+        }
+        if (const auto err = validate_sandbox_path(out_dir_str, "output_dir", options, false); !err.empty()) {
+            return tool_text_result(err, true);
+        }
+        const std::filesystem::path output_dir = out_dir_str;
         const int64_t raw_max = std::clamp<int64_t>(get_int("max_frames", 5), 1, 30);
 
         domain::VideoDecodeOptions opts;
@@ -212,7 +283,14 @@ std::string call_tool(const std::string& name, const JsonValue* args) {
         const std::string uri = get_str("uri");
         if (uri.empty()) return tool_text_result("Missing required argument: uri", true);
 
-        const std::filesystem::path output_path = get_str("output_path", "mff_audio.wav");
+        const std::string out_path_str = get_str("output_path", "mff_audio.wav");
+        if (const auto err = validate_sandbox_path(uri, "uri", options, true); !err.empty()) {
+            return tool_text_result(err, true);
+        }
+        if (const auto err = validate_sandbox_path(out_path_str, "output_path", options, false); !err.empty()) {
+            return tool_text_result(err, true);
+        }
+        const std::filesystem::path output_path = out_path_str;
         domain::AudioDecodeOptions opts;
         opts.target_sample_rate = static_cast<int>(std::clamp<int64_t>(get_int("sample_rate", 16000), 8000, 192000));
         opts.target_channels = static_cast<int>(get_int("channels", 1));
@@ -244,6 +322,9 @@ std::string call_tool(const std::string& name, const JsonValue* args) {
 }
 
 }  // namespace
+
+McpStdioServer::McpStdioServer(McpServerOptions options)
+    : options_(std::move(options)) {}
 
 std::string McpStdioServer::handle_line(const std::string& line) {
     if (line.empty()) return "";
@@ -302,7 +383,7 @@ std::string McpStdioServer::handle_line(const std::string& line) {
                 return jsonrpc_error(id_json, -32602, "Missing tool name");
             }
             const JsonValue* args = params->find("arguments");
-            return jsonrpc_ok(id_json, call_tool(name_val->as_string(), args));
+            return jsonrpc_ok(id_json, call_tool(name_val->as_string(), args, options_));
         }
 
         return jsonrpc_error(id_json, -32601, "Method not found: " + method);

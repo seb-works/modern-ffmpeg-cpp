@@ -89,7 +89,7 @@
 # 단위 테스트 + 12케이스 자동화 QA 실행:
 .\scripts\run-qa.ps1
 ```
-*(컴파일러 없이 바로 써보고 싶다면 [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases)에서 포터블 Win64 zip을 내려받아 `mff-mcp-server.exe`를 즉시 실행할 수 있습니다!)*
+*(컴파일러 없이 바로 써보고 싶다면 [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases)에서 포터블 Win64 zip을 내려받아 `mff-mcp-server.exe`를 즉시 실행할 수 있습니다. 보안상 `--allow-dir C:/path/to/media` 옵션으로 허용 폴더를 제한하는 것을 권장합니다!)*
 *(CMake는 `FFMPEG_DIR`/`SDL3_DIR` 환경변수 → `.\third_party\<lib>` 순으로 자동 탐색하며, 빌드 후 필요한 `.dll` 파일을 `.exe` 옆에 자동 복사합니다.)*
 
 ### 빌드 (Linux / macOS — `pkg-config`)
@@ -111,8 +111,8 @@ cmake --build build
 | 선택 방식 | 명령어 / 위치 | 추천 대상 |
 |---|---|---|
 | **포터블 Win64 릴리스 zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | 컴파일러 없이 CLI, SDL3 플레이어, `mff-mcp-server.exe`를 바로 체험하려는 사용자 |
-| **특정 버전 브랜치 (`release/vX.Y.Z`)** | `git clone -b release/v0.2.1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | 특정 버전을 기준으로 작업하면서 치명적 핫픽스만 받고 싶은 사용자 (평소에는 릴리스 시점 상태 유지) |
-| **불변 릴리스 태그 (`vX.Y.Z`)** | `git clone --branch v0.2.1 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | CI·감사·재현 빌드를 위해 정확히 고정된 소스 스냅샷이 필요한 사용자 |
+| **특정 버전 브랜치 (`release/vX.Y.Z`)** | `git clone -b release/v0.2.2 https://github.com/seb-works/modern-ffmpeg-cpp.git` | 특정 버전을 기준으로 작업하면서 치명적 핫픽스만 받고 싶은 사용자 (평소에는 릴리스 시점 상태 유지) |
+| **불변 릴리스 태그 (`vX.Y.Z`)** | `git clone --branch v0.2.2 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | CI·감사·재현 빌드를 위해 정확히 고정된 소스 스냅샷이 필요한 사용자 |
 | **최신 개발 버전 (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | 최신 기능을 먼저 써보거나 PR로 기여하려는 개발자 |
 
 전체 버전 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.

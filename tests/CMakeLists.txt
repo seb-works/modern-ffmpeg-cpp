@@ -2,6 +2,7 @@ add_executable(mff_unit_tests unit_tests.cpp)
 target_link_libraries(mff_unit_tests PRIVATE
     mff::domain
     mff::application
+    mff::adapter_ffmpeg
     mff::adapter_file
     mff::adapter_mcp
     project_warnings

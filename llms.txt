@@ -5,7 +5,7 @@
 
 ## Repository Map
 - `THIRD_PARTY_NOTICES.md` & `licenses/`: MIT / FFmpeg LGPL-3.0 (+ GPL-3.0) / SDL3 Zlib notices, pinned SHA-256 hashes, and FFmpeg Corresponding Source details.
-- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.2.1.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
+- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.2.2.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
 - `docs/DESIGN-AND-IMPLEMENTATION.md`: Thorough EN/KR guide covering Clean Architecture layers, FFmpeg 7/8+ patterns (RAII, HWAccel, AVIO, SwrContext), and CMake framework integration.
 - `docs/MCP-GUIDE.md`: Thorough EN/KR guide explaining MCP, `stdio` JSON-RPC 2.0 flow, Antigravity/Claude/Cursor setup, tool schemas, debugging, and adding custom tools.
 - `docs/TESTING-AND-QA.md`: Manual QA procedure, 18 happy/edge test cases, and current/planned test automation (`CTest`, `run-qa.ps1`, `ASan`/`UBSan`).
@@ -26,7 +26,7 @@
 - `tests/unit_tests.cpp`: CMake CTest unit tests (`mff_unit_tests`, including `PlaybackClock`, `TelemetryTracker`, `BoundedSerialQueue`, and mock `PlaybackEngine` A/V + seek tests).
 - `scripts/run-qa.ps1`: One-click 12-case local QA automation (doc gate, build, CTest, CLI happy/negative paths, live MCP verification).
 
-## Current Working Examples (Release v0.2.1 RC)
+## Current Working Examples (Release v0.2.2 RC)
 - `examples/01_media_info/`: Container & stream metadata probe (`--json`).
 - `examples/02a_video_decode_png/`: Fast keyframe & exact-frame extraction to PNG (`--timestamps`, `--start`, `--end`, `--interval`, `--even`, `--max-width`, `--hw`, `--json`).
 - `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with automatic SW fallback & benchmark (`--json`).

@@ -70,11 +70,17 @@ Executable location (Windows):
 {
   "mcpServers": {
     "modern-ffmpeg": {
-      "command": "C:/path/to/modern-ffmpeg-cpp/build/examples/mcp_server/mff-mcp-server.exe"
+      "command": "C:/path/to/modern-ffmpeg-cpp/build/examples/mcp_server/mff-mcp-server.exe",
+      "args": [
+        "--allow-dir",
+        "C:/path/to/your/media-workspace"
+      ]
     }
   }
 }
 ```
+
+> **Security Tip (`--allow-dir`, recommended)**: Pass `--allow-dir <PATH>` (repeatable for multiple folders) to restrict `uri`, `output_dir`, and `output_path` strictly inside those directories (blocks `../` traversal and network URLs). Omitting `--allow-dir` preserves backward-compatible unrestricted access.
 
 - **Claude Desktop** (`%APPDATA%\Claude\claude_desktop_config.json` on Windows / `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
   Uses the exact same `mcpServers` JSON block above.
@@ -186,6 +192,7 @@ You can test `mff-mcp-server` directly without any AI client by piping JSON-RPC 
 
 - **Antigravity 등록 위치**: `C:\Users\<사용자명>\.gemini\config\mcp_config.json`
 - **경로 표기**: Windows 경로는 반드시 슬래시(`/`) 사용 (`"C:/path/to/modern-ffmpeg-cpp/build/examples/mcp_server/mff-mcp-server.exe"`).
+- **보안 권장 (`--allow-dir`)**: `"args": ["--allow-dir", "C:/path/to/media"]`(여러 폴더 반복 지정 가능)를 함께 설정하면 AI 에이전트가 허용 폴더 밖(`../` 경로 탈출 포함)이나 외부 네트워크 URL에 접근하지 못하도록 안전하게 차단합니다.
 - **DLL 누락 확인**: `mff-mcp-server.exe`와 같은 폴더(`build/examples/mcp_server/`)에 FFmpeg `.dll` 파일들이 함께 있어야 합니다 (`.\build.bat`이 자동 복사).
 - **수동 디버깅**: AI 앱에서 도구가 안 보이면, 상단 Part A의 5번 PowerShell 파이프 명령으로 `mff-mcp-server.exe`가 3줄의 유효한 JSON을 출력하는지 바로 확인할 수 있습니다.
 

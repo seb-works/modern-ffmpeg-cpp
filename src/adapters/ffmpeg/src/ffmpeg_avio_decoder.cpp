@@ -23,33 +23,47 @@ struct AvioContextDeleter {
 };
 using AvioContextPtr = std::unique_ptr<AVIOContext, AvioContextDeleter>;
 
-int avio_read_callback(void* opaque, uint8_t* buf, int buf_size) {
-    auto* stream = static_cast<domain::IByteStream*>(opaque);
-    const int n = stream->read(buf, buf_size);
-    if (n == 0) {
-        return AVERROR_EOF;
-    }
-    if (n < 0) {
+int avio_read_callback(void* opaque, uint8_t* buf, int buf_size) noexcept {
+    try {
+        auto* stream = static_cast<domain::IByteStream*>(opaque);
+        if (!stream) {
+            return AVERROR(EINVAL);
+        }
+        const int n = stream->read(buf, buf_size);
+        if (n == 0) {
+            return AVERROR_EOF;
+        }
+        if (n < 0) {
+            return AVERROR(EIO);
+        }
+        return n;
+    } catch (...) {
         return AVERROR(EIO);
     }
-    return n;
 }
 
-int64_t avio_seek_callback(void* opaque, int64_t offset, int whence) {
-    auto* stream = static_cast<domain::IByteStream*>(opaque);
-    if ((whence & AVSEEK_SIZE) != 0) {
-        return stream->size();
+int64_t avio_seek_callback(void* opaque, int64_t offset, int whence) noexcept {
+    try {
+        auto* stream = static_cast<domain::IByteStream*>(opaque);
+        if (!stream) {
+            return AVERROR(EINVAL);
+        }
+        if ((whence & AVSEEK_SIZE) != 0) {
+            return stream->size();
+        }
+        const int base_whence = whence & ~AVSEEK_FORCE;
+        domain::SeekOrigin origin = domain::SeekOrigin::Begin;
+        switch (base_whence) {
+            case SEEK_SET: origin = domain::SeekOrigin::Begin; break;
+            case SEEK_CUR: origin = domain::SeekOrigin::Current; break;
+            case SEEK_END: origin = domain::SeekOrigin::End; break;
+            default:       return AVERROR(EINVAL);
+        }
+        const int64_t pos = stream->seek(offset, origin);
+        return (pos < 0) ? AVERROR(EINVAL) : pos;
+    } catch (...) {
+        return AVERROR(EIO);
     }
-    const int base_whence = whence & ~AVSEEK_FORCE;
-    domain::SeekOrigin origin = domain::SeekOrigin::Begin;
-    switch (base_whence) {
-        case SEEK_SET: origin = domain::SeekOrigin::Begin; break;
-        case SEEK_CUR: origin = domain::SeekOrigin::Current; break;
-        case SEEK_END: origin = domain::SeekOrigin::End; break;
-        default:       return AVERROR(EINVAL);
-    }
-    const int64_t pos = stream->seek(offset, origin);
-    return (pos < 0) ? AVERROR(EINVAL) : pos;
 }
 
 AVPixelFormat to_av_pix_fmt(domain::PixelFormat fmt) noexcept {

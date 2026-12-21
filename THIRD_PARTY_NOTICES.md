@@ -80,3 +80,54 @@ The portable Windows x64 release zip contains **8 third-party shared DLLs** (7 F
 
 - **Windows MSVC C/C++ Runtime & UCRT** (`vcruntime140.dll`, `msvcp140.dll`, Windows Universal CRT): Dynamically linked via MSVC `/MD` and **not bundled** inside the release archive. Provided by Windows / Microsoft Visual C++ Redistributable.
 - **Linux System Libraries** (in source builds): Dynamically linked against the host OS packages (`libav*`, `glibc`, `libstdc++`, etc.).
+
+---
+
+## Appendix A. Transitive Static Libraries Inside Bundled `BtbN/FFmpeg-Builds` DLLs
+
+The pinned `BtbN/FFmpeg-Builds` `lgpl-shared` DLLs (`autobuild-2026-11-30-12-45`, commit `c749f2e6531ef8ff4b83c5babe7af739d5243aa6`) are compiled with `--pkg-config-flags=--static`, embedding the external libraries enabled in the configure string above.
+
+### A.1 Directly Enabled Libraries (Verified from `avutil-60.dll` `--enable-*` Flags)
+
+| Category | Library / Flag | Typical Upstream License Family | Notes |
+|---|---|---|---|
+| **Core / Text / Font / Color** | `iconv` (`libiconv`) | LGPL-2.1+ | Character set conversion |
+| | `zlib` | Zlib | Compression |
+| | `lzma` (`xz`) | 0BSD / Public Domain | Compression |
+| | `libxml2` | MIT | XML parsing (DASH/IMF) |
+| | `fontconfig`, `libharfbuzz`, `lcms2` | MIT | Font discovery, text shaping, ICC color management |
+| | `libfreetype` | FreeType License (FTL) / GPL-2.0 | LGPL-compatible under FTL |
+| | `libfribidi`, `librsvg` | LGPL-2.1+ | BiDi text, SVG rendering |
+| | `libass` | ISC | Subtitle rendering |
+| | `libsnappy` | BSD-3-Clause | Fast compression |
+| | `gmp` | LGPL-3.0+ / GPL-2.0+ | Requires `--enable-version3` (LGPL-3.0) |
+| **Video Codecs & Processing** | `libdav1d`, `libaom`, `librav1e`, `libopenjpeg`, `libopenh264` | BSD-2-Clause | AV1 / JPEG2000 / H.264 |
+| | `libvpx`, `libtheora`, `libwebp`, `libjxl`, `libkvazaar`, `liboapv`, `libuavs3d` | BSD-3-Clause | VP8/VP9, Theora, WebP, JPEG XL, HEVC, APV, AVS3 |
+| | `libsvtav1`, `libvvenc`, `liblcevc-dec` | BSD-3-Clause Clear | AV1, VVC, LCEVC |
+| | `libvmaf` | BSD-2-Clause-Patent | Perceptual video quality |
+| | `libplacebo` | LGPL-2.1+ | GPU/color video processing |
+| | `libshaderc` | Apache-2.0 | GLSL→SPIR-V shader compiler (LGPL-3.0 compatible) |
+| | `libzimg` | WTFPL | Scaling / colorspace |
+| **Audio Codecs & DSP** | `libopus`, `libvorbis`, `libopenmpt` | BSD-3-Clause | Opus, Vorbis, tracker audio |
+| | `libmp3lame`, `libtwolame`, `libsoxr`, `libgme`, `openal` | LGPL-2.0+ / LGPL-2.1+ | MP3/MP2, resampling, game music, audio |
+| | `libopencore-amrnb`, `libopencore-amrwb` | Apache-2.0 | AMR-NB/WB (requires `--enable-version3`) |
+| | `chromaprint` | LGPL-2.1+ / MIT | Audio fingerprinting |
+| | `lv2` (`lilv`) | ISC | Audio plugin host |
+| | `whisper` (`whisper.cpp`) | MIT | Speech recognition filter |
+| **Broadcast / Subtitle / Network** | `libaribb24` | LGPL-3.0+ | ARIB STD-B24 captions |
+| | `libaribcaption` | MIT | ARIB caption decoder |
+| | `libzvbi`, `libbluray`, `libssh` | LGPL-2.0+ / LGPL-2.1+ | Teletext, Blu-ray, SFTP/SSH |
+| | `librist` | BSD-2-Clause | RIST transport |
+| | `libsrt`, `libzmq` | MPL-2.0 | SRT transport, ZeroMQ |
+| | `sdl2` | Zlib | FFmpeg `ffplay`/SDL2 output support (not used by `modern-ffmpeg-cpp`) |
+| **HW / API Headers & Bridges** | `amf`, `ffnvcodec`, `libvpl` (`oneVPL`), `vaapi` | MIT | GPU codec interface headers/loaders |
+| | `vulkan`, `opencl` | Apache-2.0 | GPU API headers/loaders |
+| | `vapoursynth` | LGPL-2.1+ | Frame server interface |
+| | `schannel` | Windows OS API | Native Windows TLS (no bundled OpenSSL needed for HTTPS) |
+
+### A.2 Unverified / Indirect Items (Explicitly Distinguished)
+
+- **Indirect transitive libraries** present in `BtbN/FFmpeg-Builds` `scripts.d/` at commit `c749f2e6531ef8ff4b83c5babe7af739d5243aa6` (such as `brotli`, `fftw3`, `libffi`, `libogg`, `libpng`, `libudfread`, `libunibreak`, `openssl`, `pcre2`, `pixman`, `xxhash`, `zstd`, and MinGW runtime helpers) may be statically linked as sub-dependencies of the libraries in A.1. **Exact per-library binary inclusion and exact upstream commit/version for every indirect sub-dependency have NOT been individually audited from symbol tables in this release.**
+- **Individual verbatim copyright/license files** for the ~50+ transitive static libraries are **not** bundled inside the upstream `BtbN/FFmpeg-Builds` zip archive and have **not** been individually extracted into `licenses/`.
+- **Recommendation for commercial redistribution**: Either audit and collect verbatim notices for every enabled sub-library from `https://github.com/BtbN/FFmpeg-Builds/tree/c749f2e6531ef8ff4b83c5babe7af739d5243aa6/scripts.d`, or build a minimal custom LGPL FFmpeg shared DLL with only the codecs your product requires.
+

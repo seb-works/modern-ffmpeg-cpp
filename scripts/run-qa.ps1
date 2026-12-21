@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    One-click local automated QA suite for modern-ffmpeg-cpp (v0.2.1).
+    One-click local automated QA suite for modern-ffmpeg-cpp (v0.2.2).
     Runs: doc/security gate + build + CTest unit tests + happy & negative integration tests.
 
 .EXAMPLE

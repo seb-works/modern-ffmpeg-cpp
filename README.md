@@ -91,7 +91,7 @@ All third-party open-source dependencies are **dynamically linked (`DLL` / `.so`
 # Run unit tests + 12-case automated QA suite:
 .\scripts\run-qa.ps1
 ```
-*(No compiler? Download the prebuilt portable Win64 zip from [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) to run `mff-mcp-server.exe` immediately!)*
+*(No compiler? Download the prebuilt portable Win64 zip from [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) to run `mff-mcp-server.exe` immediately — passing `--allow-dir C:/path/to/media` is strongly recommended to sandbox MCP file access!)*
 *(CMake resolves each dependency in order: `FFMPEG_DIR`/`SDL3_DIR` env var → `.\third_party\<lib>`, and automatically copies required `.dll` files next to each executable.)*
 
 ### Build (Linux / macOS — `pkg-config`)
@@ -113,8 +113,8 @@ cmake --build build
 | Option | Command / Location | Best For |
 |---|---|---|
 | **Portable Win64 Release Zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | Zero-compile evaluation of CLI tools, SDL3 player, and `mff-mcp-server.exe` |
-| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.2.1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
-| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.2.1 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
+| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.2.2 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
+| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.2.2 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
 | **Latest Development (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | Tracking upcoming features and contributing PRs |
 
 See [CHANGELOG.md](./CHANGELOG.md) for version history and upgrade notes.

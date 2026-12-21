@@ -1,10 +1,14 @@
 #pragma once
 
 // Minimal zero-dependency RFC 8259 JSON parser for stdio JSON-RPC 2.0 (MCP).
+// Hardened with recursion depth limit, strict RFC 8259 number validation,
+// and full UTF-16 surrogate pair decoding.
 
 #include "mff/domain/json_util.hpp"
 
 #include <cctype>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <map>
@@ -87,6 +91,8 @@ struct JsonValue {
 
 class MiniJsonParser {
 public:
+    static constexpr std::size_t kMaxDepth = 64;
+
     static JsonValue parse(const std::string& text) {
         MiniJsonParser p(text);
         p.skip_ws();
@@ -99,10 +105,21 @@ public:
     }
 
 private:
+    struct DepthGuard {
+        std::size_t& depth;
+        explicit DepthGuard(std::size_t& d) : depth(d) {
+            if (++depth > kMaxDepth) {
+                throw std::runtime_error("JSON nesting depth exceeds maximum (64)");
+            }
+        }
+        ~DepthGuard() { --depth; }
+    };
+
     explicit MiniJsonParser(const std::string& s) : s_(s) {}
 
     void skip_ws() {
-        while (pos_ < s_.size() && std::isspace(static_cast<unsigned char>(s_[pos_]))) {
+        while (pos_ < s_.size() &&
+               (s_[pos_] == ' ' || s_[pos_] == '\t' || s_[pos_] == '\r' || s_[pos_] == '\n')) {
             ++pos_;
         }
     }
@@ -116,6 +133,47 @@ private:
         char c = peek();
         ++pos_;
         return c;
+    }
+
+    unsigned int parse_hex4() {
+        if (pos_ + 4 > s_.size()) {
+            throw std::runtime_error("Invalid \\u escape: truncated");
+        }
+        unsigned int code = 0;
+        for (int i = 0; i < 4; ++i) {
+            const char ch = s_[pos_++];
+            code <<= 4;
+            if (ch >= '0' && ch <= '9') {
+                code |= static_cast<unsigned int>(ch - '0');
+            } else if (ch >= 'a' && ch <= 'f') {
+                code |= static_cast<unsigned int>(10 + (ch - 'a'));
+            } else if (ch >= 'A' && ch <= 'F') {
+                code |= static_cast<unsigned int>(10 + (ch - 'A'));
+            } else {
+                throw std::runtime_error("Invalid hex digit in \\u escape");
+            }
+        }
+        return code;
+    }
+
+    static void append_utf8(std::string& out, unsigned int cp) {
+        if (cp < 0x80) {
+            out.push_back(static_cast<char>(cp));
+        } else if (cp < 0x800) {
+            out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        } else if (cp < 0x10000) {
+            out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        } else if (cp <= 0x10FFFF) {
+            out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        } else {
+            throw std::runtime_error("Invalid Unicode code point");
+        }
     }
 
     JsonValue parse_value() {
@@ -143,6 +201,9 @@ private:
         while (true) {
             char c = get();
             if (c == '"') break;
+            if (static_cast<unsigned char>(c) < 0x20) {
+                throw std::runtime_error("Unescaped control character in JSON string");
+            }
             if (c == '\\') {
                 char e = get();
                 switch (e) {
@@ -155,19 +216,23 @@ private:
                     case 'r':  out.push_back('\r'); break;
                     case 't':  out.push_back('\t'); break;
                     case 'u': {
-                        if (pos_ + 4 > s_.size()) throw std::runtime_error("Invalid \\u escape");
-                        unsigned int code = static_cast<unsigned int>(
-                            std::strtoul(s_.substr(pos_, 4).c_str(), nullptr, 16));
-                        pos_ += 4;
-                        if (code < 0x80) {
-                            out.push_back(static_cast<char>(code));
-                        } else if (code < 0x800) {
-                            out.push_back(static_cast<char>(0xC0 | (code >> 6)));
-                            out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+                        unsigned int code = parse_hex4();
+                        if (code >= 0xD800 && code <= 0xDBFF) {
+                            // High surrogate must be followed by \uXXXX low surrogate
+                            if (pos_ + 2 > s_.size() || s_[pos_] != '\\' || s_[pos_ + 1] != 'u') {
+                                throw std::runtime_error("Unpaired UTF-16 high surrogate in JSON string");
+                            }
+                            pos_ += 2;
+                            const unsigned int low = parse_hex4();
+                            if (low < 0xDC00 || low > 0xDFFF) {
+                                throw std::runtime_error("Invalid UTF-16 low surrogate in JSON string");
+                            }
+                            const unsigned int cp = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                            append_utf8(out, cp);
+                        } else if (code >= 0xDC00 && code <= 0xDFFF) {
+                            throw std::runtime_error("Unpaired UTF-16 low surrogate in JSON string");
                         } else {
-                            out.push_back(static_cast<char>(0xE0 | (code >> 12)));
-                            out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
-                            out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+                            append_utf8(out, code);
                         }
                         break;
                     }
@@ -182,18 +247,61 @@ private:
     }
 
     JsonValue parse_number() {
+        // Strict RFC 8259 number grammar: -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?
         const std::size_t start = pos_;
-        if (s_[pos_] == '-') ++pos_;
-        while (pos_ < s_.size() && (std::isdigit(static_cast<unsigned char>(s_[pos_])) ||
-               s_[pos_] == '.' || s_[pos_] == 'e' || s_[pos_] == 'E' ||
-               s_[pos_] == '+' || s_[pos_] == '-')) {
+        if (pos_ < s_.size() && s_[pos_] == '-') {
             ++pos_;
         }
+        if (pos_ >= s_.size()) {
+            throw std::runtime_error("Invalid JSON number: missing digits");
+        }
+        if (s_[pos_] == '0') {
+            ++pos_;
+            if (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                throw std::runtime_error("Invalid JSON number: leading zero");
+            }
+        } else if (s_[pos_] >= '1' && s_[pos_] <= '9') {
+            while (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                ++pos_;
+            }
+        } else {
+            throw std::runtime_error("Invalid JSON number: expected digit");
+        }
+
+        if (pos_ < s_.size() && s_[pos_] == '.') {
+            ++pos_;
+            if (pos_ >= s_.size() || !std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                throw std::runtime_error("Invalid JSON number: missing fractional digits");
+            }
+            while (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                ++pos_;
+            }
+        }
+
+        if (pos_ < s_.size() && (s_[pos_] == 'e' || s_[pos_] == 'E')) {
+            ++pos_;
+            if (pos_ < s_.size() && (s_[pos_] == '+' || s_[pos_] == '-')) {
+                ++pos_;
+            }
+            if (pos_ >= s_.size() || !std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                throw std::runtime_error("Invalid JSON number: missing exponent digits");
+            }
+            while (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                ++pos_;
+            }
+        }
+
         const std::string num_str = s_.substr(start, pos_ - start);
-        return JsonValue{ std::strtod(num_str.c_str(), nullptr) };
+        char* endptr = nullptr;
+        const double val = std::strtod(num_str.c_str(), &endptr);
+        if (endptr != num_str.c_str() + num_str.size() || !std::isfinite(val)) {
+            throw std::runtime_error("Invalid JSON number: out of range");
+        }
+        return JsonValue{ val };
     }
 
     JsonValue parse_array() {
+        DepthGuard guard(depth_);
         get();  // '['
         JsonValue::Array arr;
         skip_ws();
@@ -209,6 +317,7 @@ private:
     }
 
     JsonValue parse_object() {
+        DepthGuard guard(depth_);
         get();  // '{'
         JsonValue::Object obj;
         skip_ws();
@@ -229,6 +338,7 @@ private:
 
     const std::string& s_;
     std::size_t pos_ = 0;
+    std::size_t depth_ = 0;
 };
 
 }  // namespace mff::adapters::mcp

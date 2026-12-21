@@ -3,7 +3,10 @@
 // Modern C++20 RAII wrappers for FFmpeg (libav* 6.1 / 7.x / 8.x)
 // Zero deprecated APIs, automatic cleanup, C++-safe error formatting.
 
+#include <algorithm>
 #include <array>
+#include <cctype>
+#include <chrono>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -102,11 +105,75 @@ using SwsContextPtr    = std::unique_ptr<SwsContext, SwsContextDeleter>;
 using SwrContextPtr    = std::unique_ptr<SwrContext, SwrContextDeleter>;
 using BufferRefPtr     = std::unique_ptr<AVBufferRef, BufferRefDeleter>;
 
-inline FormatContextPtr open_input(const std::string& uri, AVDictionary** options = nullptr) {
-    AVFormatContext* raw = nullptr;
-    check(avformat_open_input(&raw, uri.c_str(), nullptr, options), "avformat_open_input");
+inline bool is_network_uri(const std::string& uri) noexcept {
+    const auto pos = uri.find("://");
+    if (pos == std::string::npos || pos == 0 || pos > 12) {
+        return false;
+    }
+    std::string scheme = uri.substr(0, pos);
+    for (char& ch : scheme) {
+        ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    }
+    return scheme == "http" || scheme == "https" || scheme == "rtsp" ||
+           scheme == "rtmp" || scheme == "rtmps" || scheme == "tcp" ||
+           scheme == "udp" || scheme == "rtp" || scheme == "srt" ||
+           scheme == "mms" || scheme == "mmsh" || scheme == "ftp";
+}
+
+struct OpenTimeoutState {
+    std::chrono::steady_clock::time_point deadline;
+};
+
+inline int open_timeout_interrupt_cb(void* opaque) noexcept {
+    const auto* st = static_cast<const OpenTimeoutState*>(opaque);
+    if (!st) return 0;
+    return (std::chrono::steady_clock::now() >= st->deadline) ? 1 : 0;
+}
+
+inline FormatContextPtr open_input(
+    const std::string& uri,
+    AVDictionary** options = nullptr,
+    int network_timeout_ms = 15000) {
+    AVFormatContext* raw = avformat_alloc_context();
+    if (!raw) {
+        throw std::bad_alloc();
+    }
+
+    OpenTimeoutState timeout_state{};
+    AVDictionary* local_opts = nullptr;
+    AVDictionary** opts_to_use = options;
+    const bool net = is_network_uri(uri);
+
+    if (net && network_timeout_ms > 0) {
+        timeout_state.deadline =
+            std::chrono::steady_clock::now() + std::chrono::milliseconds(network_timeout_ms);
+        raw->interrupt_callback.callback = &open_timeout_interrupt_cb;
+        raw->interrupt_callback.opaque = &timeout_state;
+
+        if (options && *options) {
+            av_dict_copy(&local_opts, *options, 0);
+        }
+        const std::string timeout_us = std::to_string(static_cast<int64_t>(network_timeout_ms) * 1000LL);
+        av_dict_set(&local_opts, "rw_timeout", timeout_us.c_str(), 0);
+        av_dict_set(&local_opts, "timeout", timeout_us.c_str(), 0);
+        opts_to_use = &local_opts;
+    }
+
+    const int open_ret = avformat_open_input(&raw, uri.c_str(), nullptr, opts_to_use);
+    if (local_opts) {
+        av_dict_free(&local_opts);
+    }
+    if (open_ret < 0) {
+        // avformat_open_input frees raw on failure
+        check(open_ret, "avformat_open_input");
+    }
+
     FormatContextPtr ctx(raw);
-    check(avformat_find_stream_info(ctx.get(), nullptr), "avformat_find_stream_info");
+    const int info_ret = avformat_find_stream_info(ctx.get(), nullptr);
+    // Always detach stack-bound interrupt_callback before returning
+    ctx->interrupt_callback.callback = nullptr;
+    ctx->interrupt_callback.opaque = nullptr;
+    check(info_ret, "avformat_find_stream_info");
     return ctx;
 }
 

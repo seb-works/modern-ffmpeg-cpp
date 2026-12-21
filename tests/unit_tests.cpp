@@ -1,5 +1,6 @@
 // Pure C++20 CTest unit test suite for modern-ffmpeg-cpp (zero external test framework deps)
 
+#include "mff/adapters/ffmpeg/ffmpeg_avio_decoder.hpp"
 #include "mff/adapters/file/memory_byte_stream.hpp"
 #include "mff/adapters/file/wav_file_sink.hpp"
 #include "mff/adapters/mcp/mcp_server.hpp"
@@ -402,6 +403,117 @@ void test_playback_engine_rapid_seek_and_paused_preview() {
     EXPECT(summary.seek_count >= 1);
 }
 
+void test_mini_json_hardening() {
+    mff::adapters::mcp::McpStdioServer server;
+
+    // 1. Deeply nested JSON (>64 levels) must fail cleanly without stack overflow
+    std::string deep_arr;
+    for (int i = 0; i < 120; ++i) deep_arr.push_back('[');
+    for (int i = 0; i < 120; ++i) deep_arr.push_back(']');
+    const auto deep_resp = server.handle_line(
+        std::string(R"({"jsonrpc":"2.0","id":10,"method":"ping","params":)") + deep_arr + "}");
+    EXPECT(deep_resp.find("-32700") != std::string::npos);
+
+    // 2. Malformed numbers must be rejected
+    EXPECT(server.handle_line(R"({"jsonrpc":"2.0","id":11,"method":"ping","params":---})").find("-32700") != std::string::npos);
+    EXPECT(server.handle_line(R"({"jsonrpc":"2.0","id":12,"method":"ping","params":01})").find("-32700") != std::string::npos);
+    EXPECT(server.handle_line(R"({"jsonrpc":"2.0","id":13,"method":"ping","params":1e999})").find("-32700") != std::string::npos);
+
+    // 3. Valid UTF-16 surrogate pair (\uD83D\uDE00) succeeds; unpaired surrogate fails
+    EXPECT(server.handle_line(R"({"jsonrpc":"2.0","id":14,"method":"ping","params":{"emoji":"\uD83D\uDE00"}})")
+               .find("\"result\":{}") != std::string::npos);
+    EXPECT(server.handle_line(R"({"jsonrpc":"2.0","id":15,"method":"ping","params":{"bad":"\uD83D"}})")
+               .find("-32700") != std::string::npos);
+}
+
+class ThrowingByteStream final : public mff::domain::IByteStream {
+public:
+    int read(std::uint8_t*, int) override {
+        throw std::runtime_error("simulated stream read exception");
+    }
+    std::int64_t seek(std::int64_t, mff::domain::SeekOrigin) override {
+        throw std::runtime_error("simulated stream seek exception");
+    }
+    std::int64_t size() const noexcept override { return 1024; }
+};
+
+class NullVideoSink final : public mff::domain::IVideoSink {
+public:
+    bool on_frame(const mff::domain::VideoFrame&) override { return true; }
+};
+
+void test_avio_throwing_stream_caught() {
+    ThrowingByteStream throwing_stream;
+    NullVideoSink sink;
+    mff::adapters::ffmpeg::FfmpegAvioVideoDecoder decoder;
+    mff::domain::VideoDecodeOptions opts;
+
+    bool caught_cleanly = false;
+    try {
+        decoder.decode_stream(throwing_stream, opts, sink);
+    } catch (const std::runtime_error&) {
+        caught_cleanly = true;
+    }
+    EXPECT(caught_cleanly);
+}
+
+void test_mcp_allow_dir_sandbox() {
+    const auto base_tmp = std::filesystem::temp_directory_path() / "mff_sandbox_unit_test";
+    const auto allowed = base_tmp / "allowed";
+    const auto sibling = base_tmp / "allowed_evil";
+    std::filesystem::remove_all(base_tmp);
+    std::filesystem::create_directories(allowed);
+    std::filesystem::create_directories(sibling);
+
+    mff::adapters::mcp::McpServerOptions opts;
+    opts.allowed_dirs.push_back(allowed);
+    mff::adapters::mcp::McpStdioServer server(opts);
+
+    auto esc = [](const std::filesystem::path& p) {
+        return mff::domain::json_escape(p.generic_string());
+    };
+
+    // 1. Parent traversal (../) must be blocked
+    const std::string trav_uri = esc(allowed / ".." / "secret.mp4");
+    const auto r1 = server.handle_line(
+        R"({"jsonrpc":"2.0","id":20,"method":"tools/call","params":{"name":"probe_media","arguments":{"uri":")" +
+        trav_uri + R"("}}})");
+    EXPECT(r1.find("\"isError\":true") != std::string::npos);
+    EXPECT(r1.find("Access denied") != std::string::npos);
+
+    // 2. Sibling prefix directory (allowed_evil) must NOT bypass sandbox
+    const std::string sib_uri = esc(sibling / "clip.mp4");
+    const auto r2 = server.handle_line(
+        R"({"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"probe_media","arguments":{"uri":")" +
+        sib_uri + R"("}}})");
+    EXPECT(r2.find("\"isError\":true") != std::string::npos);
+    EXPECT(r2.find("Access denied") != std::string::npos);
+
+    // 3. Output path escape on extract_keyframes must be blocked
+    const std::string ok_uri = esc(allowed / "video.mp4");
+    const std::string bad_out = esc(allowed / ".." / "escaped_out");
+    const auto r3 = server.handle_line(
+        R"({"jsonrpc":"2.0","id":22,"method":"tools/call","params":{"name":"extract_keyframes","arguments":{"uri":")" +
+        ok_uri + R"(","output_dir":")" + bad_out + R"("}}})");
+    EXPECT(r3.find("\"isError\":true") != std::string::npos);
+    EXPECT(r3.find("Access denied") != std::string::npos);
+
+    // 4. Network URLs must be blocked when --allow-dir is active
+    const auto r4 = server.handle_line(
+        R"({"jsonrpc":"2.0","id":23,"method":"tools/call","params":{"name":"probe_media","arguments":{"uri":"http://127.0.0.1:9/stream.mp4"}}})");
+    EXPECT(r4.find("\"isError\":true") != std::string::npos);
+    EXPECT(r4.find("Access denied") != std::string::npos);
+
+    // 5. Inside allowed dir passes sandbox guard (fails at FFmpeg open because file doesn't exist)
+    const auto r5 = server.handle_line(
+        R"({"jsonrpc":"2.0","id":24,"method":"tools/call","params":{"name":"probe_media","arguments":{"uri":")" +
+        ok_uri + R"("}}})");
+    EXPECT(r5.find("\"isError\":true") != std::string::npos);
+    EXPECT(r5.find("Access denied") == std::string::npos);
+
+    std::filesystem::remove_all(base_tmp);
+}
+
 }  // namespace
 
 int main() {
@@ -415,6 +527,9 @@ int main() {
         test_bounded_serial_queue();
         test_playback_engine_mock_av_and_seek();
         test_playback_engine_rapid_seek_and_paused_preview();
+        test_mini_json_hardening();
+        test_avio_throwing_stream_caught();
+        test_mcp_allow_dir_sandbox();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

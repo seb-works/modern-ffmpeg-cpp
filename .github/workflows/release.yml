@@ -94,12 +94,16 @@ jobs:
             throw "Unexpected GPL/nonfree FFmpeg build detected!`n$ffVerOut"
           }
 
-          # Sample mcp_config.json
+          # Sample mcp_config.json (recommends --allow-dir sandbox)
           @'
           {
             "mcpServers": {
               "modern-ffmpeg": {
-                "command": "C:/path/to/modern-ffmpeg-cpp/bin/mff-mcp-server.exe"
+                "command": "C:/path/to/modern-ffmpeg-cpp/bin/mff-mcp-server.exe",
+                "args": [
+                  "--allow-dir",
+                  "C:/path/to/your/media-folder"
+                ]
               }
             }
           }

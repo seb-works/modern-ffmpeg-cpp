@@ -543,17 +543,27 @@ domain::DecodedItem FfmpegPlaybackSource::read_next() {
             impl_->last_video_packet_bytes = impl_->packet->size > 0
                 ? static_cast<std::size_t>(impl_->packet->size)
                 : 0;
-            const int sret = avcodec_send_packet(impl_->video_ctx.get(), impl_->packet.get());
-            av_packet_unref(impl_->packet.get());
-            if (sret >= 0 || sret == AVERROR(EAGAIN)) {
+            int sret = avcodec_send_packet(impl_->video_ctx.get(), impl_->packet.get());
+            if (sret == AVERROR(EAGAIN)) {
                 impl_->drain_video_decoder();
+                sret = avcodec_send_packet(impl_->video_ctx.get(), impl_->packet.get());
             }
-        } else if (sidx == impl_->audio_stream_idx && impl_->audio_ctx) {
-            const int sret = avcodec_send_packet(impl_->audio_ctx.get(), impl_->packet.get());
             av_packet_unref(impl_->packet.get());
-            if (sret >= 0 || sret == AVERROR(EAGAIN)) {
-                impl_->drain_audio_decoder();
+            if (sret < 0 && sret != AVERROR_EOF) {
+                check(sret, "avcodec_send_packet(playback video)");
             }
+            impl_->drain_video_decoder();
+        } else if (sidx == impl_->audio_stream_idx && impl_->audio_ctx) {
+            int sret = avcodec_send_packet(impl_->audio_ctx.get(), impl_->packet.get());
+            if (sret == AVERROR(EAGAIN)) {
+                impl_->drain_audio_decoder();
+                sret = avcodec_send_packet(impl_->audio_ctx.get(), impl_->packet.get());
+            }
+            av_packet_unref(impl_->packet.get());
+            if (sret < 0 && sret != AVERROR_EOF) {
+                check(sret, "avcodec_send_packet(playback audio)");
+            }
+            impl_->drain_audio_decoder();
         } else {
             av_packet_unref(impl_->packet.get());
         }
@@ -590,6 +600,10 @@ double FfmpegPlaybackSource::seek(double target_sec) {
     }
     if (impl_->audio_ctx) {
         avcodec_flush_buffers(impl_->audio_ctx.get());
+    }
+    if (impl_->swr_ctx) {
+        swr_close(impl_->swr_ctx.get());
+        check(swr_init(impl_->swr_ctx.get()), "swr_init(seek reset)");
     }
 
     // Fast-forward decoded frames until reaching target_sec (capped for safety).

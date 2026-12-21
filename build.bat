@@ -37,26 +37,23 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM 2. Resolve FFMPEG_DIR (Env -> .\third_party\ffmpeg -> D:\tools\ffmpeg)
+REM 2. Resolve FFMPEG_DIR (Env -> .\third_party\ffmpeg)
 if "%FFMPEG_DIR%"=="" (
     if exist "third_party\ffmpeg\include\libavformat\avformat.h" (
         set "FFMPEG_DIR=%CD%\third_party\ffmpeg"
-    ) else if exist "D:\tools\ffmpeg\include\libavformat\avformat.h" (
-        set "FFMPEG_DIR=D:\tools\ffmpeg"
     ) else (
         echo [ERROR] FFmpeg LGPL shared dev package not found.
         echo         Run: powershell -ExecutionPolicy Bypass -File scripts\setup-deps.ps1
+        echo         Or set FFMPEG_DIR to your official FFmpeg shared dev folder.
         exit /b 1
     )
 )
 
-REM 3. Resolve optional SDL3_DIR (Env -> .\third_party\sdl3 -> D:\tools\sdl3)
+REM 3. Resolve optional SDL3_DIR (Env -> .\third_party\sdl3)
 set "SDL3_CMAKE_ARG="
 if "%SDL3_DIR%"=="" (
     if exist "third_party\sdl3\include\SDL3\SDL.h" (
         set "SDL3_DIR=%CD%\third_party\sdl3"
-    ) else if exist "D:\tools\sdl3\include\SDL3\SDL.h" (
-        set "SDL3_DIR=D:\tools\sdl3"
     )
 )
 if not "%SDL3_DIR%"=="" (
