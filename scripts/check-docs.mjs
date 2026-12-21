@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Automated pre-push quality & security gate for modern-ffmpeg-cpp (Public repo)
-// Checks: UTF-8/BOM/weird chars, broken relative markdown links, secrets, hardcoded personal paths, forbidden binaries.
+// Automated pre-push quality, security & license compliance gate for modern-ffmpeg-cpp (Public repo)
+// Checks: UTF-8/BOM/weird chars, broken relative markdown links, secrets, hardcoded personal paths,
+// forbidden binaries, mandatory license/third-party notices, pinned release URLs, and version sync.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -52,9 +53,28 @@ const stalePatterns = [
 
 const linkRe = /\[([^\]]+)\]\(([^)]+)\)/g;
 
-const docFiles = trackedFiles.filter(
-  (rel) => rel.toLowerCase().endsWith(".md") || path.basename(rel) === "llms.txt"
+// Include both tracked docs and mandatory newly added compliance/release docs in working tree
+const mandatoryDocs = [
+  "THIRD_PARTY_NOTICES.md",
+  "CHANGELOG.md",
+];
+const docSet = new Set(
+  trackedFiles.filter((rel) => rel.toLowerCase().endsWith(".md") || path.basename(rel) === "llms.txt")
 );
+for (const rel of mandatoryDocs) {
+  if (fs.existsSync(path.join(repoRoot, rel))) {
+    docSet.add(rel);
+  }
+}
+const docsDir = path.join(repoRoot, "docs");
+if (fs.existsSync(docsDir)) {
+  for (const entry of fs.readdirSync(docsDir)) {
+    if (entry.toLowerCase().endsWith(".md")) {
+      docSet.add(path.posix.join("docs", entry));
+    }
+  }
+}
+const docFiles = Array.from(docSet).sort();
 
 for (const rel of docFiles) {
   const full = path.join(repoRoot, rel);
@@ -133,10 +153,89 @@ for (const rel of codeFiles) {
   });
 }
 
+// 4. Mandatory license & third-party compliance notice gate
+const requiredNoticeFiles = [
+  { rel: "LICENSE", mustMatch: [/MIT License/i] },
+  { rel: "THIRD_PARTY_NOTICES.md", mustMatch: [/Corresponding Source/i, /LGPL-3\.0\.txt/, /GPL-3\.0\.txt/, /SDL3-ZLIB\.txt/, /SHA-256/i] },
+  { rel: "licenses/LGPL-3.0.txt", mustMatch: [/GNU LESSER GENERAL PUBLIC LICENSE/i, /Version 3/i] },
+  { rel: "licenses/GPL-3.0.txt", mustMatch: [/GNU GENERAL PUBLIC LICENSE/i, /Version 3/i] },
+  { rel: "licenses/SDL3-ZLIB.txt", mustMatch: [/Sam Lantinga/i, /Permission is granted/i] },
+  { rel: "CHANGELOG.md", mustMatch: [/release\/vX\.Y\.Z/i] },
+];
+
+for (const item of requiredNoticeFiles) {
+  const full = path.join(repoRoot, item.rel);
+  if (!fs.existsSync(full)) {
+    errors.push(`[compliance] Missing required license/notice file: ${item.rel}`);
+    continue;
+  }
+  const stat = fs.statSync(full);
+  if (stat.size === 0) {
+    errors.push(`[compliance] Required license/notice file is empty: ${item.rel}`);
+    continue;
+  }
+  const content = fs.readFileSync(full, "utf8");
+  for (const re of item.mustMatch) {
+    if (!re.test(content)) {
+      errors.push(`[compliance] ${item.rel} is missing expected clause matching ${re}`);
+    }
+  }
+}
+
+// 5. Verify release.yml bundles all required notices & pins dependencies (no floating latest URLs)
+const releaseYmlPath = path.join(repoRoot, ".github/workflows/release.yml");
+if (fs.existsSync(releaseYmlPath)) {
+  const relYml = fs.readFileSync(releaseYmlPath, "utf8");
+  for (const needle of ["THIRD_PARTY_NOTICES.md", "LGPL-3.0.txt", "GPL-3.0.txt", "SDL3-ZLIB.txt", "SHA256"]) {
+    if (!relYml.includes(needle)) {
+      errors.push(`[compliance] .github/workflows/release.yml must include/verify '${needle}'`);
+    }
+  }
+  if (/releases\/download\/latest\/|releases\/latest/i.test(relYml)) {
+    errors.push("[compliance] .github/workflows/release.yml must not use floating 'latest' dependency URLs");
+  }
+}
+
+const ciYmlPath = path.join(repoRoot, ".github/workflows/ci.yml");
+if (fs.existsSync(ciYmlPath)) {
+  const ciYml = fs.readFileSync(ciYmlPath, "utf8");
+  if (/releases\/download\/latest\/|releases\/latest/i.test(ciYml)) {
+    errors.push("[compliance] .github/workflows/ci.yml must not use floating 'latest' dependency URLs");
+  }
+}
+
+const setupPs1Path = path.join(repoRoot, "scripts/setup-deps.ps1");
+if (fs.existsSync(setupPs1Path)) {
+  const ps1 = fs.readFileSync(setupPs1Path, "utf8");
+  if (/releases\/latest/i.test(ps1)) {
+    errors.push("[compliance] scripts/setup-deps.ps1 must not use floating 'releases/latest' API URLs");
+  }
+  if (!/Get-FileHash/i.test(ps1)) {
+    errors.push("[compliance] scripts/setup-deps.ps1 must verify downloaded archives with SHA-256");
+  }
+}
+
+// 6. Verify CMakeLists.txt version matches src/domain/include/mff/domain/version.hpp
+const cmakePath = path.join(repoRoot, "CMakeLists.txt");
+const verHppPath = path.join(repoRoot, "src/domain/include/mff/domain/version.hpp");
+if (fs.existsSync(cmakePath) && fs.existsSync(verHppPath)) {
+  const cm = fs.readFileSync(cmakePath, "utf8");
+  const vh = fs.readFileSync(verHppPath, "utf8");
+  const cmMatch = cm.match(/project\(modern_ffmpeg_cpp\s+VERSION\s+([0-9]+\.[0-9]+\.[0-9]+)/);
+  const vhMatch = vh.match(/kVersion\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"/);
+  if (!cmMatch || !vhMatch) {
+    errors.push("[version] Could not parse VERSION in CMakeLists.txt or kVersion in version.hpp");
+  } else if (cmMatch[1] !== vhMatch[1]) {
+    errors.push(`[version] Version mismatch: CMakeLists.txt (${cmMatch[1]}) != version.hpp (${vhMatch[1]})`);
+  }
+} else {
+  errors.push("[version] Missing CMakeLists.txt or src/domain/include/mff/domain/version.hpp");
+}
+
 if (errors.length > 0) {
   console.error(`\n[pre-push] FAILED with ${errors.length} issue(s):`);
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
 
-console.log(`[pre-push] OK — ${docFiles.length} docs & ${trackedFiles.length} tracked files verified clean.`);
+console.log(`[pre-push] OK — ${docFiles.length} docs, ${trackedFiles.length} tracked files, licenses & version sync verified clean.`);

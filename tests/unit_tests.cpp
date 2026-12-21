@@ -7,6 +7,7 @@
 #include "mff/domain/clock.hpp"
 #include "mff/domain/json_util.hpp"
 #include "mff/domain/telemetry.hpp"
+#include "mff/domain/version.hpp"
 
 #include <atomic>
 #include <cmath>
@@ -105,7 +106,7 @@ void test_mcp_protocol_and_validation() {
 
     const auto init_resp = server.handle_line(
         R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}})");
-    EXPECT(init_resp.find("\"version\":\"0.1.1\"") != std::string::npos);
+    EXPECT(init_resp.find(std::string("\"version\":\"") + mff::domain::kVersion + "\"") != std::string::npos);
     EXPECT(init_resp.find("\"tools\":{}") != std::string::npos);
 
     // Notification must produce NO response

@@ -3,7 +3,7 @@
 [![CI](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-> **🇺🇸 English**: [README.md](./README.md) · **라이브 페이지**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **설계·구현·활용 가이드**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP 완전 가이드**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **테스트·QA 가이드**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **아키텍처**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **로드맵**: [ROADMAP.md](./ROADMAP.md) · **AI 에이전트**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+> **🇺🇸 English**: [README.md](./README.md) · **라이브 페이지**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **설계·구현·활용 가이드**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP 완전 가이드**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **테스트·QA 가이드**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **아키텍처**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **로드맵**: [ROADMAP.md](./ROADMAP.md) · **변경 이력**: [CHANGELOG.md](./CHANGELOG.md) · **서드파티 라이선스 고지**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI 에이전트**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
 **최신 FFmpeg 7/8+ (`libav*`) & SDL3 기반 클린 아키텍처 Modern C++20 미디어 프레임워크 & 실전 쿡북 — Deprecated API 제로, RAII 메모리 안전, CMake 원클릭 빌드.**
 
@@ -104,7 +104,27 @@ cmake --build build
 
 ---
 
-## 라이선스 & FFmpeg LGPL 주의사항
+## 버전 선택 및 릴리스 브랜치 정책
 
-- 이 저장소의 소스 코드는 **MIT 라이선스**를 따릅니다.
-- **FFmpeg 라이선스**: 상용 비공개 앱에 배포할 때는 `--enable-gpl` 옵션이 없는 **LGPL 동적 링크(Shared) 빌드**를 사용하고, LGPL 요구사항(동적 링크, 라이선스 고지, 사용자가 FFmpeg 공유 라이브러리 교체 가능)을 준수해야 합니다.
+`modern-ffmpeg-cpp`는 사용자가 원하는 버전을 안정적으로 선택해 쓸 수 있도록 **`main`(개발) + `release/vX.Y.Z`(버전별 브랜치) + `vX.Y.Z` 태그 + GitHub Release** 구조로 운영합니다.
+
+| 선택 방식 | 명령어 / 위치 | 추천 대상 |
+|---|---|---|
+| **포터블 Win64 릴리스 zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | 컴파일러 없이 CLI, SDL3 플레이어, `mff-mcp-server.exe`를 바로 체험하려는 사용자 |
+| **특정 버전 브랜치 (`release/vX.Y.Z`)** | `git clone -b release/v0.2.1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | 특정 버전을 기준으로 작업하면서 치명적 핫픽스만 받고 싶은 사용자 (평소에는 릴리스 시점 상태 유지) |
+| **불변 릴리스 태그 (`vX.Y.Z`)** | `git clone --branch v0.2.1 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | CI·감사·재현 빌드를 위해 정확히 고정된 소스 스냅샷이 필요한 사용자 |
+| **최신 개발 버전 (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | 최신 기능을 먼저 써보거나 PR로 기여하려는 개발자 |
+
+전체 버전 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.
+
+---
+
+## 라이선스 및 서드파티 고지
+
+- **프로젝트 소스 코드 (`modern-ffmpeg-cpp`)**: **MIT 라이선스** ([LICENSE](./LICENSE), Copyright (c) 2026 `seb-works`).
+- **번들된 FFmpeg 공유 DLL (포터블 Win64 릴리스)**: **GNU LGPL v3.0** ([licenses/LGPL-3.0.txt](./licenses/LGPL-3.0.txt) 및 [licenses/GPL-3.0.txt](./licenses/GPL-3.0.txt)).
+  - 고정 빌드: `BtbN/FFmpeg-Builds` `autobuild-2026-11-30-12-45` (`ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`, `--enable-version3` 포함, **`--enable-gpl`/`--enable-nonfree` 미포함**, SHA-256 검증).
+  - **대응 소스(Corresponding Source)**: FFmpeg `release/8.1` 커밋 `945159fc5ba05803b630b64bfe62ace6d50b85ad` (`https://github.com/FFmpeg/FFmpeg/tree/945159fc5ba05803b630b64bfe62ace6d50b85ad`) 및 `BtbN/FFmpeg-Builds` 빌드 스크립트 커밋 `c749f2e6531ef8ff4b83c5babe7af739d5243aa6`.
+  - 공유 DLL(`bin/av*.dll`, `sw*.dll`) 동적 링크 방식이므로 사용자가 ABI 호환 FFmpeg 8.1 공유 라이브러리로 직접 교체할 수 있습니다(LGPL-3.0 §4(d)(1)).
+- **번들된 SDL3 (`SDL3.dll`)**: **zlib 라이선스** ([licenses/SDL3-ZLIB.txt](./licenses/SDL3-ZLIB.txt)), 공식 `libsdl-org/SDL` `release-3.4.22` 고정(SHA-256 검증).
+- **전체 고지·해시·주의사항**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)에 전문과 SHA-256 해시, 대응 소스, 하위 정적 코덱 및 특허 주의사항이 정리되어 있으며 모든 포터블 Win64 릴리스 zip에 함께 동봉됩니다. 상용 재배포 시에는 하위 정적 코덱 고지 및 코덱 특허(H.264/HEVC/AAC 등)에 대한 별도 법률 검토가 필요합니다.

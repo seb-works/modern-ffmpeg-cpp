@@ -1,4 +1,5 @@
 #include "mff/adapters/sdl3/sdl3_video_sink.hpp"
+#include "mff/domain/version.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -43,7 +44,9 @@ std::vector<std::string> build_osd_lines(const domain::PlaybackTelemetry& t) {
     std::vector<std::string> lines;
     lines.reserve(9);
 
-    lines.push_back("modern-ffmpeg-cpp v0.2.0 | [Tab/I] OSD  [Space] Pause  [Left/Right] Seek  [Esc] Quit");
+    lines.push_back(
+        std::string("modern-ffmpeg-cpp v") + domain::kVersion +
+        " | [Tab/I] OSD  [Space] Pause  [Left/Right] Seek  [Esc] Quit");
 
     {
         std::ostringstream oss;

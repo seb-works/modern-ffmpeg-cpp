@@ -9,30 +9,47 @@ on:
 permissions:
   contents: write
 
+env:
+  FFMPEG_TAG: autobuild-2026-11-30-12-45
+  FFMPEG_FILE: ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip
+  FFMPEG_SHA256: ee25bbe9f737686b2184ff119cada3f3db3371e73d9a5839c63feaee84537d4e
+  FFMPEG_COMMIT: 945159fc5ba05803b630b64bfe62ace6d50b85ad
+  BTBN_COMMIT: c749f2e6531ef8ff4b83c5babe7af739d5243aa6
+  SDL3_TAG: release-3.4.22
+  SDL3_VC_FILE: SDL3-devel-3.4.22-VC.zip
+  SDL3_VC_SHA256: 8e2abf2c6a0d91593b1cc9af6da5368f916da7fc8defae1bb1921247ba30954b
+
 jobs:
   package-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run doc & security quality gate
+      - name: Run doc, security & license notice quality gate
         run: node scripts/check-docs.mjs
 
-      - name: Download official FFmpeg LGPL shared dev build
+      - name: Download pinned official FFmpeg LGPL-3.0 shared dev build (with SHA-256)
         shell: pwsh
         run: |
-          $url = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-lgpl-shared-8.1.zip"
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/$env:FFMPEG_TAG/$env:FFMPEG_FILE"
           Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          $actual = (Get-FileHash -Path ffmpeg.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $env:FFMPEG_SHA256.ToLowerInvariant()) {
+            throw "FFmpeg SHA-256 mismatch: expected $env:FFMPEG_SHA256, got $actual"
+          }
           Expand-Archive -Path ffmpeg.zip -DestinationPath ffmpeg_ext -Force
           $dir = (Get-ChildItem ffmpeg_ext -Directory | Select-Object -First 1).FullName
           Move-Item $dir C:\ffmpeg
 
-      - name: Download official SDL3 VC devel build
+      - name: Download pinned official SDL3 VC devel build (with SHA-256)
         shell: pwsh
         run: |
-          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/libsdl-org/SDL/releases/latest" -Headers @{ "User-Agent" = "modern-ffmpeg-cpp-release" }
-          $asset = $rel.assets | Where-Object { $_.name -match "^SDL3-devel-.*-VC\.zip$" } | Select-Object -First 1
-          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile sdl3.zip
+          $url = "https://github.com/libsdl-org/SDL/releases/download/$env:SDL3_TAG/$env:SDL3_VC_FILE"
+          Invoke-WebRequest -Uri $url -OutFile sdl3.zip
+          $actual = (Get-FileHash -Path sdl3.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $env:SDL3_VC_SHA256.ToLowerInvariant()) {
+            throw "SDL3 SHA-256 mismatch: expected $env:SDL3_VC_SHA256, got $actual"
+          }
           Expand-Archive -Path sdl3.zip -DestinationPath sdl3_ext -Force
           $dir = (Get-ChildItem sdl3_ext -Directory | Select-Object -First 1).FullName
           Move-Item $dir C:\sdl3
@@ -47,29 +64,34 @@ jobs:
           cmake --build build
           ctest --test-dir build --output-on-failure
 
-      - name: Assemble portable Win64 release bundle (LGPL compliant)
+      - name: Assemble portable Win64 release bundle (MIT + LGPL-3.0 + Zlib compliant)
         shell: pwsh
         run: |
           $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
           $stage = "release_stage\modern-ffmpeg-cpp-$tag-win64"
           $binDir = "$stage\bin"
-          New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+          $licDir = "$stage\licenses"
+          New-Item -ItemType Directory -Force -Path $binDir, $licDir | Out-Null
 
           # Copy all built executables
           Get-ChildItem -Path build\examples -Recurse -Filter "*.exe" | ForEach-Object {
             Copy-Item $_.FullName -Destination $binDir -Force
           }
-          # Copy official FFmpeg LGPL & SDL3 shared DLLs
+          # Copy pinned official FFmpeg LGPL-3.0 & SDL3 shared DLLs (no ffmpeg.exe/ffprobe.exe)
           Copy-Item "C:\ffmpeg\bin\*.dll" -Destination $binDir -Force
           Copy-Item "C:\sdl3\lib\x64\SDL3.dll" -Destination $binDir -Force
 
-          # Copy MIT, FFmpeg LGPL, and SDL3 Zlib license notices
+          # Copy mandatory license texts & third-party notices
           Copy-Item "LICENSE" -Destination "$stage\LICENSE-MIT.txt" -Force
-          if (Test-Path "C:\ffmpeg\LICENSE.txt") {
-            Copy-Item "C:\ffmpeg\LICENSE.txt" -Destination "$stage\LICENSE-FFMPEG-LGPL.txt" -Force
-          }
-          if (Test-Path "C:\sdl3\LICENSE.txt") {
-            Copy-Item "C:\sdl3\LICENSE.txt" -Destination "$stage\LICENSE-SDL3-ZLIB.txt" -Force
+          Copy-Item "THIRD_PARTY_NOTICES.md" -Destination "$stage\THIRD_PARTY_NOTICES.md" -Force
+          Copy-Item "licenses\LGPL-3.0.txt" -Destination "$licDir\LGPL-3.0.txt" -Force
+          Copy-Item "licenses\GPL-3.0.txt" -Destination "$licDir\GPL-3.0.txt" -Force
+          Copy-Item "licenses\SDL3-ZLIB.txt" -Destination "$licDir\SDL3-ZLIB.txt" -Force
+
+          # Verify FFmpeg build configuration does NOT contain --enable-gpl or --enable-nonfree
+          $ffVerOut = & "C:\ffmpeg\bin\ffmpeg.exe" -version | Out-String
+          if ($ffVerOut -match "--enable-gpl" -or $ffVerOut -match "--enable-nonfree") {
+            throw "Unexpected GPL/nonfree FFmpeg build detected!`n$ffVerOut"
           }
 
           # Sample mcp_config.json
@@ -83,11 +105,12 @@ jobs:
           }
           '@ | Set-Content -Path "$stage\mcp_config.example.json" -Encoding UTF8
 
-          # Quickstart text
+          # Quickstart & compliance notice
           @"
           modern-ffmpeg-cpp ($tag) — Portable Windows x64 Bundle
           ======================================================
-          Zero Python / Zero Node.js required. Includes official LGPL FFmpeg shared DLLs.
+          Zero Python / Zero Node.js required.
+          Bundles pinned official FFmpeg LGPL-3.0 shared DLLs and SDL3 (Zlib) shared DLL.
 
           1) CLI Examples:
              .\bin\01_media_info.exe path\to\video.mp4
@@ -95,7 +118,7 @@ jobs:
              .\bin\02b_hw_decode.exe path\to\video.mp4 --benchmark --frames 30
              .\bin\03_audio_to_wav.exe path\to\video.mp4 .\out_16k.wav --16k-mono --start 10 --max-sec 20
 
-          2) SDL3 Native Player & Real-time OSD (v0.2.0):
+          2) SDL3 Native Player & Real-time OSD:
              .\bin\04_sdl3_video_render.exe path\to\video.mp4
              .\bin\05_sdl3_audio_output.exe path\to\video.mp4
              .\bin\06_sdl3_av_sync.exe path\to\video.mp4
@@ -104,13 +127,45 @@ jobs:
           3) Native C++20 MCP Server (Antigravity / Claude Desktop / Cursor):
              Point your mcp_config.json "command" to: <unzipped-folder>/bin/mff-mcp-server.exe
 
-          4) LGPL & Zlib Compliance:
-             FFmpeg LGPL and SDL3 shared DLLs in .\bin\ are dynamically linked and may be replaced by the user.
+          4) Licensing & Third-Party Notices (see THIRD_PARTY_NOTICES.md for full details):
+             - modern-ffmpeg-cpp source code: MIT License (LICENSE-MIT.txt)
+             - FFmpeg shared DLLs (bin\avcodec-62.dll, avdevice-62.dll, avfilter-11.dll, avformat-62.dll,
+               avutil-60.dll, swresample-6.dll, swscale-9.dll):
+               GNU LGPL v3.0 (licenses\LGPL-3.0.txt & licenses\GPL-3.0.txt, built with --enable-version3,
+               without --enable-gpl or --enable-nonfree). Dynamically linked and user-replaceable.
+               * Pinned package: $env:FFMPEG_FILE (tag: $env:FFMPEG_TAG, SHA-256: $env:FFMPEG_SHA256)
+               * Corresponding Source (FFmpeg): https://github.com/FFmpeg/FFmpeg/tree/$env:FFMPEG_COMMIT
+               * Build scripts & recipes: https://github.com/BtbN/FFmpeg-Builds/tree/$env:BTBN_COMMIT
+             - SDL3 (bin\SDL3.dll): zlib License (licenses\SDL3-ZLIB.txt)
+               * Pinned package: $env:SDL3_VC_FILE (tag: $env:SDL3_TAG, SHA-256: $env:SDL3_VC_SHA256)
+               * Source: https://github.com/libsdl-org/SDL/tree/$env:SDL3_TAG
+             - MSVC C/C++ Runtime (UCRT / VCRUNTIME140): dynamically linked, provided by Windows / VC Redist (not bundled).
           "@ | Set-Content -Path "$stage\QUICKSTART.txt" -Encoding UTF8
+
+          # Fail build if ANY required notice or license file is missing or empty
+          $requiredFiles = @(
+            "$stage\LICENSE-MIT.txt",
+            "$stage\THIRD_PARTY_NOTICES.md",
+            "$stage\QUICKSTART.txt",
+            "$licDir\LGPL-3.0.txt",
+            "$licDir\GPL-3.0.txt",
+            "$licDir\SDL3-ZLIB.txt",
+            "$binDir\SDL3.dll",
+            "$binDir\avcodec-62.dll",
+            "$binDir\avformat-62.dll",
+            "$binDir\avutil-60.dll"
+          )
+          foreach ($f in $requiredFiles) {
+            if (-not (Test-Path $f) -or ((Get-Item $f).Length -eq 0)) {
+              throw "Release compliance check FAILED: missing or empty required file '$f'"
+            }
+          }
 
           $zipName = "modern-ffmpeg-cpp-$tag-win64.zip"
           Compress-Archive -Path "$stage\*" -DestinationPath $zipName -Force
+          $zipHash = (Get-FileHash -Path $zipName -Algorithm SHA256).Hash.ToLowerInvariant()
           "ZIP_NAME=$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "ZIP_SHA256=$zipHash" | Out-File -FilePath $env:GITHUB_ENV -Append
           Get-Item $zipName | Select-Object Name, @{N='MB';E={[math]::Round($_.Length/1MB,2)}}
 
       - name: Upload bundle to GitHub Release (on tag push)
@@ -120,12 +175,36 @@ jobs:
         shell: pwsh
         run: |
           $tag = $env:GITHUB_REF_NAME
+          $notesFile = "release_notes_generated.md"
+          $staticNotes = "docs\RELEASE-NOTES-$tag.md"
+
+          if (Test-Path $staticNotes) {
+            Copy-Item $staticNotes -Destination $notesFile -Force
+          } else {
+            @"
+          ## modern-ffmpeg-cpp $tag
+
+          Portable Windows x64 bundle (``$env:ZIP_NAME``, SHA-256: ``$env:ZIP_SHA256``).
+
+          ### Licensing & Third-Party Notices
+          - **modern-ffmpeg-cpp source code**: MIT License (``LICENSE``)
+          - **Bundled FFmpeg shared DLLs**: GNU LGPL v3.0 (``licenses/LGPL-3.0.txt`` & ``licenses/GPL-3.0.txt``; built with ``--enable-version3``, without ``--enable-gpl`` or ``--enable-nonfree``)
+            - Pinned build: ``$env:FFMPEG_FILE`` (``$env:FFMPEG_TAG``, SHA-256: ``$env:FFMPEG_SHA256``)
+            - Corresponding Source: https://github.com/FFmpeg/FFmpeg/tree/$env:FFMPEG_COMMIT
+            - Build scripts: https://github.com/BtbN/FFmpeg-Builds/tree/$env:BTBN_COMMIT
+          - **Bundled SDL3 (``SDL3.dll``)**: zlib License (``licenses/SDL3-ZLIB.txt``)
+            - Pinned build: ``$env:SDL3_VC_FILE`` (``$env:SDL3_TAG``, SHA-256: ``$env:SDL3_VC_SHA256``)
+            - Source: https://github.com/libsdl-org/SDL/tree/$env:SDL3_TAG
+          - Full details: [THIRD_PARTY_NOTICES.md](https://github.com/seb-works/modern-ffmpeg-cpp/blob/$tag/THIRD_PARTY_NOTICES.md)
+          "@ | Set-Content -Path $notesFile -Encoding UTF8
+          }
+
           $ErrorActionPreference = "Continue"
           gh release view $tag --repo ${{ github.repository }} *> $null
           $releaseExists = ($LASTEXITCODE -eq 0)
           $ErrorActionPreference = "Stop"
           if (-not $releaseExists) {
-            gh release create $tag $env:ZIP_NAME --repo ${{ github.repository }} --title "modern-ffmpeg-cpp $tag" --generate-notes
+            gh release create $tag $env:ZIP_NAME --repo ${{ github.repository }} --title "modern-ffmpeg-cpp $tag" --notes-file $notesFile
           } else {
             gh release upload $tag $env:ZIP_NAME --repo ${{ github.repository }} --clobber
           }

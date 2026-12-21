@@ -10,6 +10,7 @@
 #include "mff/application/extract_audio.hpp"
 #include "mff/application/probe_media.hpp"
 #include "mff/domain/json_util.hpp"
+#include "mff/domain/version.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -279,7 +280,8 @@ std::string McpStdioServer::handle_line(const std::string& line) {
             const std::string result =
                 "{\"protocolVersion\":\"" + json_escape(proto) +
                 "\",\"capabilities\":{\"tools\":{}},"
-                "\"serverInfo\":{\"name\":\"modern-ffmpeg-cpp\",\"version\":\"0.1.1\"}}";
+                "\"serverInfo\":{\"name\":\"modern-ffmpeg-cpp\",\"version\":\"" +
+                std::string(domain::kVersion) + "\"}}";
             return jsonrpc_ok(id_json, result);
         }
 

@@ -3,7 +3,7 @@
 [![CI](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **Changelog**: [CHANGELOG.md](./CHANGELOG.md) · **Third-Party Notices**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
 **A Clean Architecture Modern C++20 media framework & hands-on cookbook built on FFmpeg 7/8+ (`libav*`) and SDL3 — zero deprecated APIs, RAII memory-safe, one-click CMake build.**
 
@@ -106,7 +106,27 @@ cmake --build build
 
 ---
 
-## License & FFmpeg Compliance Note
+## Versioning & Choosing a Release
 
-- This repository's source code is licensed under the **MIT License**.
-- **FFmpeg Licensing**: Linking dynamically against an **LGPL** build of FFmpeg (without `--enable-gpl` / `libx264`) allows commercial closed-source distribution when you comply with LGPL requirements (dynamic linking, license notice, user ability to replace FFmpeg shared libraries). Always verify the build configuration of the FFmpeg binaries you ship.
+`modern-ffmpeg-cpp` uses a **`main` + `release/vX.Y.Z` branch + `vX.Y.Z` tag + GitHub Release** model so you can choose between latest development and a pinned release line:
+
+| Option | Command / Location | Best For |
+|---|---|---|
+| **Portable Win64 Release Zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | Zero-compile evaluation of CLI tools, SDL3 player, and `mff-mcp-server.exe` |
+| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.2.1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
+| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.2.1 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
+| **Latest Development (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | Tracking upcoming features and contributing PRs |
+
+See [CHANGELOG.md](./CHANGELOG.md) for version history and upgrade notes.
+
+---
+
+## License & Third-Party Notices
+
+- **Project Source Code (`modern-ffmpeg-cpp`)**: Licensed under the **MIT License** ([LICENSE](./LICENSE), Copyright (c) 2026 `seb-works`).
+- **Bundled FFmpeg Shared DLLs (Portable Win64 Release)**: Licensed under **GNU LGPL v3.0** ([licenses/LGPL-3.0.txt](./licenses/LGPL-3.0.txt) and [licenses/GPL-3.0.txt](./licenses/GPL-3.0.txt)).
+  - Pinned build: `BtbN/FFmpeg-Builds` `autobuild-2026-11-30-12-45` (`ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip`, verified with `--enable-version3`, **no** `--enable-gpl`, **no** `--enable-nonfree`, SHA-256 verified).
+  - **Corresponding Source**: FFmpeg `release/8.1` commit `945159fc5ba05803b630b64bfe62ace6d50b85ad` (`https://github.com/FFmpeg/FFmpeg/tree/945159fc5ba05803b630b64bfe62ace6d50b85ad`) and `BtbN/FFmpeg-Builds` scripts at commit `c749f2e6531ef8ff4b83c5babe7af739d5243aa6`.
+  - Dynamically linked via shared DLLs (`bin/av*.dll`, `sw*.dll`) so end users can replace them with any ABI-compatible FFmpeg 8.1 shared build (LGPL-3.0 §4(d)(1)).
+- **Bundled SDL3 (`SDL3.dll`)**: Licensed under the **zlib License** ([licenses/SDL3-ZLIB.txt](./licenses/SDL3-ZLIB.txt)), pinned to official `libsdl-org/SDL` `release-3.4.22` (SHA-256 verified).
+- **Full Notices, Hashes & Compliance Details**: See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) (included verbatim in every portable Win64 release zip alongside `licenses/`). Commercial redistributors should independently review transitive static codec notices and media patent obligations.

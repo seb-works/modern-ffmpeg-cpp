@@ -1,16 +1,16 @@
 <#
 .SYNOPSIS
-    Download official prebuilt Windows dynamic libraries (DLL + headers + .lib)
-    for modern-ffmpeg-cpp into .\third_party\ (gitignored).
+    Download pinned official prebuilt Windows dynamic libraries (DLL + headers + .lib)
+    with SHA-256 verification for modern-ffmpeg-cpp into .\third_party\ (gitignored).
 
 .DESCRIPTION
-    - FFmpeg LGPL Shared (BtbN/FFmpeg-Builds, officially linked from ffmpeg.org)
-    - SDL3 VC Devel      (libsdl-org/SDL official GitHub Releases)
+    - FFmpeg LGPL-3.0 Shared (BtbN/FFmpeg-Builds 2-year retained monthly build)
+    - SDL3 VC Devel (libsdl-org/SDL official GitHub Release)
 
 .EXAMPLE
     .\scripts\setup-deps.ps1
     .\scripts\setup-deps.ps1 -Only sdl3
-    .\scripts\setup-deps.ps1 -InstallRoot D:\tools -Force
+    .\scripts\setup-deps.ps1 -InstallRoot C:\deps -Force
 #>
 
 [CmdletBinding()]
@@ -23,12 +23,37 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Pinned official dependency versions & verified SHA-256 digests (kept in sync with THIRD_PARTY_NOTICES.md & CI/Release)
+$FFMPEG_TAG    = "autobuild-2026-11-30-12-45"
+$FFMPEG_FILE   = "ffmpeg-n8.1.3-1018-g945159fc5b-win64-lgpl-shared-8.1.zip"
+$FFMPEG_URL    = "https://github.com/BtbN/FFmpeg-Builds/releases/download/$FFMPEG_TAG/$FFMPEG_FILE"
+$FFMPEG_SHA256 = "EE25BBE9F737686B2184FF119CADA3F3DB3371E73D9A5839C63FEAEE84537D4E"
+
+$SDL3_TAG      = "release-3.4.22"
+$SDL3_FILE     = "SDL3-devel-3.4.22-VC.zip"
+$SDL3_URL      = "https://github.com/libsdl-org/SDL/releases/download/$SDL3_TAG/$SDL3_FILE"
+$SDL3_SHA256   = "8E2ABF2C6A0D91593B1CC9AF6DA5368F916DA7FC8DEFAE1BB1921247BA30954B"
+
 if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
     $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
     $InstallRoot = Join-Path $repoRoot "third_party"
 }
 
 New-Item -ItemType Directory -Force -Path $InstallRoot | Out-Null
+
+function Assert-Sha256 {
+    param(
+        [Parameter(Mandatory = $true)][string]$FilePath,
+        [Parameter(Mandatory = $true)][string]$ExpectedSha256,
+        [Parameter(Mandatory = $true)][string]$Label
+    )
+    $actual = (Get-FileHash -Path $FilePath -Algorithm SHA256).Hash.ToUpperInvariant()
+    $expected = $ExpectedSha256.ToUpperInvariant()
+    if ($actual -ne $expected) {
+        throw "SHA-256 verification failed for $Label!`n  Expected: $expected`n  Actual  : $actual"
+    }
+    Write-Host "      [SHA-256 OK] $actual"
+}
 
 function Install-FfmpegLgpl {
     $dest = Join-Path $InstallRoot "ffmpeg"
@@ -38,21 +63,13 @@ function Install-FfmpegLgpl {
         return
     }
 
-    Write-Host "[1/2] Fetching official FFmpeg LGPL Shared release metadata (BtbN/FFmpeg-Builds)..."
-    $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest" -Headers @{ "User-Agent" = "modern-ffmpeg-cpp-setup" }
-    $asset = $rel.assets | Where-Object { $_.name -match "^ffmpeg-n8\.\d+-latest-win64-lgpl-shared-.*\.zip$" } | Select-Object -First 1
-    if (-not $asset) {
-        $asset = $rel.assets | Where-Object { $_.name -match "win64-lgpl-shared.*\.zip$" } | Select-Object -First 1
-    }
-    if (-not $asset) {
-        throw "Could not find a win64-lgpl-shared zip asset in BtbN/FFmpeg-Builds latest release."
-    }
-
-    $zipPath = Join-Path $env:TEMP $asset.name
+    $zipPath = Join-Path $env:TEMP $FFMPEG_FILE
     $tmpDir  = Join-Path $env:TEMP ("extract_ffmpeg_" + [guid]::NewGuid().ToString("N"))
 
-    Write-Host "      Downloading $($asset.name)..."
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath
+    Write-Host "[1/2] Downloading pinned FFmpeg LGPL-3.0 Shared ($FFMPEG_TAG)..."
+    Write-Host "      $FFMPEG_URL"
+    Invoke-WebRequest -Uri $FFMPEG_URL -OutFile $zipPath
+    Assert-Sha256 -FilePath $zipPath -ExpectedSha256 $FFMPEG_SHA256 -Label $FFMPEG_FILE
 
     Write-Host "      Extracting to $dest..."
     Expand-Archive -Path $zipPath -DestinationPath $tmpDir -Force
@@ -65,7 +82,7 @@ function Install-FfmpegLgpl {
         throw "FFmpeg verification failed: missing $headerCheck"
     }
     $dllCount = (Get-ChildItem -Path (Join-Path $dest "bin") -Filter "*.dll").Count
-    Write-Host "[OK]  FFmpeg LGPL Shared ready at $dest ($dllCount DLLs)"
+    Write-Host "[OK]  FFmpeg LGPL-3.0 Shared ready at $dest ($dllCount DLLs)"
 }
 
 function Install-Sdl3Vc {
@@ -77,18 +94,13 @@ function Install-Sdl3Vc {
         return
     }
 
-    Write-Host "[2/2] Fetching official SDL3 VC Devel release metadata (libsdl-org/SDL)..."
-    $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/libsdl-org/SDL/releases/latest" -Headers @{ "User-Agent" = "modern-ffmpeg-cpp-setup" }
-    $asset = $rel.assets | Where-Object { $_.name -match "^SDL3-devel-.*-VC\.zip$" } | Select-Object -First 1
-    if (-not $asset) {
-        throw "Could not find SDL3-devel-*-VC.zip in libsdl-org/SDL latest release."
-    }
-
-    $zipPath = Join-Path $env:TEMP $asset.name
+    $zipPath = Join-Path $env:TEMP $SDL3_FILE
     $tmpDir  = Join-Path $env:TEMP ("extract_sdl3_" + [guid]::NewGuid().ToString("N"))
 
-    Write-Host "      Downloading $($asset.name) ($($rel.tag_name))..."
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath
+    Write-Host "[2/2] Downloading pinned SDL3 VC Devel ($SDL3_TAG)..."
+    Write-Host "      $SDL3_URL"
+    Invoke-WebRequest -Uri $SDL3_URL -OutFile $zipPath
+    Assert-Sha256 -FilePath $zipPath -ExpectedSha256 $SDL3_SHA256 -Label $SDL3_FILE
 
     Write-Host "      Extracting to $dest..."
     Expand-Archive -Path $zipPath -DestinationPath $tmpDir -Force
@@ -100,7 +112,7 @@ function Install-Sdl3Vc {
     if ((-not (Test-Path $headerCheck)) -or (-not (Test-Path $dllCheck))) {
         throw "SDL3 verification failed: missing headers or SDL3.dll under $dest"
     }
-    Write-Host "[OK]  SDL3 VC Shared ($($rel.tag_name)) ready at $dest"
+    Write-Host "[OK]  SDL3 VC Shared ($SDL3_TAG) ready at $dest"
 }
 
 if ($Only -eq "all" -or $Only -eq "ffmpeg") {
@@ -111,5 +123,6 @@ if ($Only -eq "all" -or $Only -eq "sdl3") {
 }
 
 Write-Host ""
-Write-Host "All requested official DLL dependencies are ready under: $InstallRoot"
+Write-Host "All pinned official DLL dependencies verified & ready under: $InstallRoot"
+Write-Host "See THIRD_PARTY_NOTICES.md for LGPL-3.0 / Zlib license notices and Corresponding Source details."
 Write-Host "Next: run .\build.bat"
