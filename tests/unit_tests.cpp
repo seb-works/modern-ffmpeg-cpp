@@ -225,7 +225,7 @@ public:
         meta.width = 64;
         meta.height = 64;
         meta.source_fps = 30.0;
-        meta.duration_sec = 5.0;
+        meta.duration_sec = 30.0;
         meta.has_video = true;
         meta.has_audio = true;
         meta.audio_sample_rate = 48000;
@@ -337,11 +337,68 @@ void test_playback_engine_mock_av_and_seek() {
 
     const auto summary = engine.run("mock.mp4", opts);
     EXPECT(summary.frames_rendered == 10);
+    EXPECT(summary.dropped_frames == 0);
     EXPECT(summary.seek_count >= 1);
     EXPECT(src.seek_calls >= 1);
     EXPECT(audio.flush_calls.load() >= 1);
     EXPECT(display.present_calls == 10);
     EXPECT(summary.last_pts_sec >= 2.0);
+}
+
+class ScriptedEventDisplay final : public mff::domain::IVideoDisplay {
+public:
+    void open(const std::string&, int, int) override {}
+    void present(const mff::domain::VideoFrame& frame, const mff::domain::PlaybackTelemetry& tel) override {
+        ++present_calls;
+        last_telemetry = tel;
+        if (tel.paused && frame.pts_sec >= 9.5) {
+            saw_paused_seek_preview = true;
+        }
+    }
+    std::vector<mff::domain::PlayerEvent> poll_events() override {
+        if (!injected_pause_seek && present_calls >= 1) {
+            injected_pause_seek = true;
+            // Pause and rapidly press SeekForward twice (+5s + +5s = +10s)
+            return {
+                mff::domain::PlayerEvent::TogglePause,
+                mff::domain::PlayerEvent::SeekForward,
+                mff::domain::PlayerEvent::SeekForward,
+            };
+        }
+        if (saw_paused_seek_preview) {
+            return { mff::domain::PlayerEvent::Quit };
+        }
+        return {};
+    }
+    void set_osd_visible(bool v) override { osd_ = v; }
+    bool is_osd_visible() const noexcept override { return osd_; }
+    void close() noexcept override {}
+
+    int present_calls = 0;
+    bool injected_pause_seek = false;
+    bool saw_paused_seek_preview = false;
+    mff::domain::PlaybackTelemetry last_telemetry;
+
+private:
+    bool osd_ = true;
+};
+
+void test_playback_engine_rapid_seek_and_paused_preview() {
+    MockPlaybackSource src;
+    ScriptedEventDisplay display;
+    MockAudioOutput audio;
+    mff::application::PlaybackEngine engine(src, &display, &audio);
+
+    mff::application::PlaybackEngineOptions opts;
+    opts.realtime_pacing = false;
+    opts.seek_step_sec = 5.0;
+    opts.max_duration_sec = 5.0;  // safety cap
+
+    const auto summary = engine.run("mock.mp4", opts);
+    EXPECT(display.saw_paused_seek_preview);
+    EXPECT(display.last_telemetry.paused);
+    EXPECT(display.last_telemetry.pts_sec >= 9.5);
+    EXPECT(summary.seek_count >= 1);
 }
 
 }  // namespace
@@ -356,6 +413,7 @@ int main() {
         test_telemetry_tracker();
         test_bounded_serial_queue();
         test_playback_engine_mock_av_and_seek();
+        test_playback_engine_rapid_seek_and_paused_preview();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

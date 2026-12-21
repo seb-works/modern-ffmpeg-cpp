@@ -223,21 +223,49 @@ public:
 
         std::mutex seek_mutex;
         std::optional<double> pending_seek_target;
+        double seek_anchor_pts = options.start_sec;
+        std::atomic<bool> pause_seek_preview_pending{ false };
 
         std::mutex err_mutex;
         std::exception_ptr worker_error;
 
-        auto request_seek = [&](double target_sec) {
-            if (!options.enable_seek) return;
+        auto clamp_seek_sec = [&](double target_sec) -> double {
             double clamped = target_sec < 0.0 ? 0.0 : target_sec;
             if (meta.duration_sec > 0.0 && clamped > meta.duration_sec - 0.1) {
                 clamped = std::max(0.0, meta.duration_sec - 0.1);
             }
+            return clamped;
+        };
+
+        auto request_seek = [&](double target_sec) {
+            if (!options.enable_seek) return;
+            const double clamped = clamp_seek_sec(target_sec);
             {
                 std::lock_guard<std::mutex> lock(seek_mutex);
                 pending_seek_target = clamped;
+                seek_anchor_pts = clamped;
+            }
+            if (paused.load()) {
+                pause_seek_preview_pending.store(true);
             }
             // Bump serials immediately to unblock any full queues
+            video_q.flush_and_bump_serial();
+            audio_q.flush_and_bump_serial();
+        };
+
+        auto request_seek_relative = [&](double delta_sec) {
+            if (!options.enable_seek) return;
+            double clamped = 0.0;
+            {
+                std::lock_guard<std::mutex> lock(seek_mutex);
+                const double base = pending_seek_target.value_or(seek_anchor_pts);
+                clamped = clamp_seek_sec(base + delta_sec);
+                pending_seek_target = clamped;
+                seek_anchor_pts = clamped;
+            }
+            if (paused.load()) {
+                pause_seek_preview_pending.store(true);
+            }
             video_q.flush_and_bump_serial();
             audio_q.flush_and_bump_serial();
         };
@@ -379,6 +407,9 @@ public:
         if (use_video) {
             bool osd_visible = options.start_osd_visible;
             std::optional<domain::VideoFrame> last_presented_frame;
+            std::optional<domain::VideoFrame> held_frame;
+            std::uint64_t held_frame_serial = 0;
+            bool just_seeked = false;
 
             while (!quit_requested.load()) {
                 for (const auto ev : display_->poll_events()) {
@@ -399,6 +430,9 @@ public:
                         case domain::PlayerEvent::TogglePause: {
                             const bool next_paused = !paused.load();
                             paused.store(next_paused);
+                            if (!next_paused) {
+                                pause_seek_preview_pending.store(false);
+                            }
                             master_clock.set_paused(next_paused);
                             if (use_audio) {
                                 audio_output_->set_paused(next_paused);
@@ -412,10 +446,12 @@ public:
                             break;
                         }
                         case domain::PlayerEvent::SeekBackward:
-                            request_seek(last_pts_sec - options.seek_step_sec);
+                            held_frame.reset();
+                            request_seek_relative(-options.seek_step_sec);
                             break;
                         case domain::PlayerEvent::SeekForward:
-                            request_seek(last_pts_sec + options.seek_step_sec);
+                            held_frame.reset();
+                            request_seek_relative(options.seek_step_sec);
                             break;
                         case domain::PlayerEvent::None:
                             break;
@@ -426,21 +462,46 @@ public:
                     break;
                 }
 
-                if (paused.load()) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(15));
+                const bool is_paused = paused.load();
+                const bool want_pause_preview = is_paused && pause_seek_preview_pending.load();
+                if (is_paused && !want_pause_preview) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     continue;
                 }
 
-                std::uint64_t pop_serial = 0;
-                auto maybe_frame = video_q.pop(pop_serial, std::chrono::milliseconds(15));
-                if (!maybe_frame.has_value()) {
-                    if (video_q.is_finished()) {
-                        break;
+                // When paused and waiting for seek preview, wait until producer finishes all queued seeks
+                if (want_pause_preview) {
+                    bool still_pending = false;
+                    {
+                        std::lock_guard<std::mutex> lock(seek_mutex);
+                        still_pending = pending_seek_target.has_value();
                     }
-                    continue;
+                    if (still_pending || seek_count.load() == observed_seeks) {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                        continue;
+                    }
                 }
 
-                if (maybe_frame->serial != pop_serial || maybe_frame->serial != video_q.serial()) {
+                if (!held_frame.has_value()) {
+                    std::uint64_t pop_serial = 0;
+                    auto maybe_frame = video_q.pop(pop_serial, std::chrono::milliseconds(10));
+                    if (!maybe_frame.has_value()) {
+                        if (video_q.is_finished()) {
+                            break;
+                        }
+                        continue;
+                    }
+
+                    if (maybe_frame->serial != pop_serial || maybe_frame->serial != video_q.serial()) {
+                        continue;
+                    }
+
+                    held_frame = std::move(*maybe_frame);
+                    held_frame_serial = pop_serial;
+                }
+
+                if (held_frame->serial != held_frame_serial || held_frame->serial != video_q.serial()) {
+                    held_frame.reset();
                     continue;
                 }
 
@@ -448,53 +509,62 @@ public:
                 if (cur_seeks != observed_seeks) {
                     observed_seeks = cur_seeks;
                     tracker.reset_after_seek(cur_seeks);
+                    just_seeked = true;
                 }
 
-                // A/V Sync pacing against Audio Master Clock (or System Clock if video-only)
-                if (options.enable_av_sync && options.realtime_pacing) {
-                    double drift_sec = maybe_frame->pts_sec - master_clock.now_sec();
+                // A/V Sync pacing against Audio Master Clock (skip pacing when showing a paused seek preview)
+                if (!want_pause_preview && options.enable_av_sync && options.realtime_pacing) {
+                    const double drift_sec = held_frame->pts_sec - master_clock.now_sec();
 
-                    // Drop significantly late non-first frames to catch up with audio master clock
-                    if (tracker.current().frames_rendered > 0 && drift_sec < -0.10) {
+                    // Drop significantly late frames, except the very first frame or immediately after a seek
+                    if (!just_seeked && tracker.current().frames_rendered > 0 && drift_sec < -0.10) {
                         ++dropped_frames;
-                        last_pts_sec = maybe_frame->pts_sec;
+                        last_pts_sec = held_frame->pts_sec;
+                        held_frame.reset();
                         continue;
                     }
 
-                    // Sleep in small increments if video is ahead of master clock
-                    while (drift_sec > 0.005 && !quit_requested.load() && !paused.load()) {
-                        const double wait_sec = std::min(drift_sec, 0.015);
+                    // Yield back to top of loop every <=10ms so UI events remain immediately responsive
+                    if (drift_sec > 0.005) {
+                        const double wait_sec = std::min(drift_sec, 0.010);
                         std::this_thread::sleep_for(std::chrono::duration<double>(wait_sec));
-                        // Re-check serial in case a seek happened while waiting
-                        if (maybe_frame->serial != video_q.serial()) {
-                            break;
-                        }
-                        drift_sec = maybe_frame->pts_sec - master_clock.now_sec();
-                    }
-
-                    if (maybe_frame->serial != video_q.serial()) {
                         continue;
                     }
                 }
+
+                auto frame_to_present = std::move(*held_frame);
+                held_frame.reset();
+                just_seeked = false;
 
                 const double mono_now = domain::PlaybackClock::default_monotonic_now();
                 const double clock_now = master_clock.now_sec();
                 const auto& tel = tracker.on_video_frame_presented(
-                    *maybe_frame,
+                    frame_to_present,
                     mono_now,
                     clock_now,
-                    paused.load(),
+                    is_paused,
                     osd_visible,
                     dropped_frames);
 
-                display_->present(*maybe_frame, tel);
-                last_pts_sec = maybe_frame->pts_sec;
-                last_presented_frame = std::move(*maybe_frame);
+                display_->present(frame_to_present, tel);
+                last_pts_sec = frame_to_present.pts_sec;
+                {
+                    std::lock_guard<std::mutex> lock(seek_mutex);
+                    if (!pending_seek_target.has_value()) {
+                        seek_anchor_pts = last_pts_sec;
+                    }
+                }
+                last_presented_frame = std::move(frame_to_present);
+
+                if (want_pause_preview) {
+                    pause_seek_preview_pending.store(false);
+                }
 
                 if (options.auto_seek_after_frames > 0 &&
                     !auto_seek_triggered &&
                     tel.frames_rendered >= options.auto_seek_after_frames) {
                     auto_seek_triggered = true;
+                    held_frame.reset();
                     request_seek(options.auto_seek_target_sec);
                 }
 

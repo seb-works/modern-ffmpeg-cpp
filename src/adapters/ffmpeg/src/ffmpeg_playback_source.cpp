@@ -592,10 +592,12 @@ double FfmpegPlaybackSource::seek(double target_sec) {
         avcodec_flush_buffers(impl_->audio_ctx.get());
     }
 
-    // Fast-forward decoded frames until reaching target_sec (capped for safety)
+    // Fast-forward decoded frames until reaching target_sec (capped for safety).
+    // Keep post-target audio in a local buffer so read_next() never re-reads it in the loop!
     double actual_pts = clamped;
     if (clamped > 0.0) {
-        constexpr int kMaxSkipItems = 300;
+        std::deque<domain::DecodedItem> saved_audio;
+        constexpr int kMaxSkipItems = 600;
         for (int i = 0; i < kMaxSkipItems; ++i) {
             auto item = read_next();
             if (item.kind == domain::DecodedItem::Kind::Eof) {
@@ -614,8 +616,15 @@ double FfmpegPlaybackSource::seek(double target_sec) {
                         impl_->pending.push_front(std::move(item));
                         break;
                     }
-                    impl_->pending.push_back(std::move(item));
+                    saved_audio.push_back(std::move(item));
                 }
+            }
+        }
+
+        // Re-inject post-target audio aligned with actual_pts after the first video frame
+        for (auto& audio_item : saved_audio) {
+            if (audio_item.audio.pts_sec + 0.05 >= actual_pts) {
+                impl_->pending.push_back(std::move(audio_item));
             }
         }
     }

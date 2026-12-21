@@ -105,6 +105,31 @@ std::vector<std::string> build_osd_lines(const domain::PlaybackTelemetry& t) {
     return lines;
 }
 
+SDL_Colorspace resolve_sdl_colorspace(
+    domain::PixelFormat fmt,
+    const domain::ColorInfo& color,
+    int height) noexcept {
+    if (fmt != domain::PixelFormat::YUV420P) {
+        return SDL_COLORSPACE_SRGB;
+    }
+
+    const bool is_full = (color.color_range == "pc" || color.color_range == "full");
+    if (color.color_space == "bt709") {
+        return is_full ? SDL_COLORSPACE_BT709_FULL : SDL_COLORSPACE_BT709_LIMITED;
+    }
+    if (color.color_space == "bt2020nc" || color.color_space == "bt2020c") {
+        return is_full ? SDL_COLORSPACE_BT2020_FULL : SDL_COLORSPACE_BT2020_LIMITED;
+    }
+    if (color.color_space == "bt470bg" || color.color_space == "smpte170m") {
+        return is_full ? SDL_COLORSPACE_BT601_FULL : SDL_COLORSPACE_BT601_LIMITED;
+    }
+    // Industry standard fallback for unspecified color space: HD (>=720p) -> BT.709, SD -> BT.601
+    if (height >= 720) {
+        return is_full ? SDL_COLORSPACE_BT709_FULL : SDL_COLORSPACE_BT709_LIMITED;
+    }
+    return is_full ? SDL_COLORSPACE_BT601_FULL : SDL_COLORSPACE_BT601_LIMITED;
+}
+
 }  // namespace
 
 struct Sdl3VideoSink::Impl {
@@ -115,17 +140,19 @@ struct Sdl3VideoSink::Impl {
     int tex_w = 0;
     int tex_h = 0;
     SDL_PixelFormat tex_fmt = SDL_PIXELFORMAT_UNKNOWN;
+    SDL_Colorspace tex_colorspace = SDL_COLORSPACE_UNKNOWN;
     bool osd_visible = true;
 
-    void ensure_texture(int w, int h, domain::PixelFormat fmt) {
+    void ensure_texture(int w, int h, domain::PixelFormat fmt, const domain::ColorInfo& color) {
         SDL_PixelFormat sdl_fmt = SDL_PIXELFORMAT_IYUV;
         if (fmt == domain::PixelFormat::RGB24) {
             sdl_fmt = SDL_PIXELFORMAT_RGB24;
         } else if (fmt == domain::PixelFormat::RGBA32) {
             sdl_fmt = SDL_PIXELFORMAT_RGBA32;
         }
+        const SDL_Colorspace sdl_cs = resolve_sdl_colorspace(fmt, color, h);
 
-        if (texture && tex_w == w && tex_h == h && tex_fmt == sdl_fmt) {
+        if (texture && tex_w == w && tex_h == h && tex_fmt == sdl_fmt && tex_colorspace == sdl_cs) {
             return;
         }
 
@@ -134,14 +161,26 @@ struct Sdl3VideoSink::Impl {
             texture = nullptr;
         }
 
-        texture = SDL_CreateTexture(renderer, sdl_fmt, SDL_TEXTUREACCESS_STREAMING, w, h);
+        SDL_PropertiesID props = SDL_CreateProperties();
+        if (props == 0) {
+            throw std::runtime_error(std::string("SDL_CreateProperties failed: ") + SDL_GetError());
+        }
+        SDL_SetNumberProperty(props, SDL_PROP_TEXTURE_CREATE_COLORSPACE_NUMBER, static_cast<Sint64>(sdl_cs));
+        SDL_SetNumberProperty(props, SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER, static_cast<Sint64>(sdl_fmt));
+        SDL_SetNumberProperty(props, SDL_PROP_TEXTURE_CREATE_ACCESS_NUMBER, static_cast<Sint64>(SDL_TEXTUREACCESS_STREAMING));
+        SDL_SetNumberProperty(props, SDL_PROP_TEXTURE_CREATE_WIDTH_NUMBER, static_cast<Sint64>(w));
+        SDL_SetNumberProperty(props, SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER, static_cast<Sint64>(h));
+
+        texture = SDL_CreateTextureWithProperties(renderer, props);
+        SDL_DestroyProperties(props);
         if (!texture) {
-            throw std::runtime_error(std::string("SDL_CreateTexture failed: ") + SDL_GetError());
+            throw std::runtime_error(std::string("SDL_CreateTextureWithProperties failed: ") + SDL_GetError());
         }
         SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
         tex_w = w;
         tex_h = h;
         tex_fmt = sdl_fmt;
+        tex_colorspace = sdl_cs;
     }
 
     void draw_osd(const domain::PlaybackTelemetry& telemetry) {
@@ -199,6 +238,7 @@ struct Sdl3VideoSink::Impl {
         tex_w = 0;
         tex_h = 0;
         tex_fmt = SDL_PIXELFORMAT_UNKNOWN;
+        tex_colorspace = SDL_COLORSPACE_UNKNOWN;
     }
 };
 
@@ -245,7 +285,7 @@ void Sdl3VideoSink::present(
         return;
     }
 
-    impl_->ensure_texture(frame.width, frame.height, frame.format);
+    impl_->ensure_texture(frame.width, frame.height, frame.format, frame.color);
 
     if (frame.format == domain::PixelFormat::YUV420P) {
         if (!SDL_UpdateYUVTexture(
