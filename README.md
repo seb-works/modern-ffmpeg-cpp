@@ -61,9 +61,13 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 | `v0.7`–`v0.8` | User-driven refinements and prioritized features from community feedback | 📋 Planned |
 | `v0.9`–`v1.0` | Stable C++20 core API freeze, synthetic golden test corpus, fuzzing + `TSan`, **`v1.0.0` GA** | 📋 Planned |
 
-### Post-`v1.0` Flagship Candidates (Zero Core Rewrites)
-- **Synchronized Parallel Playback**: Multi-instance synchronized playback for **encoded A/B comparison, ABR rendition verification, multi-cam sync, and per-track timing comparison** (enabled by our no-global-state architecture, `v0.4` shared clock abstraction, and `v0.5` frame pool)
-- **Ecosystem Adapters**: Electron N-API bridge, local AI subtitles (`whisper.cpp` via `IAudioSink`), RTSP multi-stream monitoring viewer
+### Post-`v1.0` Vision — Synchronized Parallel & Distributed Playback (`v1.1` – `v2.0`)
+Built on the `v1.0` no-global-state core, `v0.4` shared `IClock`, and `v0.5` multi-instance frame pool, with **1 Engine managing 1 `SyncCoordinator` + N `StreamSession` instances** across four layers (**Source** → **Session** → **Rendering** → **Distribution**):
+- **`v1.1`**: Multi-video composited rendering onto a single render texture (A/B comparison, ABR rendition verification, multi-cam sync)
+- **`v1.2`**: Independent rendering windows per display (including sharing a single content source across multiple windows with per-view sizing, colorspace, and overlays)
+- **`v1.3`**: Flexible multi-stream selection & concurrent rendering from multi-stream streaming media (global and per-session seek/pause/speed)
+- **`v2.0`**: Distributed parallel playback across independent servers (cross-server clock sync, playback command propagation, scheduled start times, drift compensation)
+- **Additional Ecosystem Adapters**: Electron N-API bridge, local AI subtitles (`whisper.cpp` via `IAudioSink`), RTSP multi-stream monitoring viewer *(full breakdown in [ROADMAP.md](./ROADMAP.md))*
 
 ---
 

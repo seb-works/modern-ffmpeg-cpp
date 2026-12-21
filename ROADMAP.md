@@ -57,22 +57,35 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [ ] Fuzzing harnesses (`MiniJsonParser`, custom `AVIO` paths) + `TSan` concurrency verification
 - [ ] **`v1.0.0` GA Release** with complete architecture/migration documentation
 
-### 🚀 Post-`v1.0` Flagship Candidates (Zero Core Rewrites)
-- **Synchronized Parallel Playback (Flagship Candidate)**:
-  - Side-by-side / synchronized multi-instance playback built on the no-global-state core, `v0.4` shared `IClock` abstraction, and `v0.5` multi-instance frame pool:
-    - Encoded output **A/B visual & telemetry comparison** (source vs transcoded / codec shootout)
-    - **ABR rendition verification** across bitrate/resolution ladders
-    - **Multi-cam synchronized playback**
-    - **Per-track timing comparison**
-- **Ecosystem Adapters**:
-  - Electron N-API bridge (`node-addon-api`)
-  - Local AI subtitles (`FFmpeg + whisper.cpp` via `IAudioSink`)
-  - RTSP multi-channel low-latency monitoring viewer
+### 🚀 Post-`v1.0` Vision: Synchronized Parallel & Distributed Playback (`v1.1` – `v2.0`)
+
+After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-cpp` into a synchronized multi-stream, multi-window, and distributed parallel playback architecture built on the no-global-state core, `v0.4` shared `IClock` abstraction, and `v0.5` multi-instance frame pool:
+
+| Version | Milestone | Scope |
+|---|---|---|
+| **`v1.1`** | **Single Render-Texture Multi-Video Compositing** | Decode and composite multiple video sources simultaneously onto a single GPU render texture (side-by-side / grid / overlay layouts) for encoded A/B comparison, ABR rendition inspection, and multi-cam sync |
+| **`v1.2`** | **Independent Per-Display Rendering Windows** | Render multiple synchronized outputs across independent windows per display, including projecting a single shared source onto multiple windows with per-view sizing, colorspace, and OSD telemetry |
+| **`v1.3`** | **Flexible Multi-Stream Selection & Rendering** | Select one or multiple streams freely from multi-stream media or live streaming sources and render them concurrently with independent or grouped transport controls |
+| **`v2.0`** | **Distributed Parallel Playback Across Independent Servers** | Synchronize playback across independent nodes/servers via cross-server clock synchronization, playback command propagation, scheduled start timestamps, and continuous drift compensation |
+
+- **Functional Scope**:
+  - Load and play multiple distinct media contents concurrently under synchronized timing (A/B comparison, ABR rendition verification, multi-cam sync, per-track timing comparison)
+  - Render a single decoded/shared content source across multiple independent windows
+  - Select one or multiple streams from multi-stream streaming media and render them concurrently in flexible layouts
+- **4-Layer Parallel Playback Architecture**:
+  - **Source Layer**: Content and stream selection, fan-out, and zero-duplicate source sharing
+  - **Session Layer**: Per-stream demuxer, decoder, and packet/frame queues; shared master clock synchronization; both global (grouped) and per-session `seek`, `pause`, and playback speed control
+  - **Rendering Layer**: Single composited render texture (`v1.1`), independent multi-window/per-display outputs (`v1.2`), and per-view sizing, colorspace handling, and OSD overlays
+  - **Distribution Layer (`v2.0`)**: Cross-server clock synchronization, playback command propagation, scheduled start time coordination, and continuous drift compensation
+- **Engine Instance Topology**:
+  - One **Engine** instance manages **1 `SyncCoordinator`** and **N `StreamSession`** instances (`1 Engine → 1 SyncCoordinator + N StreamSession`), keeping synchronization policy centralized per engine while isolating per-stream decoding and buffering state.
+- **Additional Ecosystem Adapters**:
+  - Electron N-API bridge (`node-addon-api`), local AI subtitles (`FFmpeg + whisper.cpp` via `IAudioSink`), RTSP multi-channel low-latency monitoring viewer
 
 ### Architectural Guardrails Enforced Now (for `v1.0` & Post-`v1.0` Parallel Playback)
-- **No Global Mutable State / No Singletons**: Never introduce global/singleton state that blocks running multiple independent player, decoder, or analyzer instances in the same process.
-- **Injectable Shared Clock (`v0.4`)**: Keep clock ownership injectable via `IClock` so multiple playback instances can bind to a common master clock cleanly.
-- **Multi-Instance-Aware Frame Pool (`v0.5`)**: Design frame pools and GPU surface handles to avoid allocator contention across concurrent streams.
+- **No Global Mutable State / No Singletons**: Never introduce global/singleton state that blocks running multiple independent engine, coordinator, `StreamSession`, decoder, or analyzer instances in the same process.
+- **Injectable Shared Clock (`v0.4`)**: Keep clock ownership injectable via `IClock` so a `SyncCoordinator` can bind multiple `StreamSession` instances to a common master clock cleanly.
+- **Multi-Instance-Aware Frame Pool (`v0.5`)**: Design frame pools and GPU surface handles to avoid allocator contention across concurrent streams and shared multi-window views.
 
 ---
 
@@ -114,15 +127,30 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 ### 🏁 `v0.9.x` ~ `v1.0.0` — 코어 API 동결 · 골든 테스트 코퍼스 · 퍼징 (GA)
 - [ ] SemVer 기준 C++20 코어 API 및 에러 모델 동결, 합성 테스트 코퍼스 + 골든 JSON 회귀 테스트, 파서/AVIO 퍼징 + `TSan` 검증 후 **`v1.0.0` GA 완성**
 
-### 🚀 `v1.0` 이후 후속 대표 기능 후보 (코어 무수정 확장)
-- **병렬 재생 동기화 (후속 대표 기능 후보)**:
-  - 무전역/무싱글턴 코어 + `v0.4` 공유 클럭 추상화 + `v0.5` 프레임 풀 위에서 구현하는 다중 인스턴스 동기화 재생:
-    - **인코딩본 A/B 비교** (원본 vs 트랜스코딩/코덱 화질·지표 비교)
-    - **ABR rendition 검증** (다중 비트레이트/해상도 레더 동시 확인)
-    - **멀티캠(Multi-cam) 동기화**
-    - **트랙별 타이밍 비교**
-- **생태계 어댑터**: Electron N-API 브리지, `whisper.cpp` 로컬 AI 자막, RTSP 멀티채널 관제 뷰어
+### 🚀 `v1.0` 이후 후속 비전: 병렬 · 분산 재생 동기화 (`v1.1` ~ `v2.0`)
+
+`v1.0.0` 완성 이후에는 무전역/무싱글턴 코어 + `v0.4` 공유 클럭 추상화(`IClock`) + `v0.5` 다중 인스턴스 프레임 풀을 바탕으로 단계적인 **병렬·분산 재생 아키텍처**로 확장합니다.
+
+| 버전 | 단계 | 핵심 내용 |
+|---|---|---|
+| **`v1.1`** | **단일 렌더 텍스처 다중 영상 합성 렌더링** | 한 렌더 텍스처 위에 여러 영상을 동시에 합성 렌더링(A/B 인코딩본 비교, ABR rendition 검증, 멀티캠 동기화, 트랙별 타이밍 비교) |
+| **`v1.2`** | **디스플레이별 독립 렌더링 창** | 디스플레이마다 독립된 렌더링 창을 구성하고, 단일 콘텐츠의 다중 창 공유 출력 및 뷰별 크기·색공간·오버레이 제어 지원 |
+| **`v1.3`** | **멀티 스트림 자유 선택 렌더링** | 멀티 스트림 미디어·스트리밍 중 하나 또는 여러 스트림을 자유롭게 선택해 동시 렌더링(전체/개별 제어 포함) |
+| **`v2.0`** | **독립 서버 간 분산 병렬 재생** | 독립된 여러 서버 간 클럭 동기화, 재생 명령 전파, 시작 시각 예약, 드리프트 보정 기반의 분산 병렬 재생 |
+
+- **기능 범위**:
+  - 여러 콘텐츠 동시 로드·재생
+  - 하나의 콘텐츠를 여러 창에서 렌더링
+  - 스트리밍 멀티 스트림 중 하나 또는 여러 스트림을 선택해 자유롭게 동시 렌더링
+- **4계층 아키텍처**:
+  - **소스 계층 (Source Layer)**: 콘텐츠/스트림 선택·공유
+  - **세션 계층 (Session Layer)**: 스트림별 디먹서·디코더·큐, 공통 클럭 동기화, 전체/개별 seek·일시정지·속도 제어
+  - **렌더링 계층 (Rendering Layer)**: 합성 텍스처(`v1.1`), 다중 창(`v1.2`), 뷰별 크기·색공간·오버레이
+  - **분산 계층 (Distribution Layer, `v2.0`)**: 서버 간 클럭 동기화, 재생 명령 전파, 시작 시각 예약, 드리프트 보정
+- **엔진 인스턴스 구조**:
+  - **하나의 엔진 인스턴스가 `SyncCoordinator` 1개와 `StreamSession` 여러 개를 관리하는 구조** (`1 Engine → 1 SyncCoordinator + N StreamSession`)로 설계하여 동기화 정책은 일관되게 통합하고 스트림별 디코딩·버퍼 상태는 완전히 격리합니다.
+- **기타 생태계 어댑터**: Electron N-API 브리지, `whisper.cpp` 로컬 AI 자막, RTSP 멀티채널 관제 뷰어
 
 ### 지금부터 지키는 핵심 설계 원칙 (`v1.0` 및 병렬 재생 대비)
-- **전역 상태 · 싱글턴 금지**: 한 프로세스 안에서 여러 플레이어/디코더/분석기 인스턴스를 동시에 실행하는 것을 막는 전역 가변 상태나 싱글턴을 두지 않습니다.
-- **`v0.4` 클럭 추상화 & `v0.5` 프레임 풀**: 병렬 재생 동기화를 전제로 외부 마스터 클럭 주입(`IClock`)과 다중 인스턴스 친화적 프레임 풀을 설계합니다.
+- **전역 상태 · 싱글턴 금지**: 한 프로세스 안에서 여러 엔진/`SyncCoordinator`/`StreamSession`/디코더/분석기 인스턴스를 동시에 실행하는 것을 막는 전역 가변 상태나 싱글턴을 두지 않습니다.
+- **`v0.4` 클럭 추상화 & `v0.5` 프레임 풀**: `SyncCoordinator`가 여러 `StreamSession`에 공통 마스터 클럭(`IClock`)을 주입하고 다중 인스턴스·다중 창이 프레임 풀을 안전하게 사용할 수 있도록 설계합니다.
