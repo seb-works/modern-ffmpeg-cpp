@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/seb-works/modern-ffmpeg-cpp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![seb-works/modern-ffmpeg-cpp MCP server](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp/badges/score.svg)](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp)
 
 > **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **Changelog**: [CHANGELOG.md](./CHANGELOG.md) · **Third-Party Notices**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
