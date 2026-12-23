@@ -26,8 +26,8 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [ ] **`v0.2.3`**: OSS governance (`CONTRIBUTING.md`, `SECURITY.md`, issue/PR templates), Linux SDL3 setup script (`scripts/setup-deps.sh`), one-click `.mcpb` bundle packaging in `release.yml`
 - [ ] **`v0.2.4`**: Linux `ASan`/`UBSan` CI job + `macos-latest` (Homebrew FFmpeg/SDL3) CI verification
 
-### ⚡ `v0.3.x` — Colorspace, Audio Filters & Automated Quality Analysis
-- [ ] **`08_sw_scale_colorspace`**: Explicit software scaling (`SwsContext`) + color space & range conversion (`BT.601`↔`BT.709`, Limited↔Full) with `--json` verification
+### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Audio Filters & Quality Analysis
+- [ ] **`08_sw_scale_colorspace` (Colorspace Metadata & Conversion Accuracy)**: Accurately parse stream color space, color range, and color primaries metadata and finalize conversion matrix selection (`BT.601`/`BT.709`/`BT.2020`, Limited↔Full) with `SwsContext` + `--json` verification *(GPU shader execution is handled in `v0.5.x`)*
 - [ ] **`09_audio_filter_convert`**: `SwrContext` (`5.1 → Stereo`) + `libavfilter` audio filter graphs (`loudnorm`, `atempo`, `volume`)
 - [ ] **`10_filtergraph_analysis`**: `libavfilter` frame/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) with versioned JSON & CSV report export
 - [ ] **MCP Expansion**: Expose `analyze_video_quality` and anomaly detection tools in `mff-mcp-server`
@@ -42,7 +42,9 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 ### 🎨 `v0.5.x` — GPU Zero-Copy Path, Frame Pool & 10-bit/HDR `SDL_GPU` Shaders
 - [ ] **Multi-Instance-Ready Frame Pool & GPU Surface Abstraction**: Replace per-frame CPU `std::vector` allocations with reusable buffer pools and opaque GPU surface handles designed for both single-stream and future parallel multi-stream playback
 - [ ] **`11_hw_scale_cuda`**: CUDA hardware GPU scaling (`scale_cuda`, `hwupload_cuda`) with automatic SW fallback
-- [ ] **`12_sdl3_gpu_shader`**: SDL3 `SDL_GPU` custom fragment shaders for YUV420P/NV12/P010 → RGB color conversion (`BT.601`/`709`/`2020`, Limited↔Full), real-time post-processing, and basic HDR tone mapping
+- [ ] **`12_sdl3_gpu_shader`**: SDL3 `SDL_GPU` custom fragment shader combining **colorspace conversion** (`YUV420P`/`NV12`/`P010` → RGB matrix, Limited↔Full range expansion, primaries / HDR tone mapping) and a **real-time video enhancement filter chain** in the **same shader pass**:
+  - Filter order & domains: **Temporal Denoise (YUV domain) → Deblocking (YUV domain) → Contrast-Adaptive Sharpening (CAS-style, RGB domain)**
+  - Performance & control: lightweight filters designed to run in real time even on entry-level GPUs (**Quadro P620-class**), with per-stage **tunable strength** controls
 
 ### 🌐 `v0.6.x` — Network Streaming Diagnostics & Self-Contained HTML Reports
 - [ ] **Cancellation & Network Diagnostics**: Unified `CancellationToken` ↔ `AVIOInterruptCB`, RTSP/HLS/HTTP auto-reconnect, packet loss / PTS-DTS discontinuity / decode corruption detection
@@ -108,8 +110,8 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - [ ] **`v0.2.3`**: `CONTRIBUTING.md`/`SECURITY.md`/이슈·PR 템플릿, Linux SDL3 설치 스크립트(`setup-deps.sh`), `release.yml` 원클릭 `.mcpb` 번들 자동 생성
 - [ ] **`v0.2.4`**: Linux `ASan`/`UBSan` CI + `macos-latest` CI 검증
 
-### ⚡ `v0.3.x` — 색공간 · 오디오 필터 · 자동 품질 분석
-- [ ] `08_sw_scale_colorspace` (`BT.601`↔`BT.709`, Limited↔Full), `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`), `10_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) + JSON/CSV 리포트 + MCP `analyze_video_quality`
+### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 오디오 필터 · 자동 품질 분석
+- [ ] `08_sw_scale_colorspace` (**색공간 메타데이터·변환 정확도**: 스트림 색공간·레인지·프라이머리 메타데이터 정밀 파싱 및 변환 행렬 선택 확정 + `SwsContext`/`--json` 검증; GPU 셰이더 수행은 `v0.5.x`), `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`), `10_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) + JSON/CSV 리포트 + MCP `analyze_video_quality`
 
 ### 🎯 `v0.4.x` — 정수 타임스탬프 · 타임라인 · 프레임 스텝 · 벤치마크
 - [ ] 정수 `int64_t` PTS/DTS + `Rational` `time_base` 모델 도입
@@ -117,9 +119,13 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - [ ] 패킷/프레임/GOP/비트레이트 타임라인 및 사이드데이터(회전·HDR10) 덤프 + MCP `inspect_timeline`
 - [ ] 플레이어 프레임 스텝(`.`), 배속, 오디오 트랙 전환, 전체화면(`F`) + HW vs SW & Seek 정확도 벤치마크 CLI
 
-### 🎨 `v0.5.x` — GPU 제로카피 · 프레임 풀 · 10-bit/HDR `SDL_GPU` 셰이더
+### 🎨 `v0.5.x` — GPU 제로카피 · 프레임 풀 · 10-bit/HDR `SDL_GPU` 셰이더 & 화질 개선 체인
 - [ ] **다중 인스턴스 병렬 재생을 고려한 프레임 풀(Frame Pool)** 및 불투명 GPU 표면 핸들 추상화
-- [ ] `11_hw_scale_cuda` (CUDA GPU 스케일 + SW 폴백), `12_sdl3_gpu_shader` (`SDL_GPU` YUV420P/NV12/P010 색변환·후처리·기본 HDR 톤매핑 셰이더)
+- [ ] `11_hw_scale_cuda` (CUDA GPU 스케일 + SW 폴백)
+- [ ] `12_sdl3_gpu_shader` (`SDL_GPU` 단일 셰이더 패스 결합):
+  - **색공간 변환**: `YUV420P`/`NV12`/`P010` → RGB 행렬, 레인지 확장, 프라이머리/HDR 톤매핑
+  - **화질 개선 필터 체인**: **시간축 노이즈 제거(YUV 도메인) → 디블로킹(YUV 도메인) → 적응형 샤프닝(CAS 계열, RGB 도메인)**을 색공간 변환과 **같은 셰이더 패스**에서 수행
+  - **성능·제어 목표**: 저사양 GPU(**Quadro P620급**)에서도 실시간 동작하는 가벼운 필터 위주 설계 및 단계별 **강도 조절 가능**
 
 ### 🌐 `v0.6.x` — 네트워크 진단 · 자립형 HTML 리포트
 - [ ] `CancellationToken` ↔ `AVIOInterruptCB` 통합, RTSP/HLS/HTTP 자동 재연결, 패킷 손실·PTS/DTS 불연속·손상 프레임 검출, 단일 파일 HTML 진단 리포트

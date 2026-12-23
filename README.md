@@ -55,9 +55,9 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 | Version | Focus | Status |
 |---|---|---|
 | `v0.2.x` | Compliance (`v0.2.1`), security/stability hardening & Official MCP Registry (`v0.2.2`), OSS governance / `.mcpb` / `ASan`+macOS CI (`v0.2.3`–`v0.2.4`) | 🚧 In Progress |
-| `v0.3.x` | `08_sw_scale_colorspace`, `09_audio_filter_convert`, `10_filtergraph_analysis` (`signalstats`/`scdet`/`blackdetect`/`silencedetect`/`ebur128`) + JSON/CSV + MCP `analyze_video_quality` | 📋 Planned |
+| `v0.3.x` | **Colorspace metadata & conversion accuracy** (`08_sw_scale_colorspace`: stream colorspace/range/primaries parsing & matrix selection; shader execution in `v0.5`), `09_audio_filter_convert`, `10_filtergraph_analysis` + JSON/CSV + MCP `analyze_video_quality` | 📋 Planned |
 | `v0.4.x` | Integer `int64_t` PTS/`Rational` timestamps, multi-instance-ready `IClock` abstraction, packet/GOP timeline, frame step (`.`), HW vs SW & Seek benchmarks | 📋 Planned |
-| `v0.5.x` | Multi-instance-ready frame pool & GPU zero-copy abstraction, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (10-bit/HDR YUV/NV12/P010 color shaders) | 📋 Planned |
+| `v0.5.x` | Multi-instance-ready frame pool & GPU zero-copy abstraction, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (single-pass YUV→RGB/range/primaries/HDR + lightweight tunable **Temporal Denoise [YUV] → Deblocking → CAS-style Sharpening [RGB]**, real-time on Quadro P620-class GPUs) | 📋 Planned |
 | `v0.6.x` | Network diagnostics (`AVIOInterruptCB`, RTSP/HLS reconnect, corruption/discontinuity detection) + self-contained HTML reports | 📋 Planned |
 | `v0.7`–`v0.8` | User-driven refinements and prioritized features from community feedback | 📋 Planned |
 | `v0.9`–`v1.0` | Stable C++20 core API freeze, synthetic golden test corpus, fuzzing + `TSan`, **`v1.0.0` GA** | 📋 Planned |
