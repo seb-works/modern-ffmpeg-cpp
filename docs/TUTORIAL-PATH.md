@@ -1,0 +1,75 @@
+# Step-by-Step Tutorial Path (`modern-ffmpeg-cpp`)
+
+> **Jump to Korean / 한국어 학습 경로 바로가기:** [Part B — 단계별 학습 경로 (한국어)](#part-b--단계별-학습-경로-한국어)
+> Prerequisites: [GETTING-STARTED.md](./GETTING-STARTED.md) · [FFMPEG-CONCEPTS.md](./FFMPEG-CONCEPTS.md) · [HW-DECODE-GUIDE.md](./HW-DECODE-GUIDE.md)
+
+Official FFmpeg Doxygen tells you *what* a function signature looks like, not *which order to learn things* or *where to read first*. Follow this 3-track path to go from zero FFmpeg experience to building a hardware-accelerated SDL3 player and a native MCP server.
+
+---
+
+## Part A — English Learning Path
+
+### The 3-File Reading Rule (How to Read Clean Architecture Examples)
+
+Every example in `examples/` intentionally keeps `main.cpp` free of FFmpeg headers so core logic stays reusable. When studying any example, always read **three files in order**:
+1. **`examples/XX_<name>/main.cpp`** — CLI flags & Dependency Injection (how adapters plug into use cases)
+2. **`src/application/include/mff/application/*.hpp`** — Pure C++20 orchestration logic (zero FFmpeg/SDL3 headers)
+3. **`src/adapters/ffmpeg/src/*.cpp`** (and `src/adapters/sdl3/src/*.cpp`) — Actual FFmpeg 7/8+ (`libav*`) and SDL3 C API calls wrapped in RAII
+
+---
+
+### Track A — Core FFmpeg Decoding (~1 hour)
+
+| Step | Example | Core FFmpeg APIs Learned | Read This FFmpeg File |
+|---|---|---|---|
+| **1** | [`01_media_info`](../examples/01_media_info/README.md) | `avformat_open_input`, `avformat_find_stream_info`, `AVChannelLayout`, `av_guess_frame_rate`, RAII deleters | [`ffmpeg_media_probe.cpp`](../src/adapters/ffmpeg/src/ffmpeg_media_probe.cpp) |
+| **2** | [`02a_video_decode_png`](../examples/02a_video_decode_png/README.md) | `avcodec_send_packet` / `avcodec_receive_frame`, `AVDISCARD_NONKEY`, `AV_FRAME_FLAG_KEY`, multi-point `av_seek_frame`, `SwsContext`, PNG encoding | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [`ffmpeg_png_sink.cpp`](../src/adapters/ffmpeg/src/ffmpeg_png_sink.cpp) |
+| **3** | [`03_audio_to_wav`](../examples/03_audio_to_wav/README.md) | `swr_alloc_set_opts2`, `AVChannelLayout`, EOF resampler draining, pure C++ RIFF/WAVE header backpatching | [`ffmpeg_audio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_audio_decoder.cpp) · [`wav_file_sink.cpp`](../src/adapters/file/src/wav_file_sink.cpp) |
+
+---
+
+### Track B — Production Extensions & AI Agents (~1 hour)
+
+| Step | Example | Core FFmpeg / System APIs Learned | Read This Implementation File |
+|---|---|---|---|
+| **4** | [`02b_hw_decode`](../examples/02b_hw_decode/README.md) | `avcodec_get_hw_config`, `av_hwdevice_ctx_create` (`--hw-device`), `get_format`, `av_hwframe_transfer_data`, `hw_attempts` fallback diagnostics, `av_log_set_level` | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [`ffmpeg_logging.cpp`](../src/adapters/ffmpeg/src/ffmpeg_logging.cpp) |
+| **5** | [`02c_custom_avio`](../examples/02c_custom_avio/README.md) | Custom `AVIOContext` (`avio_alloc_context`, `AVFMT_FLAG_CUSTOM_IO`, `AVSEEK_SIZE`), `noexcept` C callbacks, safe buffer teardown order | [`ffmpeg_avio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_avio_decoder.cpp) · [`memory_byte_stream.cpp`](../src/adapters/file/src/memory_byte_stream.cpp) |
+| **6** | [`mff-mcp-server`](../examples/mcp_server/README.md) | Native C++20 `stdio` JSON-RPC 2.0 MCP server, `--allow-dir` path sandboxing, `AVIOInterruptCB` network open timeout | [`mcp_server.cpp`](../src/adapters/mcp/src/mcp_server.cpp) · [`ffmpeg_raii.hpp`](../src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_raii.hpp) |
+
+---
+
+### Track C — Native SDL3 Media Player (~2 hours)
+
+| Step | Example | Core Playback & Sync Concepts Learned | Read These Implementation Files |
+|---|---|---|---|
+| **7** | [`04_sdl3_video_render`](../examples/04_sdl3_video_render/README.md) | Direct planar `YUV420P` GPU upload (`SDL_UpdateYUVTexture`), dynamic BT.709/BT.2020/BT.601 colorspace, zero-font `SDL_RenderDebugText` OSD (`Tab`/`I`) | [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) · [`sdl3_video_sink.cpp`](../src/adapters/sdl3/src/sdl3_video_sink.cpp) |
+| **8** | [`05_sdl3_audio_output`](../examples/05_sdl3_audio_output/README.md) | SDL3 `SDL_AudioStream` push playback (`SDL_PutAudioStreamData`, `SDL_GetAudioStreamQueued`), latency accounting | [`sdl3_audio_sink.cpp`](../src/adapters/sdl3/src/sdl3_audio_sink.cpp) |
+| **9** | [`06_sdl3_av_sync`](../examples/06_sdl3_av_sync/README.md) | 3-thread pipeline, bounded queues, **Audio Master Clock** (`PlaybackClock`), video pacing & late-frame dropping, live drift telemetry | [`playback_engine.hpp`](../src/application/include/mff/application/playback_engine.hpp) · [`clock.hpp`](../src/domain/include/mff/domain/clock.hpp) |
+| **10** | [`07_sdl3_seek_resync`](../examples/07_sdl3_seek_resync/README.md) | Generation-serial queue flushing, `av_seek_frame(AVSEEK_FLAG_BACKWARD)` + `avcodec_flush_buffers`, `SwrContext` reset, rapid-seek accumulation & paused preview | [`playback_engine.hpp`](../src/application/include/mff/application/playback_engine.hpp) · [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+
+---
+
+## Part B — 단계별 학습 경로 (한국어)
+
+### 3-파일 읽기 법칙 (클린 아키텍처 예제 읽는 법)
+
+`examples/` 아래의 `main.cpp`는 의도적으로 FFmpeg 헤더를 숨겨 코어 로직의 재사용성을 지킵니다. 어떤 예제를 보든 아래 **3개 파일 순서**로 읽으면 전체 흐름이 한 번에 잡힙니다.
+1. **`examples/XX_<이름>/main.cpp`** — CLI 인자 처리와 의존성 조립(어댑터 연결)
+2. **`src/application/include/mff/application/*.hpp`** — 순수 C++20 유즈케이스·동기화 오케스트레이션(FFmpeg/SDL3 헤더 0개)
+3. **`src/adapters/ffmpeg/src/*.cpp`** (및 `src/adapters/sdl3/src/*.cpp`) — 실제 최신 FFmpeg 7/8+(`libav*`)와 SDL3 API 호출부
+
+### 트랙별 완주 코스
+
+- **트랙 A — 기초 디코딩 (약 1시간)**:
+  1. [`01_media_info`](../examples/01_media_info/README.md): 컨테이너·스트림 메타데이터 조회 (`ffmpeg_media_probe.cpp`)
+  2. [`02a_video_decode_png`](../examples/02a_video_decode_png/README.md): `send_packet`/`receive_frame` 루프·키프레임 탐색·PNG 저장 (`ffmpeg_video_decoder.cpp`)
+  3. [`03_audio_to_wav`](../examples/03_audio_to_wav/README.md): `swr_alloc_set_opts2` 리샘플링·EOF 드레인·WAV 저장 (`ffmpeg_audio_decoder.cpp`)
+- **트랙 B — 실전 확장 & AI 에이전트 (약 1시간)**:
+  4. [`02b_hw_decode`](../examples/02b_hw_decode/README.md): GPU HW 디코딩 + `--hw-device`·`--verbose`·`hw_attempts` 실패 진단 (`ffmpeg_video_decoder.cpp`, `ffmpeg_logging.cpp`)
+  5. [`02c_custom_avio`](../examples/02c_custom_avio/README.md): 메모리 버퍼 커스텀 `AVIOContext` + `noexcept` 콜백 (`ffmpeg_avio_decoder.cpp`)
+  6. [`mff-mcp-server`](../examples/mcp_server/README.md): 네이티브 C++20 `stdio` MCP 서버 + `--allow-dir` 샌드박스 (`mcp_server.cpp`)
+- **트랙 C — 네이티브 SDL3 플레이어 (약 2시간)**:
+  7. [`04_sdl3_video_render`](../examples/04_sdl3_video_render/README.md): 평면 `YUV420P` GPU 직접 렌더링 + `Tab`/`I` 실시간 OSD (`sdl3_video_sink.cpp`)
+  8. [`05_sdl3_audio_output`](../examples/05_sdl3_audio_output/README.md): SDL3 `SDL_AudioStream` 실시간 오디오 출력 (`sdl3_audio_sink.cpp`)
+  9. [`06_sdl3_av_sync`](../examples/06_sdl3_av_sync/README.md): 3-스레드 파이프라인 + 오디오 마스터 클럭 A/V 동기화 (`playback_engine.hpp`)
+  10. [`07_sdl3_seek_resync`](../examples/07_sdl3_seek_resync/README.md): 세대(`serial`) 큐 플러시 + Seek/재동기화 + 일시정지 프리뷰 (`playback_engine.hpp`, `ffmpeg_playback_source.cpp`)

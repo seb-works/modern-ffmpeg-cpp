@@ -1,52 +1,66 @@
 # Example 07: `07_sdl3_seek_resync`
 
-Full interactive native C++20 media player combining **YUV420P GPU rendering**, **real-time Telemetry OSD (`Tab`/`I`)**, **Audio Master Clock A/V sync**, **Pause/Resume (`Space`)**, and **clean Seek & Resync (`Left`/`Right` ±5s)** with generation-serial queue flushing (`av_seek_frame` + `avcodec_flush_buffers` + `SDL_ClearAudioStream` + clock reset).
+> Prev: [`06_sdl3_av_sync`](../06_sdl3_av_sync/README.md) · Next: [`mff-mcp-server`](../mcp_server/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
+
+Full interactive native C++20 media player combining **YUV420P GPU rendering**, **real-time Telemetry OSD (`Tab`/`I`)**, **Audio Master Clock A/V sync**, **Pause/Resume (`Space`)**, and **zero-drop Seek & Resync (`Left`/`Right` ±5s)** with generation-serial queue flushing, rapid-seek accumulation, and paused seek preview.
 
 ---
 
-## Build & Run (English)
+## Part A — English
 
+### What You Will Learn
+- Executing the complete 5-step seek & resync sequence without stale frames, audio pops, or post-seek video drops.
+- Accumulating rapid `Left`/`Right` key presses cleanly and rendering a 1-frame preview when seeking while paused.
+- Resetting `SwrContext` (`swr_close` + `swr_init`) alongside `avcodec_flush_buffers()` and `SDL_ClearAudioStream()`.
+
+### Build & Run
 ```powershell
 # Windows
 .\build.bat 07_sdl3_seek_resync
-
-# Interactive player (Left/Right: +/-5s seek, Space: Pause, Tab/I: OSD, Esc/Q: Quit)
-.\build\examples\07_sdl3_seek_resync\07_sdl3_seek_resync.exe "C:\path\to\1080p_video.mp4"
-
-# Start at 30s with 10s seek step
-.\build\examples\07_sdl3_seek_resync\07_sdl3_seek_resync.exe "C:\path\to\1080p_video.mp4" --start 30 --seek-step 10
+.\build\examples\07_sdl3_seek_resync\07_sdl3_seek_resync.exe "sample_test.mp4"
+.\build\examples\07_sdl3_seek_resync\07_sdl3_seek_resync.exe "sample_test.mp4" --start 1 --seek-step 5 --verbose
 ```
-
 ```bash
-# Headless Linux smoke test with programmatic seek & resync verification
+# Headless Linux smoke test with deterministic programmatic seek verification
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/examples/07_sdl3_seek_resync/07_sdl3_seek_resync \
-  test_clip.mp4 --auto-seek-after 5 --auto-seek-to 1.0 --max-frames 15 --fast
+  sample_test.mp4 --auto-seek-after 5 --auto-seek-to 1.5 --max-frames 15 --fast
 ```
+
+### Where to Read the FFmpeg Code
+1. Composition root: [`main.cpp`](./main.cpp)
+2. Generation-serial queue flush, rapid-seek & paused preview logic: [`playback_engine.hpp`](../../src/application/include/mff/application/playback_engine.hpp)
+3. FFmpeg `av_seek_frame` + `avcodec_flush_buffers` + `SwrContext` reset + local `saved_audio` fast-forward: [`src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp`](../../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp)
+
+### Key Takeaways & Common Pitfalls
+- **The 5-step Seek & Resync sequence**: (1) clamp target PTS and bump queue `serial` → (2) `av_seek_frame(..., AVSEEK_FLAG_BACKWARD)` → (3) `avcodec_flush_buffers()` + `SwrContext` reset → (4) fast-forward to target PTS (buffering post-target audio in a separate local deque so `read_next()` does not spin on it!) → (5) `SDL_ClearAudioStream()` + `PlaybackClock::reset(actual_pts)`.
+- **Reset `SwrContext` on seek**: Forgetting to clear resampler FIFO samples leaks tiny bursts of pre-seek audio after every seek.
 
 ---
 
-## 빌드 및 실행 방법 (한국어)
+## Part B — 한국어
 
+### 이 예제에서 배우는 것
+- 잔상·오디오 튐·Seek 직후 프레임 드롭 없이 깔끔하게 동작하는 **5단계 Seek & 재동기화 시퀀스**.
+- `←`/`→` 빠른 연타 시 목표 시점 누적 계산 및 `Space` 일시정지 중 Seek 시 새 시점 첫 프레임 즉시 프리뷰 렌더링.
+- `avcodec_flush_buffers()` · `SDL_ClearAudioStream()`과 함께 `SwrContext`(`swr_close` + `swr_init`)까지 완전 리셋하는 실전 패턴.
+
+### 빌드 및 실행 방법
 ```powershell
 # Windows 빌드
 .\build.bat 07_sdl3_seek_resync
-
-# 인터랙티브 플레이어 실행 (좌/우 화살표: ±5초 탐색, Space: 일시정지, Tab/I: OSD 토글, Esc/Q: 종료)
-.\build\examples\07_sdl3_seek_resync\07_sdl3_seek_resync.exe "C:\path\to\1080p_video.mp4"
-
-# 30초 지점부터 시작 + 탐색 단위 10초 지정
-.\build\examples\07_sdl3_seek_resync\07_sdl3_seek_resync.exe "C:\path\to\1080p_video.mp4" --start 30 --seek-step 10
+.\build\examples\07_sdl3_seek_resync\07_sdl3_seek_resync.exe "sample_test.mp4" --start 1 --seek-step 5 --verbose
 ```
-
 ```bash
 # 헤드리스 리눅스 자동 Seek & 재동기화 스모크 테스트
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/examples/07_sdl3_seek_resync/07_sdl3_seek_resync \
-  test_clip.mp4 --auto-seek-after 5 --auto-seek-to 1.0 --max-frames 15 --fast
+  sample_test.mp4 --auto-seek-after 5 --auto-seek-to 1.5 --max-frames 15 --fast
 ```
 
-### Seek & 재동기화 5단계 시퀀스
-1. `Left`/`Right` 입력 시 목표 PTS를 미디어 길이 `[0, duration]` 범위로 안전하게 클램프하고 비디오/오디오 큐 세대(`serial`)를 즉시 증가시켜 구버전 프레임 유입을 차단합니다.
-2. Producer 스레드가 `av_seek_frame(..., AVSEEK_FLAG_BACKWARD)`로 가장 가까운 이전 키프레임으로 이동합니다.
-3. 비디오·오디오 디코더에 `avcodec_flush_buffers()`를 호출해 이전 GOP의 참조 프레임/잔여 버퍼를 비웁니다.
-4. 목표 PTS 직전까지 빠르게 디코딩(fast-forward)하여 정확한 프레임 위치에 맞춥니다.
-5. `SDL_ClearAudioStream()`으로 잔여 오디오를 비우고 `PlaybackClock::reset(actual_pts)`로 오디오 마스터 클럭을 새 위치에 재동기화합니다.
+### 핵심 FFmpeg 구현 코드 바로가기
+1. 진입점: [`main.cpp`](./main.cpp)
+2. 세대(`serial`) 큐 플러시·연타 누적·일시정지 프리뷰: [`playback_engine.hpp`](../../src/application/include/mff/application/playback_engine.hpp)
+3. FFmpeg `av_seek_frame` + `avcodec_flush_buffers` + `SwrContext` 리셋 + fast-forward: [`src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp`](../../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp)
+
+### 핵심 포인트 및 자주 겪는 실수
+- **Seek & 재동기화 5단계**: ① 목표 PTS 클램프 및 큐 세대(`serial`) 증가 → ② `av_seek_frame(AVSEEK_FLAG_BACKWARD)` → ③ 디코더·`SwrContext` 플러시 → ④ 목표 PTS까지 fast-forward(목표 이후 오디오는 별도 로컬 덱에 보관해 헛돌기·드롭 방지) → ⑤ `SDL_ClearAudioStream()` + `PlaybackClock::reset(actual_pts)`.
+- **`SwrContext` 리셋 누락 주의**: 리샘플러 내부 FIFO를 비우지 않으면 Seek 직후 이전 시점 오디오 조각이 섞여 나옵니다.

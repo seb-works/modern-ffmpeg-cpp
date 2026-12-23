@@ -11,6 +11,21 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.2.5] — 2026-12-24
+
+### Added
+- **Step-by-Step Tutorial Path** ([docs/TUTORIAL-PATH.md](./docs/TUTORIAL-PATH.md)): Bilingual EN/KR 3-track learning path (`01`→`07` + `mff-mcp-server`) introducing the **3-File Reading Rule** (`examples/XX/main.cpp` → `src/application/` → `src/adapters/ffmpeg/src/`).
+- **10 Standardized Bilingual Example READMEs**: Upgraded all 10 `examples/*/README.md` files (`01`–`07` + `mcp_server`) to a symmetric `Part A — English` / `Part B — 한국어` template with direct `src/adapters/` FFmpeg code links, common pitfalls, and `Prev`/`Next` + `TUTORIAL-PATH.md` navigation.
+- **Expanded `scripts/check-docs.mjs` Quality Gates**:
+  - Recursive `docs/` scanning.
+  - Automatic `CMakeLists.txt` `pkg_check_modules(FFMPEG ...)` ↔ `README.md`/`README.ko.md`/`docs/GETTING-STARTED.md` Linux `apt` package sync check.
+  - Mandatory beginner guide presence & README cross-link check.
+  - Example README EN/KR parity, `src/adapters/` code link, and `TUTORIAL-PATH.md` navigation enforcement.
+  - `llms.txt` version sync & stale `RC` marker check, plus `site/index.html` local relative asset verification.
+- Unified version strings to `0.2.5` across `CMakeLists.txt`, `version.hpp`, `server.json`, `packaging/mcpb/manifest.json`, and docs.
+
+---
+
 ## [0.2.4] — 2026-12-24
 
 ### Added

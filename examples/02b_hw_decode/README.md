@@ -1,51 +1,71 @@
 # Example 02b: `02b_hw_decode`
 
-Hardware-accelerated video decoding (`D3D11VA` / `CUDA` on Windows, `VideoToolbox` on macOS, `VAAPI` on Linux) with automatic **Software (CPU) fallback**, GPU-to-CPU transfer (`av_hwframe_transfer_data`), benchmark mode, and `--json` output.
+> Prev: [`02a_video_decode_png`](../02a_video_decode_png/README.md) · Next: [`02c_custom_avio`](../02c_custom_avio/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md) · Deep Dive: [HW-DECODE-GUIDE.md](../../docs/HW-DECODE-GUIDE.md)
+
+Hardware-accelerated video decoding (`D3D11VA` / `CUDA` on Windows, `VideoToolbox` on macOS, `VAAPI` / `CUDA` on Linux) with automatic **Software (CPU) fallback**, structured **`hw_attempts` failure diagnostics**, explicit **`--hw-device`**, **`--verbose`/`--ffmpeg-log`** control, benchmark mode, and `--json` output.
 
 ---
 
-## Build & Run (English)
+## Part A — English
 
+### What You Will Learn
+- Cross-platform HW initialization (`avcodec_get_hw_config` → `av_hwdevice_ctx_create` → `get_format` callback → `av_hwframe_transfer_data`).
+- Diagnosing *why* a GPU backend fell back to `SW (cpu)` using `DecodeStats::hw_attempts`, `--hw-device`, and `--verbose`/`--ffmpeg-log`.
+- Benchmarking HW decode + CPU readback vs. pure SW CPU decode (`--benchmark`).
+
+### Build & Run
 ```powershell
-# Build
+# Windows (MSVC)
 .\build.bat 02b_hw_decode
-
-# Auto-detect GPU decoder (fallback to SW if unavailable) on 5 keyframes
-.\build\examples\02b_hw_decode\02b_hw_decode.exe "path\to\video.mp4"
-
-# Benchmark HW vs SW on 30 sequential frames (great on 1080p / 4K!)
-.\build\examples\02b_hw_decode\02b_hw_decode.exe "path\to\4k_video.mp4" --benchmark --frames 30
-
-# Force specific backend & save decoded keyframes as PNG
-.\build\examples\02b_hw_decode\02b_hw_decode.exe "path\to\video.mp4" --mode d3d11va --save-png .\out_hw_png
-
-# Machine-readable JSON output for AI agents / scripts
-.\build\examples\02b_hw_decode\02b_hw_decode.exe "path\to\video.mp4" --benchmark --json
+.\build\examples\02b_hw_decode\02b_hw_decode.exe "sample_test.mp4" --mode auto --verbose
+.\build\examples\02b_hw_decode\02b_hw_decode.exe "sample_test.mp4" --benchmark --frames 30
+.\build\examples\02b_hw_decode\02b_hw_decode.exe "sample_test.mp4" --mode d3d11va --save-png .\out_hw_png --json
 ```
+```bash
+# Linux / macOS (explicit VAAPI device + verbose driver diagnostics)
+cmake --build build --target 02b_hw_decode
+./build/examples/02b_hw_decode/02b_hw_decode sample_test.mp4 --mode vaapi --hw-device /dev/dri/renderD128 --verbose
+./build/examples/02b_hw_decode/02b_hw_decode sample_test.mp4 --mode auto --json
+```
+
+### Where to Read the FFmpeg Code
+1. Composition root & diagnostics formatting: [`main.cpp`](./main.cpp)
+2. FFmpeg HW negotiation, `hw_attempts` recording & transfer: [`src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp`](../../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp)
+3. FFmpeg `av_log` control wrapper: [`src/adapters/ffmpeg/src/ffmpeg_logging.cpp`](../../src/adapters/ffmpeg/src/ffmpeg_logging.cpp)
+
+### Key Takeaways & Common Pitfalls
+- **Copy metadata after `av_hwframe_transfer_data()`**: FFmpeg does **not** copy `pts`, `best_effort_timestamp`, or `flags` (`AV_FRAME_FLAG_KEY`) from the GPU frame to the CPU frame — you must copy them manually.
+- **No silent fallback**: Every failed HW candidate records `{backend, stage, error_code, reason}` in `hw_attempts`. See [HW-DECODE-GUIDE.md](../../docs/HW-DECODE-GUIDE.md) for OS-specific fixes.
+- **4K PCIe readback lesson**: GPU decode + per-frame `av_hwframe_transfer_data()` + CPU `sws_scale` can benchmark slower than multicore SW decode; zero-copy GPU rendering arrives in `v0.5.x`.
 
 ---
 
-## 빌드 및 실행 방법 (한국어)
+## Part B — 한국어
 
+### 이 예제에서 배우는 것
+- 크로스플랫폼 HW 초기화(`avcodec_get_hw_config` → `av_hwdevice_ctx_create` → `get_format` 콜백 → `av_hwframe_transfer_data`).
+- `DecodeStats::hw_attempts`, `--hw-device`, `--verbose`/`--ffmpeg-log`를 사용해 **GPU 폴백 원인을 정확히 진단**하는 방법.
+- HW vs SW 순수 디코딩 처리량 비교 벤치마크(`--benchmark`).
+
+### 빌드 및 실행 방법
 ```powershell
-# 빌드
+# Windows (MSVC)
 .\build.bat 02b_hw_decode
-
-# 자동 GPU 감지 + 미지원 시 SW 자동 폴백 (기본 키프레임 5장)
-.\build\examples\02b_hw_decode\02b_hw_decode.exe "C:\경로\영상.mp4"
-
-# 1080p / 4K 영상에서 HW vs SW 순수 디코딩 속도 비교 (30프레임)
-.\build\examples\02b_hw_decode\02b_hw_decode.exe "C:\경로\4k_영상.mp4" --benchmark --frames 30
-
-# 특정 백엔드 지정 + PNG 저장
-.\build\examples\02b_hw_decode\02b_hw_decode.exe "C:\경로\영상.mp4" --mode cuda --save-png .\out_hw_png
-
-# AI 에이전트/자동화용 JSON 출력
-.\build\examples\02b_hw_decode\02b_hw_decode.exe "C:\경로\영상.mp4" --benchmark --json
+.\build\examples\02b_hw_decode\02b_hw_decode.exe "sample_test.mp4" --mode auto --verbose
+.\build\examples\02b_hw_decode\02b_hw_decode.exe "sample_test.mp4" --benchmark --frames 30 --json
+```
+```bash
+# Linux / macOS (VAAPI 장치 지정 + 상세 진단 로그)
+cmake --build build --target 02b_hw_decode
+./build/examples/02b_hw_decode/02b_hw_decode sample_test.mp4 --mode vaapi --hw-device /dev/dri/renderD128 --verbose
 ```
 
-### 핵심 포인트
-- **크로스플랫폼 HW 탐색**: `avcodec_get_hw_config()` + `av_hwdevice_ctx_create()` + `AVCodecContext::get_format` 콜백을 RAII(`BufferRefPtr`)로 안전하게 처리합니다.
-- **자동 SW 폴백**: GPU가 없는 CI 환경이나 미지원 코덱에서는 에러로 죽지 않고 즉시 `SW (cpu)`로 전환되며 `DecodeStats::fell_back_to_sw`로 투명하게 보고합니다.
-- **GPU→CPU 전송 주의점**: `av_hwframe_transfer_data()`는 타임스탬프(`pts`, `best_effort_timestamp`)와 `flags`(`AV_FRAME_FLAG_KEY`)를 복사하지 않으므로 반드시 명시적으로 복사해야 합니다.
-- **실측 성능 교훈 (4K H.264 30프레임)**: HW 디코딩 후 매 프레임을 `av_hwframe_transfer_data()`로 CPU RAM에 복사하고 SW `sws_scale()`을 돌리면 PCIe 대역폭 병목 때문에 오히려 멀티코어 CPU SW 디코딩보다 느릴 수 있습니다. **진정한 HW 가속 효과는 GPU 메모리에 프레임을 유지한 채 렌더링/스케일링하는 Part 3(`11_hw_scale_cuda`, `12_sdl3_gpu_shader`)에서 극대화됩니다!**
+### 핵심 FFmpeg 구현 코드 바로가기
+1. 진입점 및 진단 출력: [`main.cpp`](./main.cpp)
+2. 실제 FFmpeg HW 협상·`hw_attempts` 기록·전송 구현: [`src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp`](../../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp)
+3. FFmpeg `av_log` 제어 래퍼: [`src/adapters/ffmpeg/src/ffmpeg_logging.cpp`](../../src/adapters/ffmpeg/src/ffmpeg_logging.cpp)
+
+### 핵심 포인트 및 자주 겪는 실수
+- **`av_hwframe_transfer_data()` 메타데이터 수동 복사**: GPU→CPU 전송 시 `pts`, `best_effort_timestamp`, `flags`가 복사되지 않으므로 반드시 명시적으로 복사해야 합니다.
+- **침묵 폴백 제거**: 실패한 모든 HW 후보는 `{backend, stage, error_code, reason}`으로 기록됩니다. 백엔드별 처방은 [HW-DECODE-GUIDE.md](../../docs/HW-DECODE-GUIDE.md)를 참고하세요.
+- **4K PCIe 복사 병목 교훈**: 매 프레임 CPU RAM으로 복사해 `sws_scale`을 돌리면 멀티코어 CPU보다 느릴 수 있으며, 제로카피 GPU 경로는 `v0.5.x`에서 구현됩니다.

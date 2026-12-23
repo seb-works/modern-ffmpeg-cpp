@@ -67,13 +67,19 @@ for (const rel of mandatoryDocs) {
   }
 }
 const docsDir = path.join(repoRoot, "docs");
-if (fs.existsSync(docsDir)) {
-  for (const entry of fs.readdirSync(docsDir)) {
-    if (entry.toLowerCase().endsWith(".md")) {
-      docSet.add(path.posix.join("docs", entry));
+function collectMarkdownRecursive(absDir, relPrefix) {
+  if (!fs.existsSync(absDir)) return;
+  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    const absPath = path.join(absDir, entry.name);
+    const relPath = path.posix.join(relPrefix, entry.name);
+    if (entry.isDirectory()) {
+      collectMarkdownRecursive(absPath, relPath);
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) {
+      docSet.add(relPath);
     }
   }
 }
+collectMarkdownRecursive(docsDir, "docs");
 const docFiles = Array.from(docSet).sort();
 
 for (const rel of docFiles) {
@@ -216,6 +222,7 @@ if (fs.existsSync(setupPs1Path)) {
 }
 
 // 6. Verify CMakeLists.txt version matches src/domain/include/mff/domain/version.hpp
+let projectVersion = null;
 const cmakePath = path.join(repoRoot, "CMakeLists.txt");
 const verHppPath = path.join(repoRoot, "src/domain/include/mff/domain/version.hpp");
 if (fs.existsSync(cmakePath) && fs.existsSync(verHppPath)) {
@@ -227,9 +234,110 @@ if (fs.existsSync(cmakePath) && fs.existsSync(verHppPath)) {
     errors.push("[version] Could not parse VERSION in CMakeLists.txt or kVersion in version.hpp");
   } else if (cmMatch[1] !== vhMatch[1]) {
     errors.push(`[version] Version mismatch: CMakeLists.txt (${cmMatch[1]}) != version.hpp (${vhMatch[1]})`);
+  } else {
+    projectVersion = cmMatch[1];
+  }
+
+  // 7. Verify Linux apt instructions list every required FFmpeg module from CMakeLists.txt
+  const pkgBlock = cm.match(/pkg_check_modules\(FFMPEG\s+REQUIRED\s+IMPORTED_TARGET([\s\S]*?)\)/);
+  if (pkgBlock) {
+    const reqLibs = pkgBlock[1]
+      .split(/\s+/)
+      .map((s) => s.trim())
+      .filter((s) => /^lib[a-z0-9]+$/i.test(s));
+    for (const docRel of ["README.md", "README.ko.md", "docs/GETTING-STARTED.md"]) {
+      const full = path.join(repoRoot, docRel);
+      if (!fs.existsSync(full)) continue;
+      const content = fs.readFileSync(full, "utf8");
+      for (const lib of reqLibs) {
+        const devPkg = `${lib}-dev`;
+        if (!content.includes(devPkg)) {
+          errors.push(`[docs-sync] ${docRel} is missing required Linux apt package '${devPkg}' (required by CMakeLists.txt)`);
+        }
+      }
+    }
   }
 } else {
   errors.push("[version] Missing CMakeLists.txt or src/domain/include/mff/domain/version.hpp");
+}
+
+// 8. Beginner documentation presence & README cross-link gate
+const requiredBeginnerDocs = [
+  "docs/GETTING-STARTED.md",
+  "docs/HW-DECODE-GUIDE.md",
+  "docs/FFMPEG-CONCEPTS.md",
+  "docs/FAQ-TROUBLESHOOTING.md",
+  "docs/TUTORIAL-PATH.md",
+];
+for (const docRel of requiredBeginnerDocs) {
+  if (!fs.existsSync(path.join(repoRoot, docRel))) {
+    errors.push(`[beginner-docs] Missing required guide: ${docRel}`);
+  }
+}
+for (const readmeRel of ["README.md", "README.ko.md"]) {
+  const full = path.join(repoRoot, readmeRel);
+  if (!fs.existsSync(full)) continue;
+  const content = fs.readFileSync(full, "utf8");
+  for (const docRel of requiredBeginnerDocs) {
+    if (!content.includes(docRel)) {
+      errors.push(`[beginner-docs] ${readmeRel} must link to '${docRel}'`);
+    }
+  }
+}
+
+// 9. Example README EN/KR parity, FFmpeg source link, and tutorial-path navigation gate
+const examplesDir = path.join(repoRoot, "examples");
+if (fs.existsSync(examplesDir)) {
+  for (const entry of fs.readdirSync(examplesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const rel = path.posix.join("examples", entry.name, "README.md");
+    const full = path.join(repoRoot, rel);
+    if (!fs.existsSync(full)) {
+      errors.push(`[examples] Missing README.md in examples/${entry.name}/`);
+      continue;
+    }
+    const content = fs.readFileSync(full, "utf8");
+    if (!content.includes("## Part A — English")) {
+      errors.push(`[examples] ${rel} is missing '## Part A — English' section`);
+    }
+    if (!content.includes("## Part B — 한국어")) {
+      errors.push(`[examples] ${rel} is missing '## Part B — 한국어' section`);
+    }
+    if (!content.includes("src/adapters/")) {
+      errors.push(`[examples] ${rel} must link directly to its implementation under 'src/adapters/'`);
+    }
+    if (!content.includes("TUTORIAL-PATH.md")) {
+      errors.push(`[examples] ${rel} must link to 'TUTORIAL-PATH.md'`);
+    }
+  }
+}
+
+// 10. llms.txt version sync & stale marker gate
+const llmsPath = path.join(repoRoot, "llms.txt");
+if (fs.existsSync(llmsPath) && projectVersion) {
+  const llms = fs.readFileSync(llmsPath, "utf8");
+  if (/Release v[0-9]+\.[0-9]+\.[0-9]+\s+RC/i.test(llms)) {
+    errors.push("[docs-sync] llms.txt still contains a stale 'RC' release label");
+  }
+  if (!llms.includes(`Release v${projectVersion}`)) {
+    errors.push(`[docs-sync] llms.txt does not match current project version 'Release v${projectVersion}'`);
+  }
+}
+
+// 11. site/index.html local relative asset link gate
+const siteIndexPath = path.join(repoRoot, "site/index.html");
+if (fs.existsSync(siteIndexPath)) {
+  const html = fs.readFileSync(siteIndexPath, "utf8");
+  const assetRe = /(?:src|href)="(\.\/[^"]+)"/g;
+  let am;
+  while ((am = assetRe.exec(html)) !== null) {
+    const relAsset = am[1].replace(/^\.\//, "");
+    const inSite = fs.existsSync(path.join(repoRoot, "site", relAsset));
+    const inDocs = fs.existsSync(path.join(repoRoot, "docs", relAsset));
+    if (!inSite && !inDocs) {
+      errors.push(`[site] site/index.html references missing local asset './${relAsset}'`);
+    }
+  }
 }
 
 if (errors.length > 0) {
