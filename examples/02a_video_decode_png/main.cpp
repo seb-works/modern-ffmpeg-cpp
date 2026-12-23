@@ -1,6 +1,7 @@
 // Example 02a: Decode video frames and save them as individual PNG files
 // v0.1.1: Supports --timestamps 10,20,30, --start/--end, --interval, --even, --max-width, --hw, --json.
 
+#include "mff/adapters/ffmpeg/ffmpeg_logging.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_png_sink.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/application/decode_video.hpp"
@@ -40,7 +41,8 @@ int main(int argc, char* argv[]) {
     if (argc < 2) {
         std::cerr << "Usage: 02a_video_decode_png <media-file> [output-dir] [max-frames=5]\n"
                   << "       [--timestamps 10,20,30] [--start S] [--end S] [--interval S]\n"
-                  << "       [--even] [--max-width W] [--hw auto|d3d11va|cuda|none]\n"
+                  << "       [--even] [--max-width W] [--hw auto|d3d11va|cuda|vaapi|videotoolbox|none]\n"
+                  << "       [--hw-device <path-or-index>] [--verbose] [--ffmpeg-log <level>]\n"
                   << "       [--all-frames] [--json]\n";
         return 1;
     }
@@ -54,6 +56,8 @@ int main(int argc, char* argv[]) {
     options.max_frames = 5;
 
     bool json_output = false;
+    bool verbose = false;
+    std::string ffmpeg_log_level;
     int positional_idx = 0;
 
     for (int i = 2; i < argc; ++i) {
@@ -64,6 +68,12 @@ int main(int argc, char* argv[]) {
             options.even_spread = true;
         } else if (arg == "--json") {
             json_output = true;
+        } else if (arg == "--verbose") {
+            verbose = true;
+        } else if (arg == "--ffmpeg-log" && i + 1 < argc) {
+            ffmpeg_log_level = argv[++i];
+        } else if (arg == "--hw-device" && i + 1 < argc) {
+            options.hw_device = argv[++i];
         } else if (arg == "--timestamps" && i + 1 < argc) {
             parse_timestamps_csv(argv[++i], options.timestamps_sec);
         } else if (arg == "--start" && i + 1 < argc) {
@@ -87,6 +97,7 @@ int main(int argc, char* argv[]) {
     }
 
     try {
+        mff::adapters::ffmpeg::configure_ffmpeg_logging(verbose, ffmpeg_log_level);
         mff::adapters::ffmpeg::FfmpegVideoDecoder decoder;
         mff::adapters::ffmpeg::FfmpegPngSink png_sink(output_dir);
         mff::application::DecodeVideoUseCase use_case(decoder, png_sink);
@@ -99,6 +110,17 @@ int main(int argc, char* argv[]) {
                       << "\"input\":\"" << json_escape(input_uri) << "\","
                       << "\"output_dir\":\"" << json_escape(std::filesystem::absolute(output_dir).string()) << "\","
                       << "\"backend\":\"" << json_escape(stats.backend_name) << "\","
+                      << "\"fell_back_to_sw\":" << (stats.fell_back_to_sw ? "true" : "false") << ","
+                      << "\"hw_attempts\":[";
+            for (std::size_t i = 0; i < stats.hw_attempts.size(); ++i) {
+                if (i > 0) std::cout << ",";
+                const auto& a = stats.hw_attempts[i];
+                std::cout << "{\"backend\":\"" << json_escape(a.backend) << "\","
+                          << "\"stage\":\"" << json_escape(a.stage) << "\","
+                          << "\"error_code\":" << a.error_code << ","
+                          << "\"reason\":\"" << json_escape(a.reason) << "\"}";
+            }
+            std::cout << "],"
                       << "\"width\":" << stats.width << ","
                       << "\"height\":" << stats.height << ","
                       << "\"frames\":" << stats.frames_delivered << ","
@@ -115,7 +137,16 @@ int main(int argc, char* argv[]) {
         std::cout << "Input  : " << input_uri << "\n";
         std::cout << "Output : " << std::filesystem::absolute(output_dir).string() << "\n";
         std::cout << "Size   : " << stats.width << "x" << stats.height
-                  << " (backend=" << stats.backend_name << ")\n";
+                  << " (backend=" << stats.backend_name
+                  << (stats.fell_back_to_sw ? " [fallback]" : "") << ")\n";
+        if (!stats.hw_attempts.empty() && (stats.fell_back_to_sw || verbose)) {
+            for (const auto& a : stats.hw_attempts) {
+                std::cerr << "  [hw-diag] backend=" << a.backend
+                          << " stage=" << a.stage
+                          << " err=" << a.error_code
+                          << " reason=" << a.reason << "\n";
+            }
+        }
         std::cout << "\nSaved " << stats.frames_delivered << " PNG file(s) in "
                   << std::fixed << std::setprecision(1) << stats.elapsed_ms << " ms:\n";
         for (const auto& file : png_sink.saved_files()) {

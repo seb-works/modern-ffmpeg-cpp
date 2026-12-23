@@ -197,7 +197,8 @@ struct FfmpegPlaybackSource::Impl {
                     w, h, AV_PIX_FMT_YUV420P,
                     SWS_BILINEAR, nullptr, nullptr, nullptr));
                 if (!sws_ctx) {
-                    throw std::runtime_error("sws_getContext(YUV420P) failed");
+                    throw std::runtime_error(sws_context_error_message(
+                        "sws_getContext(YUV420P)", w, h, src_pix_fmt, w, h, AV_PIX_FMT_YUV420P));
                 }
                 sws_w = w;
                 sws_h = h;
@@ -378,8 +379,12 @@ domain::PlaybackStreamMeta FfmpegPlaybackSource::open(
             AVStream* vs = impl_->fmt_ctx->streams[v_idx];
             const AVCodec* vdec = avcodec_find_decoder(vs->codecpar->codec_id);
             if (!vdec) {
-                throw std::runtime_error("Unsupported video codec");
+                throw std::runtime_error(
+                    "Unsupported video codec: " + describe_codec_id(vs->codecpar->codec_id));
             }
+
+            const std::string vdec_name = vdec->name ? vdec->name : "unknown";
+            const char* hw_device_arg = options.hw_device.empty() ? nullptr : options.hw_device.c_str();
 
             auto try_open_video = [&](bool attempt_hw) -> bool {
                 impl_->hw_device_ctx.reset();
@@ -394,25 +399,65 @@ domain::PlaybackStreamMeta FfmpegPlaybackSource::open(
 
                 if (attempt_hw) {
                     for (AVHWDeviceType hw_type : hw_candidates(options.hw_accel)) {
+                        const char* tname_c = av_hwdevice_get_type_name(hw_type);
+                        const std::string tname = tname_c ? tname_c : "unknown";
+
                         const AVPixelFormat hw_fmt = find_hw_pix_fmt(vdec, hw_type);
-                        if (hw_fmt == AV_PIX_FMT_NONE) continue;
+                        if (hw_fmt == AV_PIX_FMT_NONE) {
+                            meta.hw_attempts.push_back(domain::HwInitAttempt{
+                                tname,
+                                "hw_config",
+                                0,
+                                "decoder '" + vdec_name + "' does not advertise HW_DEVICE_CTX support for " + tname
+                            });
+                            continue;
+                        }
 
                         AVBufferRef* raw_hw = nullptr;
-                        if (av_hwdevice_ctx_create(&raw_hw, hw_type, nullptr, nullptr, 0) < 0) {
+                        const int hw_ret = av_hwdevice_ctx_create(&raw_hw, hw_type, hw_device_arg, nullptr, 0);
+                        if (hw_ret < 0) {
+                            std::string reason = error_string(hw_ret);
+                            if (!options.hw_device.empty()) {
+                                reason += " (device='" + options.hw_device + "')";
+                            }
+                            meta.hw_attempts.push_back(domain::HwInitAttempt{
+                                tname,
+                                "hwdevice_ctx_create",
+                                hw_ret,
+                                std::move(reason)
+                            });
                             continue;
                         }
                         impl_->hw_device_ctx.reset(raw_hw);
                         impl_->hw_state.target_hw_pix_fmt = hw_fmt;
                         ctx->hw_device_ctx = av_buffer_ref(impl_->hw_device_ctx.get());
+                        if (!ctx->hw_device_ctx) {
+                            meta.hw_attempts.push_back(domain::HwInitAttempt{
+                                tname,
+                                "hw_device_ref",
+                                AVERROR(ENOMEM),
+                                "av_buffer_ref(hw_device_ctx) returned null"
+                            });
+                            impl_->hw_device_ctx.reset();
+                            continue;
+                        }
                         ctx->opaque = &impl_->hw_state;
                         ctx->get_format = negotiate_hw_format;
-                        if (avcodec_open2(ctx.get(), vdec, nullptr) == 0) {
+                        const int open_ret = avcodec_open2(ctx.get(), vdec, nullptr);
+                        if (open_ret == 0) {
                             impl_->video_ctx = std::move(ctx);
                             impl_->using_hw = true;
-                            const char* tname = av_hwdevice_get_type_name(hw_type);
-                            impl_->backend_name = std::string("HW (") + (tname ? tname : "gpu") + ")";
+                            impl_->backend_name = "HW (" + tname + ")";
                             return true;
                         }
+
+                        meta.hw_attempts.push_back(domain::HwInitAttempt{
+                            tname,
+                            "avcodec_open2",
+                            open_ret,
+                            error_string(open_ret)
+                        });
+
                         // Fallback clean retry for next candidate
                         impl_->hw_device_ctx.reset();
                         ctx = make_codec_context(vdec);
@@ -430,6 +475,9 @@ domain::PlaybackStreamMeta FfmpegPlaybackSource::open(
 
             const bool want_hw = (options.hw_accel != domain::HwAccelMode::None);
             if (!want_hw || !try_open_video(true)) {
+                if (want_hw) {
+                    meta.fell_back_to_sw = true;
+                }
                 try_open_video(false);
             }
 
@@ -463,7 +511,8 @@ domain::PlaybackStreamMeta FfmpegPlaybackSource::open(
             AVStream* as = impl_->fmt_ctx->streams[a_idx];
             const AVCodec* adec = avcodec_find_decoder(as->codecpar->codec_id);
             if (!adec) {
-                throw std::runtime_error("Unsupported audio codec");
+                throw std::runtime_error(
+                    "Unsupported audio codec: " + describe_codec_id(as->codecpar->codec_id));
             }
 
             impl_->audio_ctx = make_codec_context(adec);

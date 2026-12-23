@@ -23,8 +23,8 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [x] **`v0.2.0` (`04`–`07`)**: `04_sdl3_video_render` (direct YUV420P GPU upload + BT.709/BT.2020/BT.601 colorspace + `Tab`/`I` real-time `SDL_RenderDebugText` OSD), `05_sdl3_audio_output` (`SDL_AudioStream`), `06_sdl3_av_sync` (Audio Master Clock), `07_sdl3_seek_resync` (zero-drop seek, rapid-seek accumulation, paused preview), 15s demo GIF
 - [x] **`v0.2.1`**: Formal license & compliance system (`THIRD_PARTY_NOTICES.md`, `licenses/{LGPL-3.0,GPL-3.0,SDL3-ZLIB}.txt`), pinned official FFmpeg/SDL3 builds with SHA-256 verification, version sync (`mff::domain::kVersion`), `release/vX.Y.Z` branch policy
 - [x] **`v0.2.2`**: Security & stability hardening (`MiniJsonParser` depth limit/RFC 8259 numbers/UTF-16 surrogates, `noexcept` `AVIO` C callbacks, `mff-mcp-server --allow-dir` sandbox, network open timeout guard, `SwrContext` seek reset, transitive static-lib notice appendix), Official MCP Registry listing (`io.github.seb-works/modern-ffmpeg-cpp`)
-- [ ] **`v0.2.3`**: OSS governance (`CONTRIBUTING.md`, `SECURITY.md`, issue/PR templates), Linux SDL3 setup script (`scripts/setup-deps.sh`), one-click `.mcpb` bundle packaging in `release.yml`
-- [ ] **`v0.2.4`**: Linux `ASan`/`UBSan` CI job + `macos-latest` (Homebrew FFmpeg/SDL3) CI verification
+- [x] **`v0.2.3`**: HW decode failure diagnostics (`hw_attempts`, `--hw-device`, `--verbose`/`--ffmpeg-log`, richer codec/`sws` error context), bilingual `docs/GETTING-STARTED.md`, Linux `apt` `libavfilter-dev` fix, doc drift cleanup
+- [ ] **`v0.2.4`+**: Beginner documentation suite (`HW-DECODE-GUIDE.md`, `FFMPEG-CONCEPTS.md`, `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, `FAQ-TROUBLESHOOTING.md`), OSS governance / `.mcpb` packaging, Linux `ASan`/`UBSan` + `macos-latest` CI
 
 ### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Audio Filters & Quality Analysis
 - [ ] **`08_sw_scale_colorspace` (Colorspace Metadata & Conversion Accuracy)**: Accurately parse stream color space, color range, and color primaries metadata and finalize conversion matrix selection (`BT.601`/`BT.709`/`BT.2020`, Limited↔Full) with `SwsContext` + `--json` verification *(GPU shader execution is handled in `v0.5.x`)*
@@ -107,8 +107,8 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - [x] **`v0.2.0`**: SDL3 플레이어 4종(`04`~`07`), 동적 BT.709/2020/601 색공간, `Tab`/`I` 실시간 OSD, 오디오 마스터 클럭 A/V 동기화, 제로 드롭 Seek & 일시정지 프리뷰, 15초 데모 GIF
 - [x] **`v0.2.1`**: `THIRD_PARTY_NOTICES.md` · `licenses/{LGPL-3.0,GPL-3.0,SDL3-ZLIB}.txt`, 공식 FFmpeg/SDL3 핀닝 + SHA-256 검증, 단일 버전 상수, `release/vX.Y.Z` 브랜치 정책 도입
 - [x] **`v0.2.2`**: `MiniJsonParser` 깊이/숫자/서로게이트 하드닝, `AVIO` C 콜백 `noexcept`/`try-catch`, `mff-mcp-server --allow-dir` 샌드박스, 네트워크 오픈 타임아웃 가드, `SwrContext` Seek 리셋, 정적 라이브러리 고지 부록, Official MCP Registry(`io.github.seb-works/modern-ffmpeg-cpp`) 등재
-- [ ] **`v0.2.3`**: `CONTRIBUTING.md`/`SECURITY.md`/이슈·PR 템플릿, Linux SDL3 설치 스크립트(`setup-deps.sh`), `release.yml` 원클릭 `.mcpb` 번들 자동 생성
-- [ ] **`v0.2.4`**: Linux `ASan`/`UBSan` CI + `macos-latest` CI 검증
+- [x] **`v0.2.3`**: HW 실패 진단 로그(`hw_attempts`, `--hw-device`, `--verbose`/`--ffmpeg-log`, 코덱/`sws` 에러 컨텍스트), 영/한 `docs/GETTING-STARTED.md`, Linux `apt` `libavfilter-dev` 누락 수정, 문서 드리프트 정리
+- [ ] **`v0.2.4`+**: 초보자 문서 체계(`HW-DECODE-GUIDE.md`, `FFMPEG-CONCEPTS.md`, `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, `FAQ-TROUBLESHOOTING.md`), 거버넌스/`.mcpb` 자동 생성, Linux `ASan`/`UBSan` + `macos-latest` CI 검증
 
 ### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 오디오 필터 · 자동 품질 분석
 - [ ] `08_sw_scale_colorspace` (**색공간 메타데이터·변환 정확도**: 스트림 색공간·레인지·프라이머리 메타데이터 정밀 파싱 및 변환 행렬 선택 확정 + `SwsContext`/`--json` 검증; GPU 셰이더 수행은 `v0.5.x`), `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`), `10_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) + JSON/CSV 리포트 + MCP `analyze_video_quality`

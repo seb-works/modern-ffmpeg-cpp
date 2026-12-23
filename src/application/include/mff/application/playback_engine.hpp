@@ -110,6 +110,7 @@ private:
 
 struct PlaybackEngineOptions {
     domain::HwAccelMode hw_accel = domain::HwAccelMode::Auto;
+    std::string hw_device;  // Optional explicit HW device (e.g. "/dev/dri/renderD128" or "0")
     bool enable_video = true;
     bool enable_audio = true;
     bool enable_av_sync = true;
@@ -132,6 +133,8 @@ struct PlaybackSummary {
     std::string video_codec;
     std::string audio_codec;
     std::string decode_backend = "SW (cpu)";
+    bool fell_back_to_sw = false;
+    std::vector<domain::HwInitAttempt> hw_attempts;
     int width = 0;
     int height = 0;
     double duration_sec = -1.0;
@@ -169,6 +172,7 @@ public:
 
         domain::PlaybackSourceOptions src_opts;
         src_opts.hw_accel = options.hw_accel;
+        src_opts.hw_device = options.hw_device;
         src_opts.enable_video = options.enable_video && (display_ != nullptr);
         src_opts.enable_audio = options.enable_audio && (audio_output_ != nullptr);
         src_opts.audio_sample_rate = options.audio_sample_rate;
@@ -616,6 +620,8 @@ public:
         summary.video_codec = meta.video_codec;
         summary.audio_codec = meta.audio_codec;
         summary.decode_backend = meta.decode_backend;
+        summary.fell_back_to_sw = meta.fell_back_to_sw;
+        summary.hw_attempts = meta.hw_attempts;
         summary.width = meta.width;
         summary.height = meta.height;
         summary.duration_sec = meta.duration_sec;

@@ -63,7 +63,8 @@ domain::AudioDecodeStats FfmpegAudioDecoder::decode_audio(
     AVStream* audio_stream = fmt_ctx->streams[audio_stream_idx];
     const AVCodec* decoder = avcodec_find_decoder(audio_stream->codecpar->codec_id);
     if (!decoder) {
-        throw std::runtime_error("Unsupported audio codec");
+        throw std::runtime_error(
+            "Unsupported audio codec: " + describe_codec_id(audio_stream->codecpar->codec_id));
     }
 
     auto codec_ctx = make_codec_context(decoder);

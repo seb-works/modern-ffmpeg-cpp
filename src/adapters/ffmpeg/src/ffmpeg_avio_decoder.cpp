@@ -121,7 +121,8 @@ domain::DecodeStats FfmpegAvioVideoDecoder::decode_stream(
     AVStream* video_stream = fmt_ctx->streams[video_stream_idx];
     const AVCodec* decoder = avcodec_find_decoder(video_stream->codecpar->codec_id);
     if (!decoder) {
-        throw std::runtime_error("Unsupported video codec");
+        throw std::runtime_error(
+            "Unsupported video codec: " + describe_codec_id(video_stream->codecpar->codec_id));
     }
 
     auto codec_ctx = make_codec_context(decoder);
@@ -166,8 +167,11 @@ domain::DecodeStats FfmpegAvioVideoDecoder::decode_stream(
                     raw_frame->width, raw_frame->height, dst_fmt,
                     SWS_BILINEAR, nullptr, nullptr, nullptr));
                 if (!sws_ctx) {
+                    const int w = raw_frame->width;
+                    const int h = raw_frame->height;
                     av_frame_unref(raw_frame.get());
-                    throw std::runtime_error("sws_getContext failed");
+                    throw std::runtime_error(sws_context_error_message(
+                        "sws_getContext(custom_avio)", w, h, src_fmt, w, h, dst_fmt));
                 }
                 sws_w = raw_frame->width;
                 sws_h = raw_frame->height;

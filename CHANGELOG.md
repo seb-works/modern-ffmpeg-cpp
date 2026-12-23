@@ -11,7 +11,26 @@ All notable changes to this project are documented in this file.
 
 ---
 
-## [0.2.2] — Release Candidate (Pending Approval)
+## [0.2.3] — 2026-12-24
+
+### Added
+- **Hardware Decode Failure Diagnostics & Log Control** (`frames.hpp`, `ports.hpp`, `playback_engine.hpp`, `ffmpeg_logging.hpp`/`.cpp`, `ffmpeg_video_decoder.cpp`, `ffmpeg_playback_source.cpp`):
+  - Added `mff::domain::HwInitAttempt` (`backend`, `stage`, `error_code`, `reason`) and exposed `hw_attempts` in `DecodeStats`, `PlaybackStreamMeta`, and `PlaybackSummary` so failed HW initialization attempts are no longer silently swallowed.
+  - Added `--hw-device <path-or-index>` (passed through to `av_hwdevice_ctx_create`) and `--verbose` / `--ffmpeg-log <quiet|error|warning|info|verbose|debug>` (`av_log_set_level` via zero-FFmpeg-header `ffmpeg_logging.hpp`) across `02b_hw_decode`, `02a_video_decode_png`, `04_sdl3_video_render`, `06_sdl3_av_sync`, and `07_sdl3_seek_resync`.
+  - Exposed structured `hw_attempts[]` in `--json` output of `02b_hw_decode` and `02a_video_decode_png`, and `[hw-diag]` diagnostic lines on `stderr` when falling back to SW or running with `--verbose`.
+- **Beginner Getting Started Guide**:
+  - Added [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) (bilingual `Part A — English` / `Part B — 한국어`) covering Windows/Linux/macOS installation, 5-second synthetic test clip generation (`ffmpeg -f lavfi`), first 4 runs with direct links to `src/adapters/ffmpeg/src/`, and quick troubleshooting.
+
+### Fixed
+- **Richer Codec & Scaler Error Context**: Included codec name/ID (`avcodec_get_name` + `codec_id`) on unsupported codec errors and source/destination dimensions + pixel format names on `sws_getContext` failures across `ffmpeg_video_decoder.cpp`, `ffmpeg_playback_source.cpp`, `ffmpeg_audio_decoder.cpp`, and `ffmpeg_avio_decoder.cpp`.
+- **Documentation & Build Sync**:
+  - Added missing `libavfilter-dev` to the Linux `apt install` command in [README.md](./README.md) and [README.ko.md](./README.ko.md) (required by `CMakeLists.txt`).
+  - Cleaned up stale version/roadmap references in [llms.txt](./llms.txt) and [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md).
+  - Unified version strings to `0.2.3` across `CMakeLists.txt`, `version.hpp`, `server.json`, and docs.
+
+---
+
+## [0.2.2] — 2026-12-21
 
 ### Security & Stability Hardening
 - **`MiniJsonParser` Hardening** (`src/adapters/mcp/src/mini_json.hpp`):

@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![seb-works/modern-ffmpeg-cpp MCP server](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp/badges/score.svg)](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp)
 
-> **🇺🇸 English**: [README.md](./README.md) · **라이브 페이지**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **설계·구현·활용 가이드**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP 완전 가이드**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **테스트·QA 가이드**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **아키텍처**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **로드맵**: [ROADMAP.md](./ROADMAP.md) · **변경 이력**: [CHANGELOG.md](./CHANGELOG.md) · **서드파티 라이선스 고지**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI 에이전트**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+> **🇺🇸 English**: [README.md](./README.md) · **라이브 페이지**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **시작 가이드**: [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) · **설계·구현·활용 가이드**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP 완전 가이드**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **테스트·QA 가이드**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **아키텍처**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **로드맵**: [ROADMAP.md](./ROADMAP.md) · **변경 이력**: [CHANGELOG.md](./CHANGELOG.md) · **서드파티 라이선스 고지**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI 에이전트**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
 **최신 FFmpeg 7/8+ (`libav*`) & SDL3 기반 클린 아키텍처 Modern C++20 미디어 프레임워크 & 실전 쿡북 — Deprecated API 제로, RAII 메모리 안전, CMake 원클릭 빌드.**
 
@@ -54,7 +54,7 @@
 ### Release `v0.3.x` ~ `v1.0.0` — `v1.0` 완성 로드맵 (분석 · 정밀도 · GPU · 안정성)
 | 버전 | 핵심 목표 | 상태 |
 |---|---|---|
-| `v0.2.x` | 라이선스/SHA-256(`v0.2.1`), 보안·안정성 하드닝 & Official MCP Registry 등재(`v0.2.2`), 거버넌스/`.mcpb`/`ASan`+macOS CI(`v0.2.3`~`v0.2.4`) | 🚧 진행 중 |
+| `v0.2.x` | 라이선스/SHA-256(`v0.2.1`), 보안 하드닝 & Official MCP Registry(`v0.2.2`), HW 실패 진단 로그 + `GETTING-STARTED.md`(`v0.2.3`), 초보자 문서·CI 보강(`v0.2.4`+) | 🚧 진행 중 |
 | `v0.3.x` | **색공간 메타데이터·변환 정확도**(`08_sw_scale_colorspace`: 스트림 색공간·레인지·프라이머리 파싱 및 변환 행렬 선택 확정, 셰이더 수행은 `v0.5`), `09_audio_filter_convert`, `10_filtergraph_analysis` + JSON/CSV + MCP `analyze_video_quality` | 📋 예정 |
 | `v0.4.x` | 정수 `int64_t` PTS/`Rational` 타임스탬프, 다중 인스턴스 대비 `IClock` 추상화, 패킷/GOP 타임라인, 프레임 스텝(`.`), HW vs SW & Seek 정확도 벤치마크 | 📋 예정 |
 | `v0.5.x` | 다중 인스턴스 대비 프레임 풀 & GPU 제로카피 추상화, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (단일 패스 YUV→RGB·레인지·프라이머리/톤매핑 + 강도 조절형 **시간축 노이즈 제거[YUV] → 디블로킹 → CAS 계열 샤프닝[RGB]**, Quadro P620급 실시간 목표) | 📋 예정 |
@@ -74,6 +74,8 @@
 ---
 
 ## 빠른 시작 (Quick Start)
+
+> **FFmpeg C++이 처음이신가요?** Windows/Linux/macOS 설치, 5초 테스트 영상 만들기, 첫 실행 4단계가 담긴 [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md)부터 따라해 보세요.
 
 ### 사전 준비 (공식 배포처 프리빌드 동적 라이브러리 전용)
 모든 외부 오픈소스 라이브러리는 소스 정적 빌드 대신 **공식 배포처의 동적 라이브러리(`DLL` / `.so` / `.dylib`) + 헤더** 형태로 링크하며, 바이너리는 Git에 포함하지 않습니다.
@@ -101,7 +103,9 @@
 
 ### 빌드 (Linux / macOS — `pkg-config`)
 ```bash
-sudo apt install build-essential cmake ninja-build pkg-config libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev
+sudo apt install build-essential cmake ninja-build pkg-config \
+  libavformat-dev libavcodec-dev libavutil-dev \
+  libswscale-dev libswresample-dev libavfilter-dev
 
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
@@ -118,8 +122,8 @@ cmake --build build
 | 선택 방식 | 명령어 / 위치 | 추천 대상 |
 |---|---|---|
 | **포터블 Win64 릴리스 zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | 컴파일러 없이 CLI, SDL3 플레이어, `mff-mcp-server.exe`를 바로 체험하려는 사용자 |
-| **특정 버전 브랜치 (`release/vX.Y.Z`)** | `git clone -b release/v0.2.2 https://github.com/seb-works/modern-ffmpeg-cpp.git` | 특정 버전을 기준으로 작업하면서 치명적 핫픽스만 받고 싶은 사용자 (평소에는 릴리스 시점 상태 유지) |
-| **불변 릴리스 태그 (`vX.Y.Z`)** | `git clone --branch v0.2.2 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | CI·감사·재현 빌드를 위해 정확히 고정된 소스 스냅샷이 필요한 사용자 |
+| **특정 버전 브랜치 (`release/vX.Y.Z`)** | `git clone -b release/v0.2.3 https://github.com/seb-works/modern-ffmpeg-cpp.git` | 특정 버전을 기준으로 작업하면서 치명적 핫픽스만 받고 싶은 사용자 (평소에는 릴리스 시점 상태 유지) |
+| **불변 릴리스 태그 (`vX.Y.Z`)** | `git clone --branch v0.2.3 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | CI·감사·재현 빌드를 위해 정확히 고정된 소스 스냅샷이 필요한 사용자 |
 | **최신 개발 버전 (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | 최신 기능을 먼저 써보거나 PR로 기여하려는 개발자 |
 
 전체 버전 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.

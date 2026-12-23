@@ -1,7 +1,7 @@
 # Design, Implementation & Framework Usage Guide (`modern-ffmpeg-cpp`)
 
 > **🇰🇷 한국어 상세 가이드는 영문 섹션 바로 아래에 이어서 제공됩니다.**
-> Related docs: [ARCHITECTURE.md](../ARCHITECTURE.md) · [MCP-GUIDE.md](./MCP-GUIDE.md) · [ROADMAP.md](../ROADMAP.md)
+> Related docs: [GETTING-STARTED.md](./GETTING-STARTED.md) · [ARCHITECTURE.md](../ARCHITECTURE.md) · [MCP-GUIDE.md](./MCP-GUIDE.md) · [ROADMAP.md](../ROADMAP.md)
 
 ---
 
@@ -67,9 +67,9 @@ And for error reporting, C99's `av_err2str()` fails in C++ — we replace it wit
 #### 2.3 Hardware Acceleration & Automatic SW Fallback (`02b_hw_decode`)
 1. Query codec hardware support via `avcodec_get_hw_config(decoder, i)` (`AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX`).
 2. Create the GPU device via `av_hwdevice_ctx_create(&raw_hw, hw_type, ...)` and attach `codec_ctx->get_format` to negotiate the hardware pixel format (`D3D11`, `CUDA`, `VAAPI`, `VideoToolbox`).
-3. If GPU init or `avcodec_open2` fails (e.g. headless CI server), seamlessly fall back to `SW (cpu)` and report `DecodeStats::fell_back_to_sw = true`.
+3. If GPU init or `avcodec_open2` fails (e.g. headless CI server), seamlessly fall back to `SW (cpu)`, report `DecodeStats::fell_back_to_sw = true`, and record every failed backend attempt (`backend`, `stage`, `error_code`, `reason`) in `hw_attempts` (with optional `--hw-device` and `--verbose`/`--ffmpeg-log` diagnostics).
 4. When transferring GPU frames to CPU RAM via `av_hwframe_transfer_data(sw_frame, raw_frame, 0)`, **explicitly copy `pts`, `best_effort_timestamp`, and `flags`** — FFmpeg does not copy them automatically.
-5. **Measured 4K Performance Insight**: GPU decoding + per-frame PCIe readback (`av_hwframe_transfer_data`) + CPU `sws_scale` can be slower than multicore CPU decoding because of PCIe bandwidth overhead. True GPU wins happen when frames stay on GPU (coming in `v0.3.0`: `scale_cuda` and `SDL_GPU` color-conversion shaders).
+5. **Measured 4K Performance Insight**: GPU decoding + per-frame PCIe readback (`av_hwframe_transfer_data`) + CPU `sws_scale` can be slower than multicore CPU decoding because of PCIe bandwidth overhead. True GPU wins happen when frames stay on GPU (coming in `v0.5.x`: `11_hw_scale_cuda` and `12_sdl3_gpu_shader` single-pass color conversion + enhancement shaders).
 
 #### 2.4 Custom `AVIOContext` In-Memory Decoding (`02c_custom_avio`)
 1. Allocate buffer with `av_malloc()` and pass `IByteStream*` as `opaque` to `avio_alloc_context(...)` with `read_packet` and `seek` (`AVSEEK_SIZE` supported!) callbacks.
@@ -161,8 +161,8 @@ int main() {
 
 1. **RAII 자동 해제 (`ffmpeg_raii.hpp`)**: `AVFormatContext`, `AVCodecContext`, `AVPacket`, `AVFrame`, `SwsContext`, `SwrContext`, `AVBufferRef` 전부 커스텀 딜리터 `std::unique_ptr`로 감싸 예외가 발생해도 메모리 누수가 0입니다. C++에서 깨지는 `av_err2str()` 대신 `av_strerror()` 기반 `error_string()`을 사용합니다.
 2. **비블로킹 디코딩 + 고속 키프레임 추출 (`02a_video_decode_png`)**: `avcodec_send_packet` / `avcodec_receive_frame` 루프와 `EAGAIN`/`EOF`/최종 플러시(`nullptr`)를 정석대로 처리합니다. 키프레임만 뽑을 때는 `AVDISCARD_NONKEY`로 P/B 프레임 디코딩 자체를 건너뛰고, Deprecated된 `frame->key_frame` 대신 최신 `AV_FRAME_FLAG_KEY`를 확인합니다.
-3. **하드웨어 디코딩 + SW 자동 폴백 (`02b_hw_decode`)**: `avcodec_get_hw_config` → `av_hwdevice_ctx_create` → `get_format` 콜백으로 플랫폼별 GPU(`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`)를 자동 탐색하고, 미지원 환경에서는 즉시 `SW (cpu)`로 전환됩니다. `av_hwframe_transfer_data()` 후에는 **반드시 `pts`, `best_effort_timestamp`, `flags`를 수동 복사**해야 타임스탬프와 키프레임 정보가 유지됩니다.
-   - *4K 실측 교훈*: GPU 디코딩 후 매 프레임을 PCIe로 CPU에 복사하고 SW `sws_scale`을 돌리면 오히려 CPU보다 느릴 수 있습니다. 진정한 GPU 가속은 프레임을 GPU에 유지하는 `v0.3.0`(`scale_cuda`, `SDL_GPU` 색변환 셰이더)에서 완성됩니다.
+3. **하드웨어 디코딩 + SW 자동 폴백 및 실패 진단 (`02b_hw_decode`)**: `avcodec_get_hw_config` → `av_hwdevice_ctx_create`(선택적 `--hw-device` 지원) → `get_format` 콜백으로 플랫폼별 GPU(`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`)를 자동 탐색하고, 실패 시 각 백엔드의 단계·에러 코드·원인을 `hw_attempts`에 기록한 뒤 즉시 `SW (cpu)`로 전환합니다(`--verbose` / `--ffmpeg-log`로 FFmpeg 내부 로그 제어 가능). `av_hwframe_transfer_data()` 후에는 **반드시 `pts`, `best_effort_timestamp`, `flags`를 수동 복사**해야 타임스탬프와 키프레임 정보가 유지됩니다.
+   - *4K 실측 교훈*: GPU 디코딩 후 매 프레임을 PCIe로 CPU에 복사하고 SW `sws_scale`을 돌리면 오히려 CPU보다 느릴 수 있습니다. 진정한 GPU 가속은 프레임을 GPU에 유지하는 `v0.5.x`(`11_hw_scale_cuda`, `12_sdl3_gpu_shader` 단일 패스 색변환·화질 개선 셰이더)에서 완성됩니다.
 4. **커스텀 `AVIOContext` (`02c_custom_avio`)**: 파일 경로 없이 `IByteStream` 인터페이스(메모리 버퍼, 암호화 스트림 등)로 디코딩합니다. 종료 시 반드시 **`fmt_ctx`를 먼저 닫고 → `av_freep(&avio->buffer)` → `avio_context_free(&avio)`** 순서를 지켜야 안전합니다.
 5. **최신 오디오 리샘플링 & WAV 저장 (`03_audio_to_wav`)**: `swr_alloc_set_opts2` + `AVChannelLayout`으로 5.1 AC3도 16kHz Mono/48kHz Stereo로 안전하게 다운믹스하며, EOF 시 디코더와 리샘플러를 모두 드레인한 뒤 순수 C++ `WavFileSink`로 44바이트 RIFF/WAVE 헤더 크기를 정확히 기록합니다.
 6. **SDL3 네이티브 재생 · 실시간 OSD · A/V 동기화 · Seek (`v0.2.0`: `04`~`07`)**: `FfmpegPlaybackSource`가 평면 `YUV420P` 프레임(HW 가속 + SW 폴백)과 색공간·색심도·패킷 메타데이터를 공급하면, `PlaybackEngine`이 세대(`serial`) 태그가 붙은 Bounded Queue와 **오디오 마스터 클럭(`PlaybackClock`)**으로 A/V를 동기화합니다. `Sdl3VideoSink`는 `SDL_UpdateYUVTexture(SDL_PIXELFORMAT_IYUV)`로 GPU 직접 렌더링과 `SDL_RenderDebugText` 기반 단축키(`Tab`/`I`) 실시간 OSD 오버레이를 추가 폰트 DLL 없이 제공하고, `Sdl3AudioSink`는 `SDL_AudioStream`으로 PCM을 출력하며 Seek 시 큐·디코더·오디오 스트림·클럭을 일괄 플러시해 재동기화합니다.

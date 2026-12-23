@@ -1,6 +1,7 @@
 // Example 02b: Hardware-accelerated video decoding with automatic SW fallback
 // Supports D3D11VA / CUDA (Windows), VideoToolbox (macOS), VAAPI (Linux) + benchmark & --json.
 
+#include "mff/adapters/ffmpeg/ffmpeg_logging.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_png_sink.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/application/decode_video.hpp"
@@ -29,12 +30,30 @@ mff::domain::HwAccelMode parse_hw_mode(const std::string& s) {
     return mff::domain::HwAccelMode::Auto;
 }
 
+void print_hw_attempts_json(const std::vector<mff::domain::HwInitAttempt>& attempts) {
+    std::cout << "[";
+    for (std::size_t i = 0; i < attempts.size(); ++i) {
+        if (i > 0) std::cout << ",";
+        const auto& a = attempts[i];
+        std::cout << "{"
+                  << "\"backend\":\"" << mff::domain::json_escape(a.backend) << "\","
+                  << "\"stage\":\"" << mff::domain::json_escape(a.stage) << "\","
+                  << "\"error_code\":" << a.error_code << ","
+                  << "\"reason\":\"" << mff::domain::json_escape(a.reason) << "\""
+                  << "}";
+    }
+    std::cout << "]";
+}
+
 void print_stats_json(const mff::domain::DecodeStats& s) {
     const double fps = (s.elapsed_ms > 0.0) ? (static_cast<double>(s.frames_delivered) * 1000.0 / s.elapsed_ms) : 0.0;
     std::cout << "{"
               << "\"backend\":\"" << mff::domain::json_escape(s.backend_name) << "\","
               << "\"used_hw_accel\":" << (s.used_hw_accel ? "true" : "false") << ","
               << "\"fell_back_to_sw\":" << (s.fell_back_to_sw ? "true" : "false") << ","
+              << "\"hw_attempts\":";
+    print_hw_attempts_json(s.hw_attempts);
+    std::cout << ","
               << "\"codec\":\"" << mff::domain::json_escape(s.codec_name) << "\","
               << "\"width\":" << s.width << ","
               << "\"height\":" << s.height << ","
@@ -44,7 +63,7 @@ void print_stats_json(const mff::domain::DecodeStats& s) {
               << "}";
 }
 
-void print_stats_text(const char* label, const mff::domain::DecodeStats& s) {
+void print_stats_text(const char* label, const mff::domain::DecodeStats& s, bool verbose) {
     const double fps = (s.elapsed_ms > 0.0) ? (static_cast<double>(s.frames_delivered) * 1000.0 / s.elapsed_ms) : 0.0;
     std::cout << "[" << label << "] "
               << "backend=" << s.backend_name
@@ -54,14 +73,23 @@ void print_stats_text(const char* label, const mff::domain::DecodeStats& s) {
               << ", frames=" << s.frames_delivered
               << ", elapsed=" << std::fixed << std::setprecision(1) << s.elapsed_ms << " ms"
               << " (" << std::setprecision(1) << fps << " fps)\n";
+    if (!s.hw_attempts.empty() && (s.fell_back_to_sw || verbose)) {
+        for (const auto& a : s.hw_attempts) {
+            std::cerr << "  [hw-diag] backend=" << a.backend
+                      << " stage=" << a.stage
+                      << " err=" << a.error_code
+                      << " reason=" << a.reason << "\n";
+        }
+    }
 }
 
 }  // namespace
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
-        std::cerr << "Usage: 02b_hw_decode <media-file> [--mode auto|d3d11va|cuda|vaapi|videotoolbox|none] "
-                  << "[--frames N] [--all-frames] [--save-png <dir>] [--benchmark] [--json]\n";
+        std::cerr << "Usage: 02b_hw_decode <media-file> [--mode auto|d3d11va|cuda|vaapi|videotoolbox|none]\n"
+                  << "       [--hw-device <path-or-index>] [--frames N] [--all-frames] [--save-png <dir>]\n"
+                  << "       [--benchmark] [--verbose] [--ffmpeg-log <quiet|error|warning|info|verbose|debug>] [--json]\n";
         return 1;
     }
 
@@ -74,12 +102,16 @@ int main(int argc, char* argv[]) {
     bool benchmark = false;
     bool json_output = false;
     bool frames_overridden = false;
+    bool verbose = false;
+    std::string ffmpeg_log_level;
     std::filesystem::path save_png_dir;
 
     for (int i = 2; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--mode" && i + 1 < argc) {
             options.hw_accel = parse_hw_mode(argv[++i]);
+        } else if (arg == "--hw-device" && i + 1 < argc) {
+            options.hw_device = argv[++i];
         } else if (arg == "--frames" && i + 1 < argc) {
             options.max_frames = static_cast<std::size_t>(std::strtoull(argv[++i], nullptr, 10));
             frames_overridden = true;
@@ -89,12 +121,17 @@ int main(int argc, char* argv[]) {
             save_png_dir = argv[++i];
         } else if (arg == "--benchmark") {
             benchmark = true;
+        } else if (arg == "--verbose") {
+            verbose = true;
+        } else if (arg == "--ffmpeg-log" && i + 1 < argc) {
+            ffmpeg_log_level = argv[++i];
         } else if (arg == "--json") {
             json_output = true;
         }
     }
 
     try {
+        mff::adapters::ffmpeg::configure_ffmpeg_logging(verbose, ffmpeg_log_level);
         mff::adapters::ffmpeg::FfmpegVideoDecoder decoder;
 
         if (benchmark) {
@@ -120,8 +157,8 @@ int main(int argc, char* argv[]) {
             } else {
                 std::cout << "=== Hardware vs Software Decode Benchmark ===\n";
                 std::cout << "Input: " << input_uri << "\n";
-                print_stats_text("HW", hw_stats);
-                print_stats_text("SW", sw_stats);
+                print_stats_text("HW", hw_stats, verbose);
+                print_stats_text("SW", sw_stats, verbose);
             }
             return 0;
         }
@@ -134,7 +171,7 @@ int main(int argc, char* argv[]) {
                 print_stats_json(stats);
                 std::cout << "\n";
             } else {
-                print_stats_text("Decode+PNG", stats);
+                print_stats_text("Decode+PNG", stats, verbose);
                 for (const auto& f : png_sink.saved_files()) {
                     std::cout << "  - " << f.string() << "\n";
                 }
@@ -147,7 +184,7 @@ int main(int argc, char* argv[]) {
                 print_stats_json(stats);
                 std::cout << "\n";
             } else {
-                print_stats_text("Decode", stats);
+                print_stats_text("Decode", stats, verbose);
             }
         }
         return 0;

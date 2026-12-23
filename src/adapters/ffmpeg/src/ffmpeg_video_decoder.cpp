@@ -184,7 +184,8 @@ domain::DecodeStats FfmpegVideoDecoder::decode_with_stats(
     AVStream* video_stream = fmt_ctx->streams[video_stream_idx];
     const AVCodec* decoder = avcodec_find_decoder(video_stream->codecpar->codec_id);
     if (!decoder) {
-        throw std::runtime_error("Unsupported video codec");
+        throw std::runtime_error(
+            "Unsupported video codec: " + describe_codec_id(video_stream->codecpar->codec_id));
     }
 
     domain::DecodeStats stats;
@@ -196,17 +197,51 @@ domain::DecodeStats FfmpegVideoDecoder::decode_with_stats(
     BufferRefPtr hw_device_ctx;
     HwNegotiationState hw_state;
 
+    const char* hw_device_arg = options.hw_device.empty() ? nullptr : options.hw_device.c_str();
     const auto candidates = candidate_hw_types(options.hw_accel);
     for (AVHWDeviceType hw_type : candidates) {
+        const char* hw_name_c = av_hwdevice_get_type_name(hw_type);
+        const std::string hw_name = hw_name_c ? hw_name_c : "unknown";
+
         const AVPixelFormat hw_fmt = find_hw_pix_fmt_for_decoder(decoder, hw_type);
-        if (hw_fmt == AV_PIX_FMT_NONE) continue;
+        if (hw_fmt == AV_PIX_FMT_NONE) {
+            stats.hw_attempts.push_back(domain::HwInitAttempt{
+                hw_name,
+                "hw_config",
+                0,
+                "decoder '" + stats.codec_name + "' does not advertise HW_DEVICE_CTX support for " + hw_name
+            });
+            continue;
+        }
 
         AVBufferRef* raw_hw = nullptr;
-        if (av_hwdevice_ctx_create(&raw_hw, hw_type, nullptr, nullptr, 0) < 0) continue;
+        const int hw_ret = av_hwdevice_ctx_create(&raw_hw, hw_type, hw_device_arg, nullptr, 0);
+        if (hw_ret < 0) {
+            std::string reason = error_string(hw_ret);
+            if (!options.hw_device.empty()) {
+                reason += " (device='" + options.hw_device + "')";
+            }
+            stats.hw_attempts.push_back(domain::HwInitAttempt{
+                hw_name,
+                "hwdevice_ctx_create",
+                hw_ret,
+                std::move(reason)
+            });
+            continue;
+        }
         BufferRefPtr candidate_hw(raw_hw);
 
         auto candidate_ctx = make_codec_context(decoder);
-        if (avcodec_parameters_to_context(candidate_ctx.get(), video_stream->codecpar) < 0) continue;
+        const int par_ret = avcodec_parameters_to_context(candidate_ctx.get(), video_stream->codecpar);
+        if (par_ret < 0) {
+            stats.hw_attempts.push_back(domain::HwInitAttempt{
+                hw_name,
+                "parameters_to_context",
+                par_ret,
+                error_string(par_ret)
+            });
+            continue;
+        }
         if (options.keyframes_only) {
             candidate_ctx->skip_frame = AVDISCARD_NONKEY;
         }
@@ -215,16 +250,31 @@ domain::DecodeStats FfmpegVideoDecoder::decode_with_stats(
         candidate_ctx->opaque = &hw_state;
         candidate_ctx->get_format = select_hw_pixel_format;
         candidate_ctx->hw_device_ctx = av_buffer_ref(candidate_hw.get());
-        if (!candidate_ctx->hw_device_ctx) continue;
+        if (!candidate_ctx->hw_device_ctx) {
+            stats.hw_attempts.push_back(domain::HwInitAttempt{
+                hw_name,
+                "hw_device_ref",
+                AVERROR(ENOMEM),
+                "av_buffer_ref(hw_device_ctx) returned null"
+            });
+            continue;
+        }
 
-        if (avcodec_open2(candidate_ctx.get(), decoder, nullptr) == 0) {
+        const int open_ret = avcodec_open2(candidate_ctx.get(), decoder, nullptr);
+        if (open_ret == 0) {
             codec_ctx = std::move(candidate_ctx);
             hw_device_ctx = std::move(candidate_hw);
             stats.used_hw_accel = true;
-            const char* hw_name = av_hwdevice_get_type_name(hw_type);
-            stats.backend_name = std::string("HW (") + (hw_name ? hw_name : "unknown") + ")";
+            stats.backend_name = "HW (" + hw_name + ")";
             break;
         }
+
+        stats.hw_attempts.push_back(domain::HwInitAttempt{
+            hw_name,
+            "avcodec_open2",
+            open_ret,
+            error_string(open_ret)
+        });
     }
 
     if (!codec_ctx) {
@@ -282,8 +332,11 @@ domain::DecodeStats FfmpegVideoDecoder::decode_with_stats(
                 out_w, out_h, dst_fmt,
                 SWS_BILINEAR, nullptr, nullptr, nullptr));
             if (!sws_ctx) {
+                const int w = src_frame->width;
+                const int h = src_frame->height;
                 av_frame_unref(sw_frame.get());
-                throw std::runtime_error("sws_getContext failed");
+                throw std::runtime_error(sws_context_error_message(
+                    "sws_getContext", w, h, src_fmt, out_w, out_h, dst_fmt));
             }
             sws_src_w = src_frame->width;
             sws_src_h = src_frame->height;

@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![seb-works/modern-ffmpeg-cpp MCP server](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp/badges/score.svg)](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp)
 
-> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **Changelog**: [CHANGELOG.md](./CHANGELOG.md) · **Third-Party Notices**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Getting Started**: [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **Changelog**: [CHANGELOG.md](./CHANGELOG.md) · **Third-Party Notices**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
 **A Clean Architecture Modern C++20 media framework & hands-on cookbook built on FFmpeg 7/8+ (`libav*`) and SDL3 — zero deprecated APIs, RAII memory-safe, one-click CMake build.**
 
@@ -54,7 +54,7 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 ### Release `v0.3.x` – `v1.0.0` — Path to `v1.0` GA (Analysis, Precision, GPU & Stability)
 | Version | Focus | Status |
 |---|---|---|
-| `v0.2.x` | Compliance (`v0.2.1`), security/stability hardening & Official MCP Registry (`v0.2.2`), OSS governance / `.mcpb` / `ASan`+macOS CI (`v0.2.3`–`v0.2.4`) | 🚧 In Progress |
+| `v0.2.x` | Compliance (`v0.2.1`), hardening & Official MCP Registry (`v0.2.2`), HW fallback diagnostics + `GETTING-STARTED.md` (`v0.2.3`), beginner docs & CI polish (`v0.2.4`+) | 🚧 In Progress |
 | `v0.3.x` | **Colorspace metadata & conversion accuracy** (`08_sw_scale_colorspace`: stream colorspace/range/primaries parsing & matrix selection; shader execution in `v0.5`), `09_audio_filter_convert`, `10_filtergraph_analysis` + JSON/CSV + MCP `analyze_video_quality` | 📋 Planned |
 | `v0.4.x` | Integer `int64_t` PTS/`Rational` timestamps, multi-instance-ready `IClock` abstraction, packet/GOP timeline, frame step (`.`), HW vs SW & Seek benchmarks | 📋 Planned |
 | `v0.5.x` | Multi-instance-ready frame pool & GPU zero-copy abstraction, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (single-pass YUV→RGB/range/primaries/HDR + lightweight tunable **Temporal Denoise [YUV] → Deblocking → CAS-style Sharpening [RGB]**, real-time on Quadro P620-class GPUs) | 📋 Planned |
@@ -74,6 +74,8 @@ Targeting **commercial-grade multi-projection & media-art system** quality — *
 ---
 
 ## Quick Start
+
+> **New to FFmpeg C++?** Follow the step-by-step [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) guide (Windows / Linux / macOS install, 5-second synthetic test video, and first 4 runs).
 
 ### Prerequisites (Official Prebuilt Dynamic Libraries Only)
 All third-party open-source dependencies are **dynamically linked (`DLL` / `.so` / `.dylib`)** from official distributions — no binaries committed to Git, no static source vendoring.
@@ -103,7 +105,9 @@ All third-party open-source dependencies are **dynamically linked (`DLL` / `.so`
 
 ### Build (Linux / macOS — `pkg-config`)
 ```bash
-sudo apt install build-essential cmake ninja-build pkg-config libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev
+sudo apt install build-essential cmake ninja-build pkg-config \
+  libavformat-dev libavcodec-dev libavutil-dev \
+  libswscale-dev libswresample-dev libavfilter-dev
 
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
@@ -120,8 +124,8 @@ cmake --build build
 | Option | Command / Location | Best For |
 |---|---|---|
 | **Portable Win64 Release Zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | Zero-compile evaluation of CLI tools, SDL3 player, and `mff-mcp-server.exe` |
-| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.2.2 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
-| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.2.2 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
+| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.2.3 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
+| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.2.3 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
 | **Latest Development (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | Tracking upcoming features and contributing PRs |
 
 See [CHANGELOG.md](./CHANGELOG.md) for version history and upgrade notes.

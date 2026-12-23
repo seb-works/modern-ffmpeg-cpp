@@ -1,4 +1,5 @@
 add_library(mff_adapter_ffmpeg STATIC
+    src/ffmpeg_logging.cpp
     src/ffmpeg_media_probe.cpp
     src/ffmpeg_video_decoder.cpp
     src/ffmpeg_avio_decoder.cpp

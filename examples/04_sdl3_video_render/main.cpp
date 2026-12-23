@@ -1,3 +1,4 @@
+#include "mff/adapters/ffmpeg/ffmpeg_logging.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
 #include "mff/adapters/sdl3/sdl3_video_sink.hpp"
 #include "mff/application/playback_engine.hpp"
@@ -20,6 +21,9 @@ void print_usage() {
     std::cerr << "Usage: 04_sdl3_video_render <media_path> [options]\n"
               << "Options:\n"
               << "  --hw <auto|none|d3d11va|cuda|vaapi|videotoolbox>  Decode mode (default: auto)\n"
+              << "  --hw-device <path-or-index>                       Explicit HW device (e.g. /dev/dri/renderD128)\n"
+              << "  --verbose                                         Enable verbose FFmpeg & HW fallback diagnostics\n"
+              << "  --ffmpeg-log <level>                              FFmpeg av_log level (quiet|error|warning|info|verbose|debug)\n"
               << "  --no-osd                                          Start with OSD hidden (Tab/I toggles)\n"
               << "  --max-frames <N>                                  Stop after N rendered frames\n"
               << "  --fast                                            Disable real-time pacing (headless QA)\n";
@@ -41,11 +45,20 @@ int main(int argc, char* argv[]) {
     opts.enable_seek = false;
     opts.window_title = "04_sdl3_video_render — YUV420P + Real-time OSD";
 
+    bool verbose = false;
+    std::string ffmpeg_log_level;
+
     try {
         for (int i = 2; i < argc; ++i) {
             const std::string arg = argv[i];
             if (arg == "--hw" && i + 1 < argc) {
                 opts.hw_accel = parse_hw_mode(argv[++i]);
+            } else if (arg == "--hw-device" && i + 1 < argc) {
+                opts.hw_device = argv[++i];
+            } else if (arg == "--verbose") {
+                verbose = true;
+            } else if (arg == "--ffmpeg-log" && i + 1 < argc) {
+                ffmpeg_log_level = argv[++i];
             } else if (arg == "--no-osd") {
                 opts.start_osd_visible = false;
             } else if (arg == "--max-frames" && i + 1 < argc) {
@@ -62,17 +75,28 @@ int main(int argc, char* argv[]) {
             }
         }
 
+        mff::adapters::ffmpeg::configure_ffmpeg_logging(verbose, ffmpeg_log_level);
+
         mff::adapters::ffmpeg::FfmpegPlaybackSource source;
         mff::adapters::sdl3::Sdl3VideoSink display;
         mff::application::PlaybackEngine engine(source, &display, nullptr);
 
         const auto summary = engine.run(uri, opts);
         std::cout << "[04_sdl3_video_render] Done | backend=" << summary.decode_backend
+                  << (summary.fell_back_to_sw ? " (fallback)" : "")
                   << " | codec=" << summary.video_codec
                   << " | " << summary.width << "x" << summary.height
                   << " | rendered=" << summary.frames_rendered
                   << " | dropped=" << summary.dropped_frames
                   << " | last_pts=" << summary.last_pts_sec << "s\n";
+        if (!summary.hw_attempts.empty() && (summary.fell_back_to_sw || verbose)) {
+            for (const auto& a : summary.hw_attempts) {
+                std::cerr << "  [hw-diag] backend=" << a.backend
+                          << " stage=" << a.stage
+                          << " err=" << a.error_code
+                          << " reason=" << a.reason << "\n";
+            }
+        }
         return 0;
     } catch (const std::exception& ex) {
         std::cerr << "Error: " << ex.what() << "\n";

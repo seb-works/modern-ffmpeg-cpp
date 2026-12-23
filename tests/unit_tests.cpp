@@ -1,6 +1,9 @@
 // Pure C++20 CTest unit test suite for modern-ffmpeg-cpp (zero external test framework deps)
 
 #include "mff/adapters/ffmpeg/ffmpeg_avio_decoder.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_logging.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/adapters/file/memory_byte_stream.hpp"
 #include "mff/adapters/file/wav_file_sink.hpp"
 #include "mff/adapters/mcp/mcp_server.hpp"
@@ -514,6 +517,91 @@ void test_mcp_allow_dir_sandbox() {
     std::filesystem::remove_all(base_tmp);
 }
 
+void test_ffmpeg_logging_and_hw_fallback_diagnostics() {
+    // 1. FFmpeg log level parsing & validation
+    const int q = mff::adapters::ffmpeg::parse_ffmpeg_log_level("quiet");
+    const int e = mff::adapters::ffmpeg::parse_ffmpeg_log_level("ERROR");
+    const int v = mff::adapters::ffmpeg::parse_ffmpeg_log_level("verbose");
+    const int d = mff::adapters::ffmpeg::parse_ffmpeg_log_level("debug");
+    EXPECT(q < e);
+    EXPECT(e < v);
+    EXPECT(v < d);
+
+    bool threw_bad_level = false;
+    try {
+        (void)mff::adapters::ffmpeg::parse_ffmpeg_log_level("not-a-level");
+    } catch (const std::invalid_argument&) {
+        threw_bad_level = true;
+    }
+    EXPECT(threw_bad_level);
+    mff::adapters::ffmpeg::configure_ffmpeg_logging(false, "error");
+
+    // 2. Deterministic synthetic 16x16 YUV4MPEG2 (.y4m) clip: rawvideo has no HW_DEVICE_CTX
+    const auto y4m_path = std::filesystem::temp_directory_path() / "mff_hw_diag_test.y4m";
+    {
+        std::ofstream ofs(y4m_path, std::ios::binary | std::ios::trunc);
+        const std::string hdr = "YUV4MPEG2 W16 H16 F30:1 Ip C420jpeg\nFRAME\n";
+        ofs.write(hdr.data(), static_cast<std::streamsize>(hdr.size()));
+        const std::vector<char> pixels(16 * 16 + 8 * 8 * 2, static_cast<char>(0x80));
+        ofs.write(pixels.data(), static_cast<std::streamsize>(pixels.size()));
+    }
+
+    class CountingSink final : public mff::domain::IVideoSink {
+    public:
+        bool on_frame(const mff::domain::VideoFrame&) override {
+            ++count;
+            return true;
+        }
+        int count = 0;
+    };
+
+    {
+        mff::adapters::ffmpeg::FfmpegVideoDecoder decoder;
+        CountingSink sink;
+        mff::domain::VideoDecodeOptions opts;
+        opts.hw_accel = mff::domain::HwAccelMode::VAAPI;
+        opts.hw_device = "/dev/dri/nonexistent";
+        opts.keyframes_only = false;
+        opts.max_frames = 1;
+
+        const auto stats = decoder.decode_with_stats(y4m_path.string(), opts, sink);
+        EXPECT(sink.count == 1);
+        EXPECT(stats.frames_delivered == 1);
+        EXPECT(!stats.used_hw_accel);
+        EXPECT(stats.fell_back_to_sw);
+        EXPECT(stats.backend_name == "SW (cpu)");
+        EXPECT(!stats.hw_attempts.empty());
+        if (!stats.hw_attempts.empty()) {
+            EXPECT(stats.hw_attempts[0].backend == "vaapi");
+            EXPECT(!stats.hw_attempts[0].stage.empty());
+            EXPECT(!stats.hw_attempts[0].reason.empty());
+        }
+    }
+
+    {
+        mff::adapters::ffmpeg::FfmpegPlaybackSource source;
+        mff::domain::PlaybackSourceOptions popts;
+        popts.hw_accel = mff::domain::HwAccelMode::VAAPI;
+        popts.hw_device = "/dev/dri/nonexistent";
+        popts.enable_video = true;
+        popts.enable_audio = false;
+
+        const auto meta = source.open(y4m_path.string(), popts);
+        EXPECT(meta.has_video);
+        EXPECT(meta.fell_back_to_sw);
+        EXPECT(meta.decode_backend == "SW (cpu)");
+        EXPECT(!meta.hw_attempts.empty());
+        if (!meta.hw_attempts.empty()) {
+            EXPECT(meta.hw_attempts[0].backend == "vaapi");
+            EXPECT(!meta.hw_attempts[0].stage.empty());
+            EXPECT(!meta.hw_attempts[0].reason.empty());
+        }
+        source.close();
+    }
+
+    std::filesystem::remove(y4m_path);
+}
+
 }  // namespace
 
 int main() {
@@ -530,6 +618,7 @@ int main() {
         test_mini_json_hardening();
         test_avio_throwing_stream_caught();
         test_mcp_allow_dir_sandbox();
+        test_ffmpeg_logging_and_hw_fallback_diagnostics();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

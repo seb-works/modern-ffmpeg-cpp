@@ -99,6 +99,7 @@ enum class PlayerEvent {
 
 struct PlaybackSourceOptions {
     HwAccelMode hw_accel = HwAccelMode::Auto;
+    std::string hw_device;  // Optional explicit HW device (e.g. "/dev/dri/renderD128" or "0")
     bool enable_video = true;
     bool enable_audio = true;
     int audio_sample_rate = 48000;
@@ -111,6 +112,8 @@ struct PlaybackStreamMeta {
     std::string video_codec = "none";
     std::string audio_codec = "none";
     std::string decode_backend = "SW (cpu)";
+    bool fell_back_to_sw = false;
+    std::vector<HwInitAttempt> hw_attempts;  // Diagnostic trace of failed HW initialization attempts
     int width = 0;
     int height = 0;
     double source_fps = 0.0;

@@ -5,12 +5,13 @@
 
 ## Repository Map
 - `THIRD_PARTY_NOTICES.md` & `licenses/`: MIT / FFmpeg LGPL-3.0 (+ GPL-3.0) / SDL3 Zlib notices, pinned SHA-256 hashes, and FFmpeg Corresponding Source details.
-- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.2.2.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
+- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.2.3.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
+- `docs/GETTING-STARTED.md`: Beginner EN/KR setup guide covering Windows/Linux/macOS install (`libavfilter-dev` included), 5-second synthetic test clip generation, and first 4 runs.
 - `docs/DESIGN-AND-IMPLEMENTATION.md`: Thorough EN/KR guide covering Clean Architecture layers, FFmpeg 7/8+ patterns (RAII, HWAccel, AVIO, SwrContext), and CMake framework integration.
 - `docs/MCP-GUIDE.md`: Thorough EN/KR guide explaining MCP, `stdio` JSON-RPC 2.0 flow, Antigravity/Claude/Cursor setup, tool schemas, debugging, and adding custom tools.
 - `docs/TESTING-AND-QA.md`: Manual QA procedure, 18 happy/edge test cases, and current/planned test automation (`CTest`, `run-qa.ps1`, `ASan`/`UBSan`).
-- `ARCHITECTURE.md`: 4-layer Clean Architecture (`mff_domain` <- `mff_application` <- `mff_adapter_*` <- `examples`).
-- `ROADMAP.md`: Phased milestones (Part 1 Core/HW/AVIO/WAV, Part 2 SDL3 Playback/Sync/Seek/OSD, Part 3 Scale/Filters/Analysis/CUDA/SDL3 GPU Shaders, Part 4 MCP Server / Electron / AI / RTSP).
+- `ARCHITECTURE.md`: 4-layer Clean Architecture (`mff_domain` <- `mff_application` <- `mff_adapter_*` <- `examples`) with no-global-state multi-instance guardrails.
+- `ROADMAP.md`: Phased roadmap (`v0.2.x` compliance/diagnostics/beginner docs → `v0.3.x` colorspace accuracy & quality analysis → `v0.4.x` integer timestamps & `IClock` → `v0.5.x` GPU zero-copy/frame pool/enhancement shaders → `v0.6.x` network diagnostics & HTML reports → `v1.0.0` GA → `v1.1`–`v3.0` parallel/distributed/multi-projection playback).
 - `AGENTS.md`: Strict coding, RAII, zero-deprecated FFmpeg, and dynamic-linking rules for AI agents.
 - `scripts/setup-deps.ps1`: Downloads official Windows prebuilt DLLs (FFmpeg LGPL shared + SDL3 VC devel) into `./third_party/`.
 - `build.bat`: One-command Windows MSVC x64 + Ninja build helper.
@@ -26,10 +27,10 @@
 - `tests/unit_tests.cpp`: CMake CTest unit tests (`mff_unit_tests`, including `PlaybackClock`, `TelemetryTracker`, `BoundedSerialQueue`, and mock `PlaybackEngine` A/V + seek tests).
 - `scripts/run-qa.ps1`: One-click 12-case local QA automation (doc gate, build, CTest, CLI happy/negative paths, live MCP verification).
 
-## Current Working Examples (Release v0.2.2 RC)
+## Current Working Examples (Release v0.2.3)
 - `examples/01_media_info/`: Container & stream metadata probe (`--json`).
-- `examples/02a_video_decode_png/`: Fast keyframe & exact-frame extraction to PNG (`--timestamps`, `--start`, `--end`, `--interval`, `--even`, `--max-width`, `--hw`, `--json`).
-- `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with automatic SW fallback & benchmark (`--json`).
+- `examples/02a_video_decode_png/`: Fast keyframe & exact-frame extraction to PNG (`--timestamps`, `--start`, `--end`, `--interval`, `--even`, `--max-width`, `--hw`, `--hw-device`, `--verbose`, `--ffmpeg-log`, `--json`).
+- `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with explicit `--hw-device`, `--verbose`/`--ffmpeg-log`, structured `hw_attempts` fallback diagnostics, and benchmark (`--json`).
 - `examples/02c_custom_avio/`: In-memory byte stream (`IByteStream` + `MemoryByteStream`) decoding via custom `AVIOContext` (`--json`).
 - `examples/03_audio_to_wav/`: Audio resampling (`swr_alloc_set_opts2` + `AVChannelLayout`) to RIFF/WAVE (`WavFileSink`, `--start`, `--max-sec`, `--16k-mono`, `--json`).
 - `examples/mcp_server/`: Single-binary native C++20 `stdio` JSON-RPC 2.0 MCP server (`mff-mcp-server`: `probe_media`, flexible `extract_keyframes`, `extract_audio_wav`).

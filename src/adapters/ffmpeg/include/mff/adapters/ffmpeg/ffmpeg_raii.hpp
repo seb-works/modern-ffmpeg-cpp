@@ -41,6 +41,34 @@ inline void check(int ret, const char* context) {
     }
 }
 
+inline std::string describe_codec_id(AVCodecID codec_id) {
+    const char* name = avcodec_get_name(codec_id);
+    return std::string(name ? name : "unknown") +
+           " (codec_id=" + std::to_string(static_cast<int>(codec_id)) + ")";
+}
+
+inline std::string describe_pix_fmt(AVPixelFormat pix_fmt) {
+    const char* name = av_get_pix_fmt_name(pix_fmt);
+    if (name) {
+        return std::string(name);
+    }
+    return "unknown(" + std::to_string(static_cast<int>(pix_fmt)) + ")";
+}
+
+inline std::string sws_context_error_message(
+    const char* label,
+    int src_w,
+    int src_h,
+    AVPixelFormat src_fmt,
+    int dst_w,
+    int dst_h,
+    AVPixelFormat dst_fmt) {
+    return std::string(label) + " failed (" +
+           std::to_string(src_w) + "x" + std::to_string(src_h) + " " + describe_pix_fmt(src_fmt) +
+           " -> " +
+           std::to_string(dst_w) + "x" + std::to_string(dst_h) + " " + describe_pix_fmt(dst_fmt) + ")";
+}
+
 struct FormatContextDeleter {
     void operator()(AVFormatContext* ctx) const noexcept {
         if (ctx) {

@@ -62,9 +62,17 @@ struct VideoFrame {
     std::vector<std::uint8_t> v_data;  // V plane (YUV420P)
 };
 
+struct HwInitAttempt {
+    std::string backend;   // e.g. "d3d11va", "cuda", "vaapi", "videotoolbox"
+    std::string stage;     // e.g. "hw_config", "hwdevice_ctx_create", "parameters_to_context", "hw_device_ref", "avcodec_open2"
+    int error_code = 0;    // FFmpeg AVERROR (0 if capability not listed by decoder)
+    std::string reason;    // Human-readable diagnostic explanation / av_strerror
+};
+
 struct VideoDecodeOptions {
     PixelFormat output_format = PixelFormat::RGB24;
     HwAccelMode hw_accel = HwAccelMode::None;
+    std::string hw_device;               // Optional explicit HW device (e.g. "/dev/dri/renderD128" or CUDA index "0")
     bool keyframes_only = true;
     std::size_t max_frames = 5;  // 0 means unlimited
 
@@ -82,6 +90,7 @@ struct DecodeStats {
     bool used_hw_accel = false;
     bool fell_back_to_sw = false;
     std::string backend_name = "SW (cpu)";
+    std::vector<HwInitAttempt> hw_attempts;  // Diagnostic trace of failed HW initialization attempts
     std::string codec_name;
     int width = 0;
     int height = 0;
