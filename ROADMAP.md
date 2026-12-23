@@ -24,7 +24,9 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [x] **`v0.2.1`**: Formal license & compliance system (`THIRD_PARTY_NOTICES.md`, `licenses/{LGPL-3.0,GPL-3.0,SDL3-ZLIB}.txt`), pinned official FFmpeg/SDL3 builds with SHA-256 verification, version sync (`mff::domain::kVersion`), `release/vX.Y.Z` branch policy
 - [x] **`v0.2.2`**: Security & stability hardening (`MiniJsonParser` depth limit/RFC 8259 numbers/UTF-16 surrogates, `noexcept` `AVIO` C callbacks, `mff-mcp-server --allow-dir` sandbox, network open timeout guard, `SwrContext` seek reset, transitive static-lib notice appendix), Official MCP Registry listing (`io.github.seb-works/modern-ffmpeg-cpp`)
 - [x] **`v0.2.3`**: HW decode failure diagnostics (`hw_attempts`, `--hw-device`, `--verbose`/`--ffmpeg-log`, richer codec/`sws` error context), bilingual `docs/GETTING-STARTED.md`, Linux `apt` `libavfilter-dev` fix, doc drift cleanup
-- [ ] **`v0.2.4`+**: Beginner documentation suite (`HW-DECODE-GUIDE.md`, `FFMPEG-CONCEPTS.md`, `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, `FAQ-TROUBLESHOOTING.md`), OSS governance / `.mcpb` packaging, Linux `ASan`/`UBSan` + `macos-latest` CI
+- [x] **`v0.2.4`**: Bilingual beginner guides (`docs/HW-DECODE-GUIDE.md`, `docs/FFMPEG-CONCEPTS.md`, `docs/FAQ-TROUBLESHOOTING.md`)
+- [ ] **`v0.2.5`**: `docs/TUTORIAL-PATH.md`, standardized bilingual example READMEs (`01`–`07` + `mcp_server`) with direct FFmpeg source links & Prev/Next navigation, expanded `check-docs.mjs` gates
+- [ ] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` task/API reverse index, `site/index.html` search & tag filter hub, expanded GitHub topics
 
 ### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Audio Filters & Quality Analysis
 - [ ] **`08_sw_scale_colorspace` (Colorspace Metadata & Conversion Accuracy)**: Accurately parse stream color space, color range, and color primaries metadata and finalize conversion matrix selection (`BT.601`/`BT.709`/`BT.2020`, Limited↔Full) with `SwsContext` + `--json` verification *(GPU shader execution is handled in `v0.5.x`)*
@@ -108,7 +110,9 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - [x] **`v0.2.1`**: `THIRD_PARTY_NOTICES.md` · `licenses/{LGPL-3.0,GPL-3.0,SDL3-ZLIB}.txt`, 공식 FFmpeg/SDL3 핀닝 + SHA-256 검증, 단일 버전 상수, `release/vX.Y.Z` 브랜치 정책 도입
 - [x] **`v0.2.2`**: `MiniJsonParser` 깊이/숫자/서로게이트 하드닝, `AVIO` C 콜백 `noexcept`/`try-catch`, `mff-mcp-server --allow-dir` 샌드박스, 네트워크 오픈 타임아웃 가드, `SwrContext` Seek 리셋, 정적 라이브러리 고지 부록, Official MCP Registry(`io.github.seb-works/modern-ffmpeg-cpp`) 등재
 - [x] **`v0.2.3`**: HW 실패 진단 로그(`hw_attempts`, `--hw-device`, `--verbose`/`--ffmpeg-log`, 코덱/`sws` 에러 컨텍스트), 영/한 `docs/GETTING-STARTED.md`, Linux `apt` `libavfilter-dev` 누락 수정, 문서 드리프트 정리
-- [ ] **`v0.2.4`+**: 초보자 문서 체계(`HW-DECODE-GUIDE.md`, `FFMPEG-CONCEPTS.md`, `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, `FAQ-TROUBLESHOOTING.md`), 거버넌스/`.mcpb` 자동 생성, Linux `ASan`/`UBSan` + `macos-latest` CI 검증
+- [x] **`v0.2.4`**: 초보자 핵심 가이드 3종 영/한 신설(`docs/HW-DECODE-GUIDE.md`, `docs/FFMPEG-CONCEPTS.md`, `docs/FAQ-TROUBLESHOOTING.md`)
+- [ ] **`v0.2.5`**: `docs/TUTORIAL-PATH.md` 신설, 예제 README 10종 표준 템플릿 영/한 동등화(FFmpeg 코드 직링크·Prev/Next), `check-docs.mjs` 확장 게이트
+- [ ] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` 작업·API 역색인 신설, `site/index.html` 검색·태그 필터 허브 최신화, GitHub Topics 확충
 
 ### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 오디오 필터 · 자동 품질 분석
 - [ ] `08_sw_scale_colorspace` (**색공간 메타데이터·변환 정확도**: 스트림 색공간·레인지·프라이머리 메타데이터 정밀 파싱 및 변환 행렬 선택 확정 + `SwsContext`/`--json` 검증; GPU 셰이더 수행은 `v0.5.x`), `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`), `10_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) + JSON/CSV 리포트 + MCP `analyze_video_quality`

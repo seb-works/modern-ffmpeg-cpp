@@ -11,6 +11,16 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.2.4] — 2026-12-24
+
+### Added
+- **Hardware Decode & Failure Diagnostics Guide** ([docs/HW-DECODE-GUIDE.md](./docs/HW-DECODE-GUIDE.md)): Bilingual EN/KR guide detailing the 5-step FFmpeg 7/8+ hardware decode sequence, per-backend matrix (`D3D11VA`, `CUDA`, `VAAPI`, `VideoToolbox`, `SW`), validation-status transparency, `--verbose`/`--hw-device`/`hw_attempts` diagnostic reading, and common failure fixes.
+- **Complete-Beginner FFmpeg 7/8+ Concepts Guide** ([docs/FFMPEG-CONCEPTS.md](./docs/FFMPEG-CONCEPTS.md)): Bilingual EN/KR mental model (ASCII pipeline diagram, 6 `libav*` roles, 6 core beginner concepts, legacy FFmpeg 3/4 → 7/8+ API cheat sheet).
+- **Symptom-First FAQ & Troubleshooting** ([docs/FAQ-TROUBLESHOOTING.md](./docs/FAQ-TROUBLESHOOTING.md)): Bilingual EN/KR solutions for Linux/Windows build issues, HW fallback & 4K PCIe benchmarks, headless SDL3 dummy drivers, MCP `--allow-dir`, and MIT/LGPL redistribution rules.
+- Unified version strings to `0.2.4` across `CMakeLists.txt`, `version.hpp`, `server.json`, `packaging/mcpb/manifest.json`, and docs.
+
+---
+
 ## [0.2.3] — 2026-12-24
 
 ### Added
