@@ -5,9 +5,10 @@
 
 ## Repository Map
 - `THIRD_PARTY_NOTICES.md` & `licenses/`: MIT / FFmpeg LGPL-3.0 (+ GPL-3.0) / SDL3 Zlib notices, pinned SHA-256 hashes, and FFmpeg Corresponding Source details.
-- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.2.5.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
+- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.2.6.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
 - `docs/GETTING-STARTED.md`: Beginner EN/KR setup guide covering Windows/Linux/macOS install (`libavfilter-dev` included), 5-second synthetic test clip generation, and first 4 runs.
 - `docs/TUTORIAL-PATH.md`: EN/KR 3-track learning path (`01`→`07` + `mff-mcp-server`) and 3-file Clean Architecture reading guide.
+- `docs/COOKBOOK-INDEX.md`: EN/KR task-oriented ("I want to...") and FFmpeg 7/8+ API reverse index linking directly to examples and `src/adapters/` files.
 - `docs/HW-DECODE-GUIDE.md`: EN/KR hardware decode guide covering 5-step init, `D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox` prerequisites, `--verbose`/`--hw-device`/`hw_attempts` diagnostics, and failure fixes.
 - `docs/FFMPEG-CONCEPTS.md`: Beginner EN/KR FFmpeg 7/8+ mental model (pipeline diagram, 6 `libav*` roles, 6 core concepts, legacy→7/8+ API cheat sheet).
 - `docs/FAQ-TROUBLESHOOTING.md`: Symptom-first EN/KR FAQ & troubleshooting guide.
@@ -31,7 +32,7 @@
 - `tests/unit_tests.cpp`: CMake CTest unit tests (`mff_unit_tests`, including `PlaybackClock`, `TelemetryTracker`, `BoundedSerialQueue`, and mock `PlaybackEngine` A/V + seek tests).
 - `scripts/run-qa.ps1`: One-click 12-case local QA automation (doc gate, build, CTest, CLI happy/negative paths, live MCP verification).
 
-## Current Working Examples (Release v0.2.5)
+## Current Working Examples (Release v0.2.6)
 - `examples/01_media_info/`: Container & stream metadata probe (`--json`).
 - `examples/02a_video_decode_png/`: Fast keyframe & exact-frame extraction to PNG (`--timestamps`, `--start`, `--end`, `--interval`, `--even`, `--max-width`, `--hw`, `--hw-device`, `--verbose`, `--ffmpeg-log`, `--json`).
 - `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with explicit `--hw-device`, `--verbose`/`--ffmpeg-log`, structured `hw_attempts` fallback diagnostics, and benchmark (`--json`).

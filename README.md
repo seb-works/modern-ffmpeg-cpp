@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![seb-works/modern-ffmpeg-cpp MCP server](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp/badges/score.svg)](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp)
 
-> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Getting Started**: [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) · **Tutorial Path**: [docs/TUTORIAL-PATH.md](./docs/TUTORIAL-PATH.md) · **FFmpeg Concepts**: [docs/FFMPEG-CONCEPTS.md](./docs/FFMPEG-CONCEPTS.md) · **HW Decode Guide**: [docs/HW-DECODE-GUIDE.md](./docs/HW-DECODE-GUIDE.md) · **FAQ**: [docs/FAQ-TROUBLESHOOTING.md](./docs/FAQ-TROUBLESHOOTING.md) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **Changelog**: [CHANGELOG.md](./CHANGELOG.md) · **Third-Party Notices**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Getting Started**: [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) · **Tutorial Path**: [docs/TUTORIAL-PATH.md](./docs/TUTORIAL-PATH.md) · **Cookbook Index**: [docs/COOKBOOK-INDEX.md](./docs/COOKBOOK-INDEX.md) · **FFmpeg Concepts**: [docs/FFMPEG-CONCEPTS.md](./docs/FFMPEG-CONCEPTS.md) · **HW Decode Guide**: [docs/HW-DECODE-GUIDE.md](./docs/HW-DECODE-GUIDE.md) · **FAQ**: [docs/FAQ-TROUBLESHOOTING.md](./docs/FAQ-TROUBLESHOOTING.md) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **Changelog**: [CHANGELOG.md](./CHANGELOG.md) · **Third-Party Notices**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
 **A Clean Architecture Modern C++20 media framework & hands-on cookbook built on FFmpeg 7/8+ (`libav*`) and SDL3 — zero deprecated APIs, RAII memory-safe, one-click CMake build.**
 
@@ -30,7 +30,7 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 
 ## Roadmap & Examples
 
-> Full phased roadmap & future extensions: [ROADMAP.md](./ROADMAP.md)
+> Looking for a specific task or FFmpeg API? Jump straight to the **["I Want To..." Reverse Index (`docs/COOKBOOK-INDEX.md`)](./docs/COOKBOOK-INDEX.md)** or follow the **[Step-by-Step Tutorial Path (`docs/TUTORIAL-PATH.md`)](./docs/TUTORIAL-PATH.md)** · Full roadmap: [ROADMAP.md](./ROADMAP.md)
 
 ### Release `v0.1.1` — Pure C++20 Core + Flexible Native MCP Server + Automated QA
 | # | Example | What You Learn | Status |
@@ -54,7 +54,7 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 ### Release `v0.3.x` – `v1.0.0` — Path to `v1.0` GA (Analysis, Precision, GPU & Stability)
 | Version | Focus | Status |
 |---|---|---|
-| `v0.2.x` | Compliance (`v0.2.1`), hardening & MCP Registry (`v0.2.2`), HW diagnostics (`v0.2.3`), HW/Concepts/FAQ guides (`v0.2.4`), `TUTORIAL-PATH` + 10 standardized READMEs + `check-docs` gates (`v0.2.5`), cookbook index & Pages search (`v0.2.6`) | 🚧 In Progress |
+| `v0.2.x` | Compliance (`v0.2.1`), hardening & MCP Registry (`v0.2.2`), HW diagnostics (`v0.2.3`), HW/Concepts/FAQ guides (`v0.2.4`), `TUTORIAL-PATH` + 10 standardized READMEs + `check-docs` gates (`v0.2.5`), `COOKBOOK-INDEX` + Pages search + topics (`v0.2.6`) | ✅ Done |
 | `v0.3.x` | **Colorspace metadata & conversion accuracy** (`08_sw_scale_colorspace`: stream colorspace/range/primaries parsing & matrix selection; shader execution in `v0.5`), `09_audio_filter_convert`, `10_filtergraph_analysis` + JSON/CSV + MCP `analyze_video_quality` | 📋 Planned |
 | `v0.4.x` | Integer `int64_t` PTS/`Rational` timestamps, multi-instance-ready `IClock` abstraction, packet/GOP timeline, frame step (`.`), HW vs SW & Seek benchmarks | 📋 Planned |
 | `v0.5.x` | Multi-instance-ready frame pool & GPU zero-copy abstraction, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (single-pass YUV→RGB/range/primaries/HDR + lightweight tunable **Temporal Denoise [YUV] → Deblocking → CAS-style Sharpening [RGB]**, real-time on Quadro P620-class GPUs) | 📋 Planned |
@@ -124,8 +124,8 @@ cmake --build build
 | Option | Command / Location | Best For |
 |---|---|---|
 | **Portable Win64 Release Zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | Zero-compile evaluation of CLI tools, SDL3 player, and `mff-mcp-server.exe` |
-| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.2.5 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
-| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.2.5 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
+| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.2.6 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
+| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.2.6 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
 | **Latest Development (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | Tracking upcoming features and contributing PRs |
 
 See [CHANGELOG.md](./CHANGELOG.md) for version history and upgrade notes.

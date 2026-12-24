@@ -268,6 +268,7 @@ const requiredBeginnerDocs = [
   "docs/FFMPEG-CONCEPTS.md",
   "docs/FAQ-TROUBLESHOOTING.md",
   "docs/TUTORIAL-PATH.md",
+  "docs/COOKBOOK-INDEX.md",
 ];
 for (const docRel of requiredBeginnerDocs) {
   if (!fs.existsSync(path.join(repoRoot, docRel))) {
@@ -328,6 +329,9 @@ if (fs.existsSync(llmsPath) && projectVersion) {
 const siteIndexPath = path.join(repoRoot, "site/index.html");
 if (fs.existsSync(siteIndexPath)) {
   const html = fs.readFileSync(siteIndexPath, "utf8");
+  if (html.includes("곧 추가될 SDL3")) {
+    errors.push("[site] site/index.html still contains stale pre-v0.2.0 SDL3 copy");
+  }
   const assetRe = /(?:src|href)="(\.\/[^"]+)"/g;
   let am;
   while ((am = assetRe.exec(html)) !== null) {

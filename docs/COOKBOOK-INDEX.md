@@ -1,0 +1,77 @@
+# Task & FFmpeg API Reverse Index (`modern-ffmpeg-cpp`)
+
+> **Jump to Korean / 한국어 역색인 바로가기:** [Part B — 작업별 · FFmpeg API 역색인 (한국어)](#part-b--작업별--ffmpeg-api-역색인-한국어)
+> Related docs: [GETTING-STARTED.md](./GETTING-STARTED.md) · [TUTORIAL-PATH.md](./TUTORIAL-PATH.md) · [HW-DECODE-GUIDE.md](./HW-DECODE-GUIDE.md) · [FFMPEG-CONCEPTS.md](./FFMPEG-CONCEPTS.md) · [FAQ-TROUBLESHOOTING.md](./FAQ-TROUBLESHOOTING.md)
+
+Need to solve a specific FFmpeg C++ problem right now? Jump straight from **what you want to do** or **which FFmpeg 7/8+ API you are looking for** directly to the working example and CI-verified implementation file.
+
+---
+
+## Part A — English Reverse Index
+
+### 1. "I Want To..." (Task-Oriented Cookbook Index)
+
+| What You Want To Do | Runnable Example | Implementation File(s) |
+|---|---|---|
+| **Inspect container/stream metadata as JSON** (codecs, FPS, resolution, `AVChannelLayout`) | [`01_media_info`](../examples/01_media_info/README.md) | [`ffmpeg_media_probe.cpp`](../src/adapters/ffmpeg/src/ffmpeg_media_probe.cpp) |
+| **Extract keyframes or exact timestamps as resized PNGs** (`--timestamps`, `--even`, `--max-width`) | [`02a_video_decode_png`](../examples/02a_video_decode_png/README.md) | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [`ffmpeg_png_sink.cpp`](../src/adapters/ffmpeg/src/ffmpeg_png_sink.cpp) |
+| **Use GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with SW fallback & diagnostics** | [`02b_hw_decode`](../examples/02b_hw_decode/README.md) | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [`ffmpeg_logging.cpp`](../src/adapters/ffmpeg/src/ffmpeg_logging.cpp) · [HW-DECODE-GUIDE.md](./HW-DECODE-GUIDE.md) |
+| **Diagnose why HW decode fell back to CPU** (`hw_attempts`, `--hw-device`, `--verbose`, `--ffmpeg-log`) | [`02b_hw_decode`](../examples/02b_hw_decode/README.md) | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+| **Decode video from an in-memory buffer / custom stream** (no file path, exception-safe C callbacks) | [`02c_custom_avio`](../examples/02c_custom_avio/README.md) | [`ffmpeg_avio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_avio_decoder.cpp) · [`memory_byte_stream.cpp`](../src/adapters/file/src/memory_byte_stream.cpp) |
+| **Resample 5.1/48kHz audio to 16kHz Mono or 48kHz Stereo WAV** | [`03_audio_to_wav`](../examples/03_audio_to_wav/README.md) | [`ffmpeg_audio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_audio_decoder.cpp) · [`wav_file_sink.cpp`](../src/adapters/file/src/wav_file_sink.cpp) |
+| **Render planar `YUV420P` directly on GPU with accurate BT.709/BT.2020 colorspace & live OSD** | [`04_sdl3_video_render`](../examples/04_sdl3_video_render/README.md) | [`sdl3_video_sink.cpp`](../src/adapters/sdl3/src/sdl3_video_sink.cpp) · [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+| **Play decoded PCM audio via SDL3 `SDL_AudioStream`** | [`05_sdl3_audio_output`](../examples/05_sdl3_audio_output/README.md) | [`sdl3_audio_sink.cpp`](../src/adapters/sdl3/src/sdl3_audio_sink.cpp) |
+| **Synchronize video & audio with an Audio Master Clock** (multithreaded queues, drift telemetry) | [`06_sdl3_av_sync`](../examples/06_sdl3_av_sync/README.md) | [`playback_engine.hpp`](../src/application/include/mff/application/playback_engine.hpp) · [`clock.hpp`](../src/domain/include/mff/domain/clock.hpp) |
+| **Implement zero-drop interactive Seek & Resync** (queue serial flush, `SwrContext` reset, paused preview) | [`07_sdl3_seek_resync`](../examples/07_sdl3_seek_resync/README.md) | [`playback_engine.hpp`](../src/application/include/mff/application/playback_engine.hpp) · [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+| **Guard network URL opens against indefinite hangs** (`AVIOInterruptCB` + `rw_timeout`) | [`01_media_info`](../examples/01_media_info/README.md) · [`mff-mcp-server`](../examples/mcp_server/README.md) | [`ffmpeg_raii.hpp`](../src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_raii.hpp) |
+| **Expose FFmpeg tools to AI agents over native C++20 `stdio` MCP with `--allow-dir` sandbox** | [`mff-mcp-server`](../examples/mcp_server/README.md) | [`mcp_server.cpp`](../src/adapters/mcp/src/mcp_server.cpp) · [`mini_json.hpp`](../src/adapters/mcp/src/mini_json.hpp) · [MCP-GUIDE.md](./MCP-GUIDE.md) |
+
+### 2. FFmpeg 7/8+ & SDL3 API Reverse Index
+
+| API / Pattern | Where Used in This Repo |
+|---|---|
+| RAII `std::unique_ptr` deleters (`AVFormatContext`, `AVCodecContext`, `AVFrame`, `AVPacket`, `SwsContext`, `SwrContext`, `AVBufferRef`) | [`ffmpeg_raii.hpp`](../src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_raii.hpp) |
+| `avformat_open_input` + `AVIOInterruptCB` timeout + `av_strerror` | [`ffmpeg_raii.hpp`](../src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_raii.hpp) |
+| `avio_alloc_context` + `AVFMT_FLAG_CUSTOM_IO` + `AVSEEK_SIZE` + `noexcept` callbacks | [`ffmpeg_avio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_avio_decoder.cpp) |
+| `avcodec_send_packet` / `avcodec_receive_frame` + `AV_FRAME_FLAG_KEY` + EOF flush | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) |
+| `avcodec_get_hw_config` + `av_hwdevice_ctx_create` + `get_format` + `av_hwframe_transfer_data` | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+| `av_log_set_level` (wrapped with zero FFmpeg headers exposed to callers) | [`ffmpeg_logging.cpp`](../src/adapters/ffmpeg/src/ffmpeg_logging.cpp) |
+| `sws_getContext` / `sws_scale` + contextual failure diagnostics | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+| `swr_alloc_set_opts2` + `AVChannelLayout` + EOF drain + seek reset (`swr_close`/`swr_init`) | [`ffmpeg_audio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_audio_decoder.cpp) · [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+| `av_seek_frame(AVSEEK_FLAG_BACKWARD)` + `avcodec_flush_buffers` + fast-forward resync | [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+| `SDL_CreateTextureWithProperties` (`SDL_COLORSPACE_BT709_LIMITED` / `BT2020` / `BT601`) + `SDL_UpdateYUVTexture` + `SDL_RenderDebugText` | [`sdl3_video_sink.cpp`](../src/adapters/sdl3/src/sdl3_video_sink.cpp) |
+| `SDL_OpenAudioDeviceStream` + `SDL_PutAudioStreamData` + `SDL_GetAudioStreamQueued` + `SDL_ClearAudioStream` | [`sdl3_audio_sink.cpp`](../src/adapters/sdl3/src/sdl3_audio_sink.cpp) |
+
+---
+
+## Part B — 작업별 · FFmpeg API 역색인 (한국어)
+
+원하는 작업이나 찾고 싶은 FFmpeg 7/8+ API 이름에서 곧바로 실행 가능한 예제와 CI 검증 소스 파일로 이동할 수 있는 역색인입니다.
+
+### 1. “~하고 싶다” 작업별 역색인
+
+| 해결하려는 작업 | 실행 예제 | 핵심 구현 파일 |
+|---|---|---|
+| **컨테이너·스트림 메타데이터를 JSON으로 조회** (코덱·FPS·해상도·`AVChannelLayout`) | [`01_media_info`](../examples/01_media_info/README.md) | [`ffmpeg_media_probe.cpp`](../src/adapters/ffmpeg/src/ffmpeg_media_probe.cpp) |
+| **지정 타임스탬프·균등 간격 키프레임 PNG 추출 및 리사이즈** | [`02a_video_decode_png`](../examples/02a_video_decode_png/README.md) | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [`ffmpeg_png_sink.cpp`](../src/adapters/ffmpeg/src/ffmpeg_png_sink.cpp) |
+| **GPU 하드웨어 디코딩(`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) + SW 자동 폴백** | [`02b_hw_decode`](../examples/02b_hw_decode/README.md) | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [HW-DECODE-GUIDE.md](./HW-DECODE-GUIDE.md) |
+| **HW 폴백 원인 진단** (`hw_attempts`, `--hw-device`, `--verbose`, `--ffmpeg-log`) | [`02b_hw_decode`](../examples/02b_hw_decode/README.md) | [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [`ffmpeg_logging.cpp`](../src/adapters/ffmpeg/src/ffmpeg_logging.cpp) |
+| **파일 경로 없이 메모리 버퍼에서 커스텀 `AVIOContext` 디코딩** | [`02c_custom_avio`](../examples/02c_custom_avio/README.md) | [`ffmpeg_avio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_avio_decoder.cpp) · [`memory_byte_stream.cpp`](../src/adapters/file/src/memory_byte_stream.cpp) |
+| **5.1/48kHz 오디오를 16kHz 모노·48kHz 스테레오 WAV로 리샘플링** | [`03_audio_to_wav`](../examples/03_audio_to_wav/README.md) | [`ffmpeg_audio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_audio_decoder.cpp) · [`wav_file_sink.cpp`](../src/adapters/file/src/wav_file_sink.cpp) |
+| **평면 `YUV420P` GPU 직접 렌더링 + BT.709/BT.2020 색공간 + `Tab`/`I` 실시간 OSD** | [`04_sdl3_video_render`](../examples/04_sdl3_video_render/README.md) | [`sdl3_video_sink.cpp`](../src/adapters/sdl3/src/sdl3_video_sink.cpp) · [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+| **SDL3 `SDL_AudioStream`으로 실시간 오디오 출력** | [`05_sdl3_audio_output`](../examples/05_sdl3_audio_output/README.md) | [`sdl3_audio_sink.cpp`](../src/adapters/sdl3/src/sdl3_audio_sink.cpp) |
+| **오디오 마스터 클럭 기반 멀티스레드 A/V 동기화** | [`06_sdl3_av_sync`](../examples/06_sdl3_av_sync/README.md) | [`playback_engine.hpp`](../src/application/include/mff/application/playback_engine.hpp) · [`clock.hpp`](../src/domain/include/mff/domain/clock.hpp) |
+| **제로 드롭 Seek & 재동기화 + 일시정지 중 Seek 프리뷰** | [`07_sdl3_seek_resync`](../examples/07_sdl3_seek_resync/README.md) | [`playback_engine.hpp`](../src/application/include/mff/application/playback_engine.hpp) · [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp) |
+| **네트워크 URL 오픈 무한 대기 방지 (`AVIOInterruptCB` + `rw_timeout`)** | [`01_media_info`](../examples/01_media_info/README.md) · [`mff-mcp-server`](../examples/mcp_server/README.md) | [`ffmpeg_raii.hpp`](../src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_raii.hpp) |
+| **AI 에이전트용 네이티브 C++20 `stdio` MCP 서버 + `--allow-dir` 샌드박스** | [`mff-mcp-server`](../examples/mcp_server/README.md) | [`mcp_server.cpp`](../src/adapters/mcp/src/mcp_server.cpp) · [MCP-GUIDE.md](./MCP-GUIDE.md) |
+
+### 2. FFmpeg 7/8+ · SDL3 주요 API 바로가기
+
+- **RAII 래퍼 & `av_strerror` & 네트워크 타임아웃**: [`ffmpeg_raii.hpp`](../src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_raii.hpp)
+- **`avcodec_send_packet` / `avcodec_receive_frame` / `AV_FRAME_FLAG_KEY` / HW 초기화 & `hw_attempts`**: [`ffmpeg_video_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp)
+- **`av_log_set_level` 래퍼**: [`ffmpeg_logging.cpp`](../src/adapters/ffmpeg/src/ffmpeg_logging.cpp)
+- **커스텀 `AVIOContext` (`AVSEEK_SIZE`, `noexcept` 콜백)**: [`ffmpeg_avio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_avio_decoder.cpp)
+- **`swr_alloc_set_opts2` + `AVChannelLayout` + EOF 드레인**: [`ffmpeg_audio_decoder.cpp`](../src/adapters/ffmpeg/src/ffmpeg_audio_decoder.cpp)
+- **`av_seek_frame` + `avcodec_flush_buffers` + `SwrContext` 리셋**: [`ffmpeg_playback_source.cpp`](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp)
+- **SDL3 YUV420P 동적 색공간 + `SDL_RenderDebugText` OSD**: [`sdl3_video_sink.cpp`](../src/adapters/sdl3/src/sdl3_video_sink.cpp)
+- **SDL3 `SDL_AudioStream` 출력 및 지연 계산**: [`sdl3_audio_sink.cpp`](../src/adapters/sdl3/src/sdl3_audio_sink.cpp)

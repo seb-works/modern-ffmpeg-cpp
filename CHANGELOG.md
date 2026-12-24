@@ -11,6 +11,15 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.2.6] — 2026-12-24
+
+### Added
+- **Task & FFmpeg API Reverse Index** ([docs/COOKBOOK-INDEX.md](./docs/COOKBOOK-INDEX.md)): Bilingual EN/KR reverse index linking 12 real-world tasks and FFmpeg 7/8+ / SDL3 APIs directly to runnable examples and `src/adapters/` source files.
+- **Interactive Cookbook Search & Tag Filter Hub on GitHub Pages** ([site/index.html](./site/index.html)): Added zero-dependency client-side search and topic filters (`Beginner`, `HWAccel`, `AVIO`, `Audio`, `SDL3`, `A/V Sync & Seek`, `MCP`, `RAII`), updated `v0.2.6`–`v3.0` roadmap, and Official MCP Registry / Glama links.
+- **Discoverability & Gate Completion**: Expanded GitHub repository topics (`hwaccel`, `d3d11va`, `vaapi`, `cuda`, `videotoolbox`, `av-sync`, `video-player`, `libavformat`, `cpp-tutorial`), added `docs/COOKBOOK-INDEX.md` and `site/index.html` freshness gates to `scripts/check-docs.mjs`, and unified version strings to `0.2.6`.
+
+---
+
 ## [0.2.5] — 2026-12-24
 
 ### Added
