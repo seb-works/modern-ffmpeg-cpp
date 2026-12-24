@@ -28,15 +28,17 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [x] **`v0.2.5`**: `docs/TUTORIAL-PATH.md`, standardized bilingual example READMEs (`01`–`07` + `mcp_server`) with direct FFmpeg source links & Prev/Next navigation, expanded `check-docs.mjs` gates
 - [x] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` task/API reverse index, `site/index.html` search & tag filter hub, expanded GitHub topics
 
-### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Audio Filters & Quality Analysis
+### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Filter Graph Intro, Audio Filters & Quality Analysis
 - [ ] **`08_sw_scale_colorspace` (Colorspace Metadata & Conversion Accuracy)**: Accurately parse stream color space, color range, and color primaries metadata and finalize conversion matrix selection (`BT.601`/`BT.709`/`BT.2020`, Limited↔Full) with `SwsContext` + `--json` verification *(GPU shader execution is handled in `v0.5.x`)*
 - [ ] **`09_audio_filter_convert`**: `SwrContext` (`5.1 → Stereo`) + `libavfilter` audio filter graphs (`loudnorm`, `atempo`, `volume`)
-- [ ] **`10_filtergraph_analysis`**: `libavfilter` frame/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) with versioned JSON & CSV report export
+- [ ] **`10a_filtergraph_intro` (Filter Graph Intro — Beginner Template)**: Step-by-step `libavfilter` graph construction (`avfilter_graph_alloc`, `buffersrc` → `scale`/`format` conversion → `buffersink`) as a beginner on-ramp before quality analysis *(follows the standardized EN/KR tutorial template with `src/adapters/` links and `TUTORIAL-PATH`/`COOKBOOK-INDEX` integration)*
+- [ ] **`10b_filtergraph_analysis`**: `libavfilter` frame/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) with versioned JSON & CSV report export
 - [ ] **MCP Expansion**: Expose `analyze_video_quality` and anomaly detection tools in `mff-mcp-server`
 
-### 🎯 `v0.4.x` — Integer Timestamps, Timeline Inspection, Frame-Stepping & Benchmarks
+### 🎯 `v0.4.x` — Integer Timestamps, Encoding/Muxing Intro, Timeline Inspection, Frame-Stepping & Benchmarks
 - [ ] **Integer Timestamp Model**: Introduce exact `int64_t` PTS/DTS + `Rational` `time_base` across `mff::domain` (with `pts_sec()` helper) for frame-accurate VFR/B-frame accuracy
 - [ ] **Clock Abstraction for Multi-Instance Sync**: Design `IClock` / injectable shared master clock so multiple independent `PlaybackEngine` instances can synchronize cleanly later without core rewrites
+- [ ] **`10c_encode_mux` (Encoding & Muxing Intro — Beginner Template)**: Beginner frame-encoding → container-muxing example (`avcodec_send_frame`/`avcodec_receive_packet`, codec parameters, bitrate & GOP configuration, `av_packet_rescale_ts` built on integer timestamps, `av_interleaved_write_frame`) *(follows the standardized EN/KR tutorial template with `src/adapters/` links and `TUTORIAL-PATH`/`COOKBOOK-INDEX` integration)*
 - [ ] **Packet/Frame/GOP Timeline & Side Data**: Export packet/frame/GOP/bitrate timelines (JSON/CSV) and side data (rotation, HDR10/Mastering Display) + MCP `inspect_timeline`
 - [ ] **Analysis Player UX**: Frame step (`.`), playback speed control, audio track switching, fullscreen (`F`)
 - [ ] **Benchmarks**: Reproducible HW vs SW decode & Seek accuracy benchmark CLI (`--json`)
@@ -114,12 +116,15 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - [x] **`v0.2.5`**: `docs/TUTORIAL-PATH.md` 신설, 예제 README 10종 표준 템플릿 영/한 동등화(FFmpeg 코드 직링크·Prev/Next), `check-docs.mjs` 확장 게이트
 - [x] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` 작업·API 역색인 신설, `site/index.html` 검색·태그 필터 허브 최신화, GitHub Topics 확충
 
-### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 오디오 필터 · 자동 품질 분석
-- [ ] `08_sw_scale_colorspace` (**색공간 메타데이터·변환 정확도**: 스트림 색공간·레인지·프라이머리 메타데이터 정밀 파싱 및 변환 행렬 선택 확정 + `SwsContext`/`--json` 검증; GPU 셰이더 수행은 `v0.5.x`), `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`), `10_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) + JSON/CSV 리포트 + MCP `analyze_video_quality`
+### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 필터 그래프 입문 · 오디오 필터 · 자동 품질 분석
+- [ ] `08_sw_scale_colorspace` (**색공간 메타데이터·변환 정확도**: 스트림 색공간·레인지·프라이머리 메타데이터 정밀 파싱 및 변환 행렬 선택 확정 + `SwsContext`/`--json` 검증; GPU 셰이더 수행은 `v0.5.x`), `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`)
+- [ ] **`10a_filtergraph_intro` (필터 그래프 입문 — 초보자 문서 템플릿 적용)**: `libavfilter` 그래프 구성(`avfilter_graph_alloc`, `buffersrc` → `scale`/`format` 변환 → `buffersink`) 단계별 입문 예제 *(영/한 Part A·B, `src/adapters/` 직링크, `TUTORIAL-PATH`/`COOKBOOK-INDEX` 연동)*
+- [ ] `10b_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) + JSON/CSV 리포트 + MCP `analyze_video_quality`
 
-### 🎯 `v0.4.x` — 정수 타임스탬프 · 타임라인 · 프레임 스텝 · 벤치마크
+### 🎯 `v0.4.x` — 정수 타임스탬프 · 인코딩/먹싱 입문 · 타임라인 · 프레임 스텝 · 벤치마크
 - [ ] 정수 `int64_t` PTS/DTS + `Rational` `time_base` 모델 도입
 - [ ] **병렬 재생 확장을 고려한 클럭 추상화(`IClock` 외부 마스터 클럭 주입 구조)** 정리
+- [ ] **`10c_encode_mux` (인코딩·먹싱 입문 — 초보자 문서 템플릿 적용)**: 프레임 인코딩 → 컨테이너 먹싱(`avcodec_send_frame`/`avcodec_receive_packet`, 코덱 파라미터·비트레이트·GOP 설정, 정수 타임스탬프 기반 `av_packet_rescale_ts` · `av_interleaved_write_frame`) *(영/한 Part A·B, `src/adapters/` 직링크, `TUTORIAL-PATH`/`COOKBOOK-INDEX` 연동)*
 - [ ] 패킷/프레임/GOP/비트레이트 타임라인 및 사이드데이터(회전·HDR10) 덤프 + MCP `inspect_timeline`
 - [ ] 플레이어 프레임 스텝(`.`), 배속, 오디오 트랙 전환, 전체화면(`F`) + HW vs SW & Seek 정확도 벤치마크 CLI
 
