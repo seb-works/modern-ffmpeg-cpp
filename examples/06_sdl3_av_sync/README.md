@@ -8,6 +8,8 @@ Multithreaded **Audio Master Clock A/V synchronization** player (`PlaybackEngine
 
 ## Part A — English
 
+![3-thread SDL3 A/V synchronization architecture diagram: Producer thread owning FFmpeg, BoundedSerialQueue for video and audio, Audio Consumer updating PlaybackClock, and Main Thread pacing video frames](../../docs/assets/diagrams/sdl3-av-sync-pipeline.svg)
+
 ### What You Will Learn
 - Structuring a 3-thread playback pipeline: Producer (sole FFmpeg owner) → bounded video/audio queues → Audio Consumer + Main Video Render loop.
 - Driving an **Audio Master Clock** (`buf.pts_sec - audio_output->queued_duration_sec()`) and pacing video frames (wait when early > 5 ms, drop when late > 100 ms).
@@ -37,6 +39,8 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/examples/06_sdl3_av_sync/06_
 ---
 
 ## Part B — 한국어
+
+![3-스레드 SDL3 A/V 동기화 아키텍처 다이어그램: FFmpeg 단독 소유 Producer, 비디오·오디오 BoundedSerialQueue, PlaybackClock을 갱신하는 Audio 스레드, 프레임 페이싱을 수행하는 Main 비디오 렌더 루프](../../docs/assets/diagrams/sdl3-av-sync-pipeline.svg)
 
 ### 이 예제에서 배우는 것
 - 3-스레드 재생 파이프라인 구조: Producer(FFmpeg 단독 소유) → Bounded Video/Audio Queue → Audio Consumer + Main Video Render 루프.

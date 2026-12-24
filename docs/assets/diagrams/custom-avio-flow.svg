@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 340" width="980" height="340" role="img" aria-labelledby="title desc">
+  <title id="title">Custom AVIOContext In-Memory Decoding and Safe RAII Teardown Order</title>
+  <desc id="desc">Shows IByteStream wired into FFmpeg AVIOContext through noexcept C callbacks and the exact 3-step cleanup order to avoid memory leaks.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="978" height="338" rx="16" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <text x="32" y="40" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Custom AVIOContext — In-Memory Decoding &amp; Leak-Free Teardown Order</text>
+  <text x="32" y="62" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#94a3b8">Decode directly from memory buffers, encrypted blobs, or custom streams (02c_custom_avio)</text>
+  <line x1="32" y1="76" x2="948" y2="76" stroke="#334155" stroke-width="1"/>
+  <rect x="32" y="102" width="200" height="96" rx="10" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="132.0" y="126" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">Domain IByteStream</text>
+  <text x="132.0" y="146" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">MemoryByteStream</text>
+  <text x="132.0" y="163" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">read() / seek() / size()</text>
+  <text x="132.0" y="180" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Zero FFmpeg headers</text>
+  <line x1="232" y1="150" x2="272" y2="150" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <rect x="274" y="102" width="224" height="96" rx="10" fill="#3b270b" stroke="#fbbf24" stroke-width="1.8"/>
+  <text x="386.0" y="126" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#fbbf24">noexcept C Callbacks</text>
+  <text x="386.0" y="146" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">avio_read_callback()</text>
+  <text x="386.0" y="163" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">avio_seek (AVSEEK_SIZE)</text>
+  <text x="386.0" y="180" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">try/catch -&gt; AVERROR(EIO)</text>
+  <line x1="498" y1="150" x2="538" y2="150" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <rect x="540" y="102" width="190" height="96" rx="10" fill="#0b3328" stroke="#34d399" stroke-width="1.8"/>
+  <text x="635.0" y="126" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#34d399">AVIOContext</text>
+  <text x="635.0" y="146" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">avio_alloc_context()</text>
+  <text x="635.0" y="163" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">AVFMT_FLAG_CUSTOM_IO</text>
+  <text x="635.0" y="180" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">opaque = &amp;stream</text>
+  <line x1="730" y1="150" x2="768" y2="150" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+  <rect x="770" y="102" width="178" height="96" rx="10" fill="#1e293b" stroke="#34d399" stroke-width="1.8"/>
+  <text x="859.0" y="126" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#34d399">AVFormatContext</text>
+  <text x="859.0" y="146" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">fmt-&gt;pb = avio</text>
+  <text x="859.0" y="163" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">avformat_open_input</text>
+  <text x="859.0" y="180" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">(url = nullptr)</text>
+  <rect x="32" y="226" width="916" height="86" rx="10" fill="#3b121e" stroke="#fb7185" stroke-width="1.6"/>
+  <text x="50" y="252" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#fb7185">Critical RAII Teardown Order (FFmpeg may reallocate avio-&gt;buffer internally!):</text>
+  <text x="50" y="276" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="12.5" fill="#f8fafc">1) avformat_close_input(&amp;fmt_ctx)   --&gt;   2) av_freep(&amp;avio-&gt;buffer)   --&gt;   3) avio_context_free(&amp;avio)</text>
+  <text x="50" y="298" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#94a3b8">Implemented in src/adapters/ffmpeg/src/ffmpeg_avio_decoder.cpp — verified with throwing-stream unit test in tests/unit_tests.cpp.</text>
+</svg>

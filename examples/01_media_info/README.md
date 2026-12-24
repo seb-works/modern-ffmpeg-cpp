@@ -8,6 +8,8 @@ Inspect container metadata and video/audio/subtitle stream details via Clean Arc
 
 ## Part A — English
 
+![FFmpeg 7/8+ media pipeline diagram highlighting Stage 1 and Stage 2 (Input Source to libavformat Demuxer) used by 01_media_info](../../docs/assets/diagrams/media-pipeline.svg)
+
 ### What You Will Learn
 - Opening a media file or URL safely with RAII `FormatContextPtr` (`avformat_open_input` + `avformat_find_stream_info`).
 - Reading modern `AVChannelLayout` via `av_channel_layout_describe()` (replacing deprecated `channels`/`channel_layout`).
@@ -40,6 +42,8 @@ cmake --build build --target 01_media_info
 ---
 
 ## Part B — 한국어
+
+![01_media_info가 담당하는 입력 소스 및 libavformat 디먹서 단계를 포함한 FFmpeg 7/8+ 미디어 파이프라인 다이어그램](../../docs/assets/diagrams/media-pipeline.svg)
 
 ### 이 예제에서 배우는 것
 - RAII `FormatContextPtr`로 안전하게 파일/URL을 열고(`avformat_open_input` + `avformat_find_stream_info`) 메타데이터를 조회하는 방법.

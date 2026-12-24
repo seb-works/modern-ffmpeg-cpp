@@ -9,6 +9,8 @@ Need to solve a specific FFmpeg C++ problem right now? Jump straight from **what
 
 ## Part A — English Reverse Index
 
+![Visual map of modern-ffmpeg-cpp examples 01 through 07 plus mff-mcp-server grouped into Core Decoding, Production Extensions, and Native SDL3 Player tracks](./assets/diagrams/tutorial-path-map.svg)
+
 ### 1. "I Want To..." (Task-Oriented Cookbook Index)
 
 | What You Want To Do | Runnable Example | Implementation File(s) |
@@ -45,6 +47,8 @@ Need to solve a specific FFmpeg C++ problem right now? Jump straight from **what
 ---
 
 ## Part B — 작업별 · FFmpeg API 역색인 (한국어)
+
+![예제 01~07 및 mff-mcp-server를 기초 디코딩, 실전 확장, SDL3 네이티브 플레이어 트랙으로 연결한 전체 기능 지도 다이어그램](./assets/diagrams/tutorial-path-map.svg)
 
 원하는 작업이나 찾고 싶은 FFmpeg 7/8+ API 이름에서 곧바로 실행 가능한 예제와 CI 검증 소스 파일로 이동할 수 있는 역색인입니다.
 

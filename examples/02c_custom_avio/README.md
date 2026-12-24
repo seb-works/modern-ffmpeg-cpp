@@ -8,6 +8,8 @@ Decode video directly from an **in-memory byte stream (`IByteStream`)** via FFmp
 
 ## Part A — English
 
+![Custom AVIOContext diagram showing IByteStream wired through noexcept read and AVSEEK_SIZE seek callbacks into AVFormatContext and the 3-step leak-free RAII teardown order](../../docs/assets/diagrams/custom-avio-flow.svg)
+
 ### What You Will Learn
 - Wiring a domain `IByteStream` (`read`, `seek`, `size`) into `avio_alloc_context()` with `AVSEEK_SIZE` support.
 - Preventing C++ exceptions from crossing FFmpeg C frames (`noexcept` + `try/catch` → `AVERROR(EIO)`).
@@ -39,6 +41,8 @@ cmake --build build --target 02c_custom_avio
 ---
 
 ## Part B — 한국어
+
+![IByteStream을 noexcept read/seek(AVSEEK_SIZE) 콜백으로 AVIOContext와 AVFormatContext에 연결하는 구조 및 3단계 안전한 RAII 해제 순서 다이어그램](../../docs/assets/diagrams/custom-avio-flow.svg)
 
 ### 이 예제에서 배우는 것
 - 파일 경로 없이 도메인 `IByteStream`(`read`, `seek`, `size`)을 `avio_alloc_context()`(`AVSEEK_SIZE` 지원)에 연결하는 방법.

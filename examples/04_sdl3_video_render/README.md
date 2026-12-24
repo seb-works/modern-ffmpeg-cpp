@@ -8,6 +8,8 @@ Direct planar **YUV420P GPU rendering** via SDL3 `SDL_Texture` (`SDL_PIXELFORMAT
 
 ## Part A — English
 
+![SDL3 player pipeline diagram showing FFmpeg producer delivering planar YUV420P frames through a bounded queue to Sdl3VideoSink for direct GPU texture upload and Tab/I OSD rendering](../../docs/assets/diagrams/sdl3-av-sync-pipeline.svg)
+
 ### What You Will Learn
 - Uploading planar `YUV420P` frames straight to an SDL3 GPU texture (`SDL_CreateTextureWithProperties` + `SDL_UpdateYUVTexture`).
 - Dynamically applying `SDL_PROP_TEXTURE_CREATE_COLORSPACE_NUMBER` from FFmpeg's parsed `ColorInfo` metadata.
@@ -39,6 +41,8 @@ SDL_VIDEODRIVER=dummy ./build/examples/04_sdl3_video_render/04_sdl3_video_render
 ---
 
 ## Part B — 한국어
+
+![FFmpeg 프로듀서가 평면 YUV420P 프레임을 Bounded Queue를 거쳐 Sdl3VideoSink로 전달해 GPU 텍스처 업로드 및 Tab/I OSD를 렌더링하는 SDL3 파이프라인 다이어그램](../../docs/assets/diagrams/sdl3-av-sync-pipeline.svg)
 
 ### 이 예제에서 배우는 것
 - CPU RGB 변환 없이 평면 `YUV420P`를 SDL3 GPU 텍스처에 직접 업로드(`SDL_CreateTextureWithProperties` + `SDL_UpdateYUVTexture`)하는 방법.

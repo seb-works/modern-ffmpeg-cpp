@@ -8,6 +8,8 @@ Decode video frames via `FfmpegVideoDecoder` (`IVideoDecoder`) and save them as 
 
 ## Part A — English
 
+![FFmpeg 7/8+ media pipeline diagram showing demuxing into AVPacket, libavcodec send_packet/receive_frame decoding into AVFrame, and libswscale RGB24 PNG export](../../docs/assets/diagrams/media-pipeline.svg)
+
 ### What You Will Learn
 - Modern non-blocking `avcodec_send_packet()` / `avcodec_receive_frame()` loop with `EAGAIN`, `EOF`, and final `nullptr` flush.
 - Fast keyframe-only extraction using `AVDISCARD_NONKEY` and `(frame->flags & AV_FRAME_FLAG_KEY)` (replacing deprecated `frame->key_frame`).
@@ -41,6 +43,8 @@ cmake --build build --target 02a_video_decode_png
 ---
 
 ## Part B — 한국어
+
+![AVPacket 디먹싱, libavcodec send_packet/receive_frame 디코딩, libswscale RGB24 PNG 저장까지 이어지는 FFmpeg 7/8+ 미디어 파이프라인 다이어그램](../../docs/assets/diagrams/media-pipeline.svg)
 
 ### 이 예제에서 배우는 것
 - 최신 비블로킹 `avcodec_send_packet()` / `avcodec_receive_frame()` 루프와 `EAGAIN` · `EOF` · 최종 `nullptr` 드레인 처리.

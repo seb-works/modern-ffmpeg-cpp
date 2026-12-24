@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 350" width="1040" height="350" role="img" aria-labelledby="title desc">
+  <title id="title">5-Step Zero-Drop Seek and Resynchronization Sequence</title>
+  <desc id="desc">Shows generation-serial queue flush, backward keyframe seek, codec and SwrContext flush, local audio buffering fast-forward, and SDL_ClearAudioStream plus PlaybackClock reset.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="1038" height="348" rx="16" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <text x="32" y="40" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#f8fafc">5-Step Zero-Drop Seek &amp; Resynchronization Sequence (07_sdl3_seek_resync)</text>
+  <text x="32" y="62" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#94a3b8">Eliminates stale frames, audio pops, post-seek frame drops, and supports rapid-seek &amp; paused preview</text>
+  <line x1="32" y1="76" x2="1008" y2="76" stroke="#334155" stroke-width="1"/>
+  <rect x="32" y="102" width="180" height="120" rx="10" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="122.0" y="126" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">1. Clamp &amp; Serial</text>
+  <text x="122.0" y="146" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">Clamp target [0, dur]</text>
+  <text x="122.0" y="163" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">Accumulate rapid keys</text>
+  <text x="122.0" y="180" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">Bump queue serial++</text>
+  <text x="122.0" y="197" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">Drop stale frames</text>
+  <line x1="212" y1="162" x2="231" y2="162" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <rect x="231" y="102" width="180" height="120" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="321.0" y="126" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">2. Backward Seek</text>
+  <text x="321.0" y="146" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">av_seek_frame(</text>
+  <text x="321.0" y="163" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">AVSEEK_FLAG_BACKWARD)</text>
+  <text x="321.0" y="180" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">Jump to nearest</text>
+  <text x="321.0" y="197" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">prior keyframe (I)</text>
+  <line x1="411" y1="162" x2="430" y2="162" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <rect x="430" y="102" width="180" height="120" rx="10" fill="#3b270b" stroke="#fbbf24" stroke-width="1.8"/>
+  <text x="520.0" y="126" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#fbbf24">3. Flush State</text>
+  <text x="520.0" y="146" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">avcodec_flush_buffers</text>
+  <text x="520.0" y="163" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">(video &amp; audio)</text>
+  <text x="520.0" y="180" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">swr_close + swr_init</text>
+  <text x="520.0" y="197" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">(clear audio FIFO)</text>
+  <line x1="610" y1="162" x2="629" y2="162" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <rect x="629" y="102" width="180" height="120" rx="10" fill="#0b3328" stroke="#34d399" stroke-width="1.8"/>
+  <text x="719.0" y="126" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#34d399">4. Fast-Forward</text>
+  <text x="719.0" y="146" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">Decode forward to</text>
+  <text x="719.0" y="163" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">target_sec PTS</text>
+  <text x="719.0" y="180" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">Buffer audio in</text>
+  <text x="719.0" y="197" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">local deque</text>
+  <line x1="809" y1="162" x2="828" y2="162" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+  <rect x="828" y="102" width="180" height="120" rx="10" fill="#1e293b" stroke="#34d399" stroke-width="1.8"/>
+  <text x="918.0" y="126" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#34d399">5. Audio &amp; Clock</text>
+  <text x="918.0" y="146" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">SDL_ClearAudioStream</text>
+  <text x="918.0" y="163" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">PlaybackClock::reset</text>
+  <text x="918.0" y="180" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">(actual_pts)</text>
+  <text x="918.0" y="197" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">Paused: 1-f preview</text>
+  <rect x="32" y="246" width="976" height="74" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.4"/>
+  <text x="50" y="272" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#fbbf24">Why Step 3 &amp; Step 4 Matter in Production:</text>
+  <text x="50" y="294" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">- Resetting SwrContext prevents pre-seek audio bursts from leaking out of the resampler FIFO after a seek.</text>
+  <text x="50" y="311" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">- Buffering post-target audio in a local deque (not pending) ensures video reaches target_sec with zero post-seek frame drops.</text>
+</svg>

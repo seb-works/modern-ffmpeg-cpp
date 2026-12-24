@@ -11,6 +11,8 @@ Hardware acceleration is one of the sharpest pain points in FFmpeg C/C++ develop
 
 ### 1. The 5-Step FFmpeg 7/8+ HW Decode Sequence
 
+![Cross-platform FFmpeg 7/8+ hardware decode 5-step initialization flow for D3D11VA, CUDA, VAAPI, and VideoToolbox: avcodec_get_hw_config, av_hwdevice_ctx_create with --hw-device, get_format callback, avcodec_open2, av_hwframe_transfer_data with manual pts/flags copy, and failure diagnostic recording into hw_attempts before SW fallback](./assets/diagrams/hw-decode-flow.svg)
+
 Actual implementation: [src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) & [src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp)
 
 ```text
@@ -81,6 +83,8 @@ Log levels accepted by `--ffmpeg-log`: `quiet`, `panic`, `fatal`, `error`, `warn
 하드웨어 가속 디코딩은 OS·GPU·드라이버마다 초기화 방식이 다르고, 실패해도 FFmpeg가 이유를 불친절하게 숨기기 쉬워 초보자가 가장 많이 막히는 구간입니다. 이 문서는 5단계 초기화 흐름, 백엔드별 사전 조건, 그리고 `v0.2.3`의 `hw_attempts` · `--hw-device` · `--verbose` 진단 도구를 정리합니다.
 
 ### 1. FFmpeg 7/8+ 하드웨어 디코딩 5단계 시퀀스
+
+![D3D11VA, CUDA, VAAPI, VideoToolbox 백엔드별 FFmpeg 7/8+ 5단계 하드웨어 디코딩 초기화 흐름도: avcodec_get_hw_config, av_hwdevice_ctx_create(--hw-device), get_format, avcodec_open2, av_hwframe_transfer_data 및 실패 시 hw_attempts 기록 후 SW 자동 폴백](./assets/diagrams/hw-decode-flow.svg)
 
 실제 구현 파일: [src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp](../src/adapters/ffmpeg/src/ffmpeg_video_decoder.cpp) · [src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp](../src/adapters/ffmpeg/src/ffmpeg_playback_source.cpp)
 

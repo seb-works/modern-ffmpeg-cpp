@@ -8,6 +8,8 @@ Real-time PCM audio playback via **SDL3 `SDL_AudioStream`** (`Sdl3AudioSink`) ba
 
 ## Part A — English
 
+![SDL3 player pipeline diagram highlighting the Audio Thread pushing 48kHz S16LE PCM into SDL_AudioStream and reporting queued_duration_sec for the Audio Master Clock](../../docs/assets/diagrams/sdl3-av-sync-pipeline.svg)
+
 ### What You Will Learn
 - Pushing decoded PCM chunks into SDL3's thread-safe `SDL_AudioStream` (`SDL_OpenAudioDeviceStream`, `SDL_PutAudioStreamData`, `SDL_GetAudioStreamQueued`).
 - Measuring speaker queue latency (`queued_duration_sec()`) as the foundation for Audio Master Clock A/V synchronization in Example `06`.
@@ -37,6 +39,8 @@ SDL_AUDIODRIVER=dummy ./build/examples/05_sdl3_audio_output/05_sdl3_audio_output
 ---
 
 ## Part B — 한국어
+
+![오디오 스레드가 48kHz S16LE PCM을 SDL_AudioStream으로 푸시하고 queued_duration_sec을 계산하는 SDL3 오디오 출력 파이프라인 다이어그램](../../docs/assets/diagrams/sdl3-av-sync-pipeline.svg)
 
 ### 이 예제에서 배우는 것
 - 스레드 안전한 SDL3 `SDL_AudioStream` 푸시 모델(`SDL_OpenAudioDeviceStream`, `SDL_PutAudioStreamData`, `SDL_GetAudioStreamQueued`) 사용법.

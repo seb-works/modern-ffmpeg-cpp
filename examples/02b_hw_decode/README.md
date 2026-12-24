@@ -8,6 +8,8 @@ Hardware-accelerated video decoding (`D3D11VA` / `CUDA` on Windows, `VideoToolbo
 
 ## Part A — English
 
+![Cross-platform FFmpeg 7/8+ hardware video decode 5-step flow across D3D11VA, CUDA, VAAPI, and VideoToolbox with hw_attempts failure diagnostics and automatic SW fallback](../../docs/assets/diagrams/hw-decode-flow.svg)
+
 ### What You Will Learn
 - Cross-platform HW initialization (`avcodec_get_hw_config` → `av_hwdevice_ctx_create` → `get_format` callback → `av_hwframe_transfer_data`).
 - Diagnosing *why* a GPU backend fell back to `SW (cpu)` using `DecodeStats::hw_attempts`, `--hw-device`, and `--verbose`/`--ffmpeg-log`.
@@ -41,6 +43,8 @@ cmake --build build --target 02b_hw_decode
 ---
 
 ## Part B — 한국어
+
+![D3D11VA, CUDA, VAAPI, VideoToolbox 백엔드별 5단계 하드웨어 디코딩 초기화와 hw_attempts 실패 진단 및 SW 자동 폴백 흐름도](../../docs/assets/diagrams/hw-decode-flow.svg)
 
 ### 이 예제에서 배우는 것
 - 크로스플랫폼 HW 초기화(`avcodec_get_hw_config` → `av_hwdevice_ctx_create` → `get_format` 콜백 → `av_hwframe_transfer_data`).

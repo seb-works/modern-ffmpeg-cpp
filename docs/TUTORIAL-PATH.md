@@ -9,6 +9,8 @@ Official FFmpeg Doxygen tells you *what* a function signature looks like, not *w
 
 ## Part A — English Learning Path
 
+![modern-ffmpeg-cpp step-by-step learning path diagram connecting Track A (01_media_info -> 02a_video_decode_png -> 03_audio_to_wav), Track B (02b_hw_decode -> 02c_custom_avio -> mff-mcp-server), Track C (04 -> 05 -> 06 -> 07 SDL3 player), and the 3-File Reading Rule](./assets/diagrams/tutorial-path-map.svg)
+
 ### The 3-File Reading Rule (How to Read Clean Architecture Examples)
 
 Every example in `examples/` intentionally keeps `main.cpp` free of FFmpeg headers so core logic stays reusable. When studying any example, always read **three files in order**:
@@ -50,6 +52,8 @@ Every example in `examples/` intentionally keeps `main.cpp` free of FFmpeg heade
 ---
 
 ## Part B — 단계별 학습 경로 (한국어)
+
+![예제 01부터 07 및 mff-mcp-server까지 트랙 A(기초 디코딩), 트랙 B(HW 디코딩·커스텀 AVIO·MCP), 트랙 C(SDL3 네이티브 플레이어) 연결 구조와 3-파일 읽기 법칙을 보여주는 학습 경로 다이어그램](./assets/diagrams/tutorial-path-map.svg)
 
 ### 3-파일 읽기 법칙 (클린 아키텍처 예제 읽는 법)
 

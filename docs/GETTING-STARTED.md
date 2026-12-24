@@ -93,6 +93,8 @@ ffmpeg -y -f lavfi -i testsrc2=size=1280x720:rate=30:duration=5 \
 
 ### 5. Your First 4 Runs (Step-by-Step)
 
+![FFmpeg 7/8+ full media pipeline diagram: input container or custom AVIO stream demuxed by libavformat into AVPacket, decoded by libavcodec into AVFrame, and routed to libswscale/SDL3 video or libswresample/WAV audio outputs](./assets/diagrams/media-pipeline.svg)
+
 Replace `./build/...` with `.\build\...\<name>.exe` on Windows.
 
 #### Run 1 — Inspect Container & Streams (`01_media_info`)
@@ -223,6 +225,8 @@ ffmpeg -y -f lavfi -i testsrc2=size=1280x720:rate=30:duration=5 \
 ---
 
 ### 5. 첫 실행 4단계 따라하기
+
+![FFmpeg 7/8+ 전체 미디어 파이프라인 다이어그램: 입력 컨테이너 또는 커스텀 AVIO에서 libavformat 디먹싱으로 AVPacket 분리, libavcodec 디코딩으로 AVFrame 생성 후 libswscale/SDL3 비디오 및 libswresample/WAV 오디오 출력으로 이어지는 흐름](./assets/diagrams/media-pipeline.svg)
 
 Windows에서는 `./build/...` 대신 `.\build\...\<이름>.exe`를 실행하세요.
 

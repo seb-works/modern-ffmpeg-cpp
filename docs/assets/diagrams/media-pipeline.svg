@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">FFmpeg 7/8+ Media Pipeline (Container to Packet to Frame to Sink)</title>
+  <desc id="desc">End-to-end FFmpeg C++20 pipeline showing libavformat demuxing, AVPacket, libavcodec decoding, AVFrame, libswscale video path, and libswresample audio path.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="978" height="418" rx="16" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <text x="32" y="40" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#f8fafc">FFmpeg 7/8+ Media Pipeline — Container -&gt; Packet -&gt; Frame -&gt; Sink</text>
+  <text x="32" y="62" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#94a3b8">Clean Architecture mapping in modern-ffmpeg-cpp (RAII wrappers, zero deprecated APIs)</text>
+  <line x1="32" y1="76" x2="948" y2="76" stroke="#334155" stroke-width="1"/>
+  <rect x="32" y="108" width="175" height="92" rx="10" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="119.5" y="132" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">1. Input Source</text>
+  <text x="119.5" y="152" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">MP4 / MKV / RTSP</text>
+  <text x="119.5" y="169" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">or IByteStream</text>
+  <text x="119.5" y="186" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">(Custom AVIOContext)</text>
+  <line x1="207" y1="154" x2="245" y2="154" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <rect x="247" y="108" width="200" height="92" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="347.0" y="132" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">2. Demuxer (libavformat)</text>
+  <text x="347.0" y="152" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">AVFormatContext</text>
+  <text x="347.0" y="169" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">av_read_frame()</text>
+  <text x="347.0" y="186" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">Splits Video &amp; Audio</text>
+  <line x1="447" y1="154" x2="495" y2="154" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="471.0" y="144.0" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#fbbf24">AVPacket</text>
+  <rect x="497" y="108" width="225" height="92" rx="10" fill="#3b270b" stroke="#fbbf24" stroke-width="1.8"/>
+  <text x="609.5" y="132" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#fbbf24">3. Decoder (libavcodec)</text>
+  <text x="609.5" y="152" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">AVCodecContext</text>
+  <text x="609.5" y="169" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">avcodec_send_packet()</text>
+  <text x="609.5" y="186" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#f8fafc">avcodec_receive_frame()</text>
+  <line x1="722" y1="154" x2="770" y2="154" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+  <text x="746.0" y="144.0" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#34d399">AVFrame</text>
+  <rect x="772" y="108" width="176" height="92" rx="10" fill="#0b3328" stroke="#34d399" stroke-width="1.8"/>
+  <text x="860.0" y="132" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#34d399">4. Raw Media</text>
+  <text x="860.0" y="152" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Uncompressed Pixels</text>
+  <text x="860.0" y="169" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">(YUV420P / NV12)</text>
+  <text x="860.0" y="186" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">or Float/S16 PCM</text>
+  <path d="M 860 200 L 860 232 L 265 232 L 265 262" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <text x="560" y="224" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#38bdf8">Video AVFrame (YUV / HW surface)</text>
+  <path d="M 860 200 L 860 232 L 715 232 L 715 262" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+  <text x="800" y="250" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#34d399">Audio AVFrame (PCM)</text>
+  <rect x="32" y="264" width="444" height="120" rx="10" fill="#172033" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="254.0" y="288" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">Video Output Path (libswscale / SDL3 GPU)</text>
+  <text x="254.0" y="308" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">02a/02b/02c: SwsContext -&gt; RGB24 -&gt; PNG (FfmpegPngSink)</text>
+  <text x="254.0" y="325" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">04/06/07: YUV420P -&gt; SDL_UpdateYUVTexture (Zero CPU RGB)</text>
+  <text x="254.0" y="342" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">HWAccel (02b): av_hwframe_transfer_data + copy pts/flags</text>
+  <text x="254.0" y="359" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Always call av_frame_unref() &amp; av_packet_unref() per loop</text>
+  <rect x="500" y="264" width="448" height="120" rx="10" fill="#172033" stroke="#34d399" stroke-width="1.8"/>
+  <text x="724.0" y="288" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#34d399">Audio Output Path (libswresample / SDL3 AudioStream)</text>
+  <text x="724.0" y="308" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">03_audio_to_wav: swr_alloc_set_opts2 + AVChannelLayout -&gt; WAV</text>
+  <text x="724.0" y="325" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">05/06/07: 48kHz Stereo S16LE -&gt; SDL_PutAudioStreamData()</text>
+  <text x="724.0" y="342" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">EOF Handling: Flush decoder (nullptr) &amp; drain swr_convert()</text>
+  <text x="724.0" y="359" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Seek Reset: avcodec_flush_buffers() + swr_close()/swr_init()</text>
+</svg>

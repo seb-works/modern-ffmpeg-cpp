@@ -8,6 +8,8 @@ Extract and resample audio from any media file into a clean **RIFF/WAVE (PCM S16
 
 ## Part A — English
 
+![FFmpeg 7/8+ media pipeline diagram highlighting the libswresample audio resampling and WavFileSink output path used by 03_audio_to_wav](../../docs/assets/diagrams/media-pipeline.svg)
+
 ### What You Will Learn
 - Resampling arbitrary sample rates & channel layouts (including 5.1 surround → 48 kHz Stereo or 16 kHz Mono for speech AI) via `swr_alloc_set_opts2()` and `AVChannelLayout`.
 - Draining **both** the audio decoder and `SwrContext` (`swr_convert(..., nullptr, 0)`) at EOF.
@@ -39,6 +41,8 @@ cmake --build build --target 03_audio_to_wav
 ---
 
 ## Part B — 한국어
+
+![03_audio_to_wav의 libswresample 오디오 리샘플링 및 WavFileSink 출력 경로를 보여주는 FFmpeg 7/8+ 미디어 파이프라인 다이어그램](../../docs/assets/diagrams/media-pipeline.svg)
 
 ### 이 예제에서 배우는 것
 - 최신 `swr_alloc_set_opts2()` + `AVChannelLayout`으로 임의의 샘플레이트·채널(5.1 → 48kHz 스테레오 / 음성 AI용 16kHz 모노)을 안전하게 리샘플링하는 방법.

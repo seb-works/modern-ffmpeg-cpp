@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">3-Thread SDL3 Media Player Architecture and Audio Master Clock A/V Sync</title>
+  <desc id="desc">Shows Producer thread owning FFmpeg, bounded serial queues, Audio Consumer updating PlaybackClock via SDL_AudioStream queued duration, and Main Thread pacing SDL3 YUV420P rendering.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="978" height="418" rx="16" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <text x="32" y="40" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#f8fafc">3-Thread SDL3 Player Architecture &amp; Audio Master Clock A/V Sync</text>
+  <text x="32" y="62" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#94a3b8">Strict adapter boundary: PlaybackEngine &amp; mff::adapter_sdl3 contain zero FFmpeg headers (04..07)</text>
+  <line x1="32" y1="76" x2="948" y2="76" stroke="#334155" stroke-width="1"/>
+  <rect x="32" y="148" width="224" height="128" rx="10" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="144.0" y="172" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">Producer Thread</text>
+  <text x="144.0" y="192" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Sole FFmpeg Owner</text>
+  <text x="144.0" y="209" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">FfmpegPlaybackSource</text>
+  <text x="144.0" y="226" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">av_read_frame + decode</text>
+  <text x="144.0" y="243" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">YUV420P + S16LE PCM</text>
+  <text x="144.0" y="260" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Tags items with serial</text>
+  <path d="M 256 184 L 316 142" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <path d="M 256 240 L 316 286" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+  <rect x="318" y="96" width="224" height="86" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="430.0" y="120" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">BoundedSerialQueue&lt;Video&gt;</text>
+  <text x="430.0" y="140" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Capacity: 12 frames</text>
+  <text x="430.0" y="157" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Serial-tagged for clean</text>
+  <text x="430.0" y="174" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">lock-step seek flush</text>
+  <rect x="318" y="244" width="224" height="86" rx="10" fill="#1e293b" stroke="#34d399" stroke-width="1.8"/>
+  <text x="430.0" y="268" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#34d399">BoundedSerialQueue&lt;Audio&gt;</text>
+  <text x="430.0" y="288" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Capacity: 48 chunks</text>
+  <text x="430.0" y="305" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Serial-tagged for clean</text>
+  <text x="430.0" y="322" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">lock-step seek flush</text>
+  <line x1="542" y1="139" x2="608" y2="139" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <line x1="542" y1="287" x2="608" y2="287" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+  <rect x="610" y="92" width="338" height="114" rx="10" fill="#172033" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="779.0" y="116" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">Main Thread — Sdl3VideoSink (04, 06, 07)</text>
+  <text x="779.0" y="136" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">SDL_UpdateYUVTexture (BT.709/2020/601)</text>
+  <text x="779.0" y="153" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">SDL_RenderDebugText OSD (Tab / I)</text>
+  <text x="779.0" y="170" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">drift = frame.pts_sec - clock.now_sec()</text>
+  <text x="779.0" y="187" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Wait if &gt; +5ms  |  Present  |  Drop if &lt; -100ms</text>
+  <rect x="610" y="236" width="338" height="102" rx="10" fill="#172033" stroke="#34d399" stroke-width="1.8"/>
+  <text x="779.0" y="260" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#34d399">Audio Thread — Sdl3AudioSink (05, 06, 07)</text>
+  <text x="779.0" y="280" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">SDL_PutAudioStreamData (48kHz Stereo)</text>
+  <text x="779.0" y="297" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">queued = SDL_GetAudioStreamQueued()</text>
+  <text x="779.0" y="314" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Updates Audio Master Clock:</text>
+  <text x="779.0" y="331" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">clock = buf.pts_sec - queued_duration_sec()</text>
+  <rect x="318" y="352" width="630" height="48" rx="10" fill="#3b270b" stroke="#fbbf24" stroke-width="1.8"/>
+  <text x="633.0" y="376" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#fbbf24">Audio Master Clock (mff::domain::PlaybackClock)</text>
+  <text x="633.0" y="396" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" fill="#f8fafc">Audio thread updates clock reference  &lt;--&gt;  Video loop paces via clock.now_sec()</text>
+  <line x1="778" y1="338" x2="778" y2="352" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <path d="M 680 352 L 680 206" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)"/>
+  <text x="630" y="224" text-anchor="middle" font-family="'JetBrains Mono', 'Cascadia Code', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#fbbf24">clock.now_sec()</text>
+</svg>

@@ -8,6 +8,8 @@ Full interactive native C++20 media player combining **YUV420P GPU rendering**, 
 
 ## Part A — English
 
+![5-step zero-drop seek and resynchronization flow diagram: clamp target and bump serial, backward keyframe seek, flush codecs and SwrContext, fast-forward with local audio deque, clear SDL_AudioStream and reset PlaybackClock](../../docs/assets/diagrams/seek-resync-sequence.svg)
+
 ### What You Will Learn
 - Executing the complete 5-step seek & resync sequence without stale frames, audio pops, or post-seek video drops.
 - Accumulating rapid `Left`/`Right` key presses cleanly and rendering a 1-frame preview when seeking while paused.
@@ -38,6 +40,8 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/examples/07_sdl3_seek_resync
 ---
 
 ## Part B — 한국어
+
+![5단계 제로 드롭 Seek 및 재동기화 흐름도: 목표 시점 클램프 및 큐 serial 증가, AVSEEK_FLAG_BACKWARD 키프레임 이동, 디코더 및 SwrContext 플러시, 로컬 오디오 덱 fast-forward, SDL_ClearAudioStream 및 PlaybackClock 리셋](../../docs/assets/diagrams/seek-resync-sequence.svg)
 
 ### 이 예제에서 배우는 것
 - 잔상·오디오 튐·Seek 직후 프레임 드롭 없이 깔끔하게 동작하는 **5단계 Seek & 재동기화 시퀀스**.
