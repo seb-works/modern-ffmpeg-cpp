@@ -18,6 +18,7 @@ All notable changes to this project are documented in this file.
   - Added `v0.3.1` milestone for `FfmpegMediaProbe` color/VFR/profile/field_order/side-data expansion, `mff-mcp-server` diagnostic tools (`diagnose_media`, `inspect_hw_capabilities`, `hw_device`/`hw_attempts`), and early Ubuntu `ASan`+`UBSan` CI verification.
   - Pre-embedded rule-based QC `PASS`/`WARN`/`FAIL` JSON evaluation in `10b_filtergraph_analysis` (`v0.3.x`), HW encoding (`nvenc`/`vaapi`/`videotoolbox`) comparison in `10c_encode_mux` (`v0.4.x`), unified `mff-qc` diagnostic CLI with self-contained HTML/Markdown reports & filename masking (`v0.6.x`), and `v0.7.x` HLS/ABR preset checker, Linux x64 CLI archive/official `Dockerfile`, and 3 public sample diagnostic reports.
   - Added planned bilingual deep-dive guides (`docs/MEMORY-AND-CRASH-DEBUGGING.md`, `docs/SYNC-AND-DRIFT-GUIDE.md`, `docs/HLS-NVENC-PRESET-GUIDE.md`), deferred general player convenience UX from `v0.4.x` to `v0.7`–`v0.8` candidates without removal, and added an explicit **Non-Goals** section to `ROADMAP.md`.
+  - Clarified the **Repository Scope Boundary** in `ROADMAP.md`, `README.md`, and `README.ko.md` (core engine, examples, baseline diagnostic tools/reporters, and baseline reporter output samples vs. out-of-scope domain rule packs, deployment templates, and external operational workflow tools).
 
 ---
 
