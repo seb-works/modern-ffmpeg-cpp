@@ -51,11 +51,16 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 | 2-3 | [`06_sdl3_av_sync`](./examples/06_sdl3_av_sync) | Multithreaded queues + Audio Master Clock A/V synchronization | ✅ Done |
 | 2-4 | [`07_sdl3_seek_resync`](./examples/07_sdl3_seek_resync) | Seeking (`av_seek_frame` + `avcodec_flush_buffers`) & clock resynchronization | ✅ Done |
 
+### Release `v0.3.0` (RC) — Software Scaling & Color Metadata Discipline (`libswscale` RAII)
+| # | Example | What You Learn | Status |
+|---|---|---|---|
+| 3-1 | [`08_sw_scale_colorspace`](./examples/08_sw_scale_colorspace) | Reusable RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), scaling flags, padded `linesize`, honest color metadata & `libswscale` limits | ✅ Ready (v0.3.0 RC) |
+
 ### Release `v0.3.x` – `v1.0.0` — Path to `v1.0` GA (Analysis, Precision, GPU & Stability)
 | Version | Focus | Status |
 |---|---|---|
 | `v0.2.x` | Compliance (`v0.2.1`), hardening & MCP Registry (`v0.2.2`), HW diagnostics (`v0.2.3`), HW/Concepts/FAQ guides (`v0.2.4`), `TUTORIAL-PATH` + 10 standardized READMEs + `check-docs` gates (`v0.2.5`), `COOKBOOK-INDEX` + Pages search + topics (`v0.2.6`) | ✅ Done |
-| `v0.3.x` | **Colorspace metadata & conversion accuracy** (`08_sw_scale_colorspace`; shaders in `v0.5`), `09_audio_filter_convert`, **Filter Graph Intro** (`10a_filtergraph_intro`: `libavfilter` `scale`/`format`), `10b_filtergraph_analysis` + JSON/CSV + MCP `analyze_video_quality` *(all following the beginner doc template)* | 📋 Planned |
+| `v0.3.x` | **Software scaling & color metadata discipline** (`08_sw_scale_colorspace` ✅ `v0.3.0` RC; shaders in `v0.5`), `09_audio_filter_convert`, **Filter Graph Intro** (`10a_filtergraph_intro`: `libavfilter` `scale`/`format`), `10b_filtergraph_analysis` + JSON/CSV + MCP `analyze_video_quality` *(all following the beginner doc template)* | 🚧 In Progress |
 | `v0.4.x` | Integer `int64_t` PTS/`Rational` timestamps, injectable `IClock`, **Encoding & Muxing Intro** (`10c_encode_mux`: frame encode→mux, bitrate/GOP, beginner doc template), packet/GOP timeline, frame step (`.`), HW vs SW & Seek benchmarks | 📋 Planned |
 | `v0.5.x` | Multi-instance-ready frame pool & GPU zero-copy abstraction, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (single-pass YUV→RGB/range/primaries/HDR + lightweight tunable **Temporal Denoise [YUV] → Deblocking → CAS-style Sharpening [RGB]**, real-time on Quadro P620-class GPUs) | 📋 Planned |
 | `v0.6.x` | Network diagnostics (`AVIOInterruptCB`, RTSP/HLS reconnect, corruption/discontinuity detection) + self-contained HTML reports | 📋 Planned |
@@ -124,8 +129,8 @@ cmake --build build
 | Option | Command / Location | Best For |
 |---|---|---|
 | **Portable Win64 Release Zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | Zero-compile evaluation of CLI tools, SDL3 player, and `mff-mcp-server.exe` |
-| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.2.6 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
-| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.2.6 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
+| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.3.0 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
+| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.3.0 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
 | **Latest Development (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | Tracking upcoming features and contributing PRs |
 
 See [CHANGELOG.md](./CHANGELOG.md) for version history and upgrade notes.

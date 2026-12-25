@@ -1,5 +1,6 @@
 #include "mff/adapters/ffmpeg/ffmpeg_avio_decoder.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_raii.hpp"
+#include "mff/adapters/ffmpeg/software_scaler.hpp"
 
 #include <array>
 #include <chrono>
@@ -135,10 +136,7 @@ domain::DecodeStats FfmpegAvioVideoDecoder::decode_stream(
 
     auto packet = make_packet();
     auto raw_frame = make_frame();
-    SwsContextPtr sws_ctx;
-    int sws_w = 0;
-    int sws_h = 0;
-    AVPixelFormat sws_src_fmt = AV_PIX_FMT_NONE;
+    SoftwareScaler scaler;
 
     const AVPixelFormat dst_fmt = to_av_pix_fmt(options.output_format);
     const int bpp = bytes_per_pixel(options.output_format);
@@ -160,23 +158,21 @@ domain::DecodeStats FfmpegAvioVideoDecoder::decode_stream(
                 continue;
             }
 
-            const auto src_fmt = static_cast<AVPixelFormat>(raw_frame->format);
-            if (!sws_ctx || sws_w != raw_frame->width || sws_h != raw_frame->height || sws_src_fmt != src_fmt) {
-                sws_ctx.reset(sws_getContext(
-                    raw_frame->width, raw_frame->height, src_fmt,
-                    raw_frame->width, raw_frame->height, dst_fmt,
-                    SWS_BILINEAR, nullptr, nullptr, nullptr));
-                if (!sws_ctx) {
-                    const int w = raw_frame->width;
-                    const int h = raw_frame->height;
-                    av_frame_unref(raw_frame.get());
-                    throw std::runtime_error(sws_context_error_message(
-                        "sws_getContext(custom_avio)", w, h, src_fmt, w, h, dst_fmt));
-                }
-                sws_w = raw_frame->width;
-                sws_h = raw_frame->height;
-                sws_src_fmt = src_fmt;
-            }
+            ScaleSpec spec{};
+            spec.src_width = raw_frame->width;
+            spec.src_height = raw_frame->height;
+            spec.src_format = static_cast<AVPixelFormat>(raw_frame->format);
+            spec.dst_width = raw_frame->width;
+            spec.dst_height = raw_frame->height;
+            spec.dst_format = dst_fmt;
+            spec.flags = SWS_BILINEAR;
+            spec.color.src_colorspace = raw_frame->colorspace;
+            spec.color.dst_colorspace = AVCOL_SPC_RGB;
+            spec.color.src_range = raw_frame->color_range;
+            spec.color.dst_range = AVCOL_RANGE_UNSPECIFIED;
+            spec.color.primaries = raw_frame->color_primaries;
+            spec.color.transfer = raw_frame->color_trc;
+            scaler.configure(spec);
 
             domain::VideoFrame out;
             out.width = raw_frame->width;
@@ -195,8 +191,11 @@ domain::DecodeStats FfmpegAvioVideoDecoder::decode_stream(
             out.data.resize(static_cast<std::size_t>(out.stride) * static_cast<std::size_t>(out.height));
             std::array<uint8_t*, 4> dst_data = { out.data.data(), nullptr, nullptr, nullptr };
             std::array<int, 4> dst_linesize = { out.stride, 0, 0, 0 };
-            sws_scale(sws_ctx.get(), raw_frame->data, raw_frame->linesize,
-                      0, raw_frame->height, dst_data.data(), dst_linesize.data());
+            scaler.scale(
+                const_cast<const uint8_t* const*>(raw_frame->data),
+                raw_frame->linesize,
+                dst_data.data(),
+                dst_linesize.data());
             av_frame_unref(raw_frame.get());
 
             ++delivered;
@@ -239,8 +238,8 @@ domain::DecodeStats FfmpegAvioVideoDecoder::decode_stream(
     stats.used_hw_accel = false;
     stats.backend_name = "SW (custom_avio)";
     stats.codec_name = decoder->name ? decoder->name : "unknown";
-    stats.width = sws_w;
-    stats.height = sws_h;
+    stats.width = scaler.spec().dst_width;
+    stats.height = scaler.spec().dst_height;
     stats.elapsed_ms = std::chrono::duration<double, std::milli>(
         std::chrono::steady_clock::now() - start_tp).count();
     return stats;

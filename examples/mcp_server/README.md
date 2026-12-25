@@ -1,6 +1,6 @@
 # Native C++20 MCP Server (`mff-mcp-server`)
 
-> Prev: [`07_sdl3_seek_resync`](../07_sdl3_seek_resync/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md) · Full MCP Guide: [docs/MCP-GUIDE.md](../../docs/MCP-GUIDE.md)
+> Prev: [`08_sw_scale_colorspace`](../08_sw_scale_colorspace/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md) · Full MCP Guide: [docs/MCP-GUIDE.md](../../docs/MCP-GUIDE.md)
 
 A **zero-Python, zero-Node.js** single-binary **Model Context Protocol (MCP)** server (`stdio` JSON-RPC 2.0) powered directly by `modern-ffmpeg-cpp`'s Clean Architecture C++20 core (`libavformat`, `libavcodec`, `libswscale`, `libswresample`, GPU HWAccel), listed on the **Official MCP Registry** (`io.github.seb-works/modern-ffmpeg-cpp`) and **Glama**.
 

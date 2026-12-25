@@ -29,7 +29,7 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [x] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` task/API reverse index, `site/index.html` search & tag filter hub, expanded GitHub topics
 
 ### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Filter Graph Intro, Audio Filters & Quality Analysis
-- [ ] **`08_sw_scale_colorspace` (Colorspace Metadata & Conversion Accuracy)**: Accurately parse stream color space, color range, and color primaries metadata and finalize conversion matrix selection (`BT.601`/`BT.709`/`BT.2020`, Limited↔Full) with `SwsContext` + `--json` verification *(GPU shader execution is handled in `v0.5.x`)*
+- [x] **`v0.3.0` — `08_sw_scale_colorspace` (Software Scaling & Color Metadata Discipline)**: Reusable RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), refactored across all FFmpeg adapters, explicit pixel-format/scaling-flag selection, padded `linesize` safety, no silent guessing of unspecified color metadata, honest reporting of `libswscale` gamut/HDR limits + `--synthetic` / `--demo-errors` / `--json` CLI & unit tests *(GPU shader execution is handled in `v0.5.x`)*
 - [ ] **`09_audio_filter_convert`**: `SwrContext` (`5.1 → Stereo`) + `libavfilter` audio filter graphs (`loudnorm`, `atempo`, `volume`)
 - [ ] **`10a_filtergraph_intro` (Filter Graph Intro — Beginner Template)**: Step-by-step `libavfilter` graph construction (`avfilter_graph_alloc`, `buffersrc` → `scale`/`format` conversion → `buffersink`) as a beginner on-ramp before quality analysis *(follows the standardized EN/KR tutorial template with `src/adapters/` links and `TUTORIAL-PATH`/`COOKBOOK-INDEX` integration)*
 - [ ] **`10b_filtergraph_analysis`**: `libavfilter` frame/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) with versioned JSON & CSV report export
@@ -117,7 +117,8 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - [x] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` 작업·API 역색인 신설, `site/index.html` 검색·태그 필터 허브 최신화, GitHub Topics 확충
 
 ### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 필터 그래프 입문 · 오디오 필터 · 자동 품질 분석
-- [ ] `08_sw_scale_colorspace` (**색공간 메타데이터·변환 정확도**: 스트림 색공간·레인지·프라이머리 메타데이터 정밀 파싱 및 변환 행렬 선택 확정 + `SwsContext`/`--json` 검증; GPU 셰이더 수행은 `v0.5.x`), `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`)
+- [x] **`v0.3.0` — `08_sw_scale_colorspace`** (**소프트웨어 스케일링 & 색 메타데이터 규율**: 재사용형 RAII `SoftwareScaler`, 어댑터 통합 리팩터링, 명시적 픽셀 포맷·스케일링 플래그·패딩 `linesize` 안전 처리, 미지정 색 메타데이터 임의 추정 금지 및 `libswscale` 색역/HDR 한계 고지 + `--synthetic`/`--demo-errors`/`--json` CLI & 단위 테스트; GPU 셰이더 수행은 `v0.5.x`)
+- [ ] `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`)
 - [ ] **`10a_filtergraph_intro` (필터 그래프 입문 — 초보자 문서 템플릿 적용)**: `libavfilter` 그래프 구성(`avfilter_graph_alloc`, `buffersrc` → `scale`/`format` 변환 → `buffersink`) 단계별 입문 예제 *(영/한 Part A·B, `src/adapters/` 직링크, `TUTORIAL-PATH`/`COOKBOOK-INDEX` 연동)*
 - [ ] `10b_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) + JSON/CSV 리포트 + MCP `analyze_video_quality`
 

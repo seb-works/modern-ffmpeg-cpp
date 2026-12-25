@@ -1,5 +1,6 @@
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_raii.hpp"
+#include "mff/adapters/ffmpeg/software_scaler.hpp"
 
 #include <algorithm>
 #include <array>
@@ -300,12 +301,7 @@ domain::DecodeStats FfmpegVideoDecoder::decode_with_stats(
     const AVPixelFormat dst_fmt = to_av_pix_fmt(options.output_format);
     const int bpp = bytes_per_pixel(options.output_format);
 
-    SwsContextPtr sws_ctx;
-    int sws_src_w = 0;
-    int sws_src_h = 0;
-    int sws_dst_w = 0;
-    int sws_dst_h = 0;
-    AVPixelFormat sws_src_fmt = AV_PIX_FMT_NONE;
+    SoftwareScaler scaler;
 
     std::size_t delivered = 0;
 
@@ -317,6 +313,10 @@ domain::DecodeStats FfmpegVideoDecoder::decode_with_stats(
             sw_frame->pts = avf->pts;
             sw_frame->best_effort_timestamp = avf->best_effort_timestamp;
             sw_frame->flags = avf->flags;
+            sw_frame->colorspace = avf->colorspace;
+            sw_frame->color_range = avf->color_range;
+            sw_frame->color_trc = avf->color_trc;
+            sw_frame->color_primaries = avf->color_primaries;
             src_frame = sw_frame.get();
         }
 
@@ -324,26 +324,21 @@ domain::DecodeStats FfmpegVideoDecoder::decode_with_stats(
         int out_h = 0;
         compute_output_dimensions(src_frame->width, src_frame->height, options.max_width, out_w, out_h);
 
-        const auto src_fmt = static_cast<AVPixelFormat>(src_frame->format);
-        if (!sws_ctx || sws_src_w != src_frame->width || sws_src_h != src_frame->height ||
-            sws_dst_w != out_w || sws_dst_h != out_h || sws_src_fmt != src_fmt) {
-            sws_ctx.reset(sws_getContext(
-                src_frame->width, src_frame->height, src_fmt,
-                out_w, out_h, dst_fmt,
-                SWS_BILINEAR, nullptr, nullptr, nullptr));
-            if (!sws_ctx) {
-                const int w = src_frame->width;
-                const int h = src_frame->height;
-                av_frame_unref(sw_frame.get());
-                throw std::runtime_error(sws_context_error_message(
-                    "sws_getContext", w, h, src_fmt, out_w, out_h, dst_fmt));
-            }
-            sws_src_w = src_frame->width;
-            sws_src_h = src_frame->height;
-            sws_dst_w = out_w;
-            sws_dst_h = out_h;
-            sws_src_fmt = src_fmt;
-        }
+        ScaleSpec spec{};
+        spec.src_width = src_frame->width;
+        spec.src_height = src_frame->height;
+        spec.src_format = static_cast<AVPixelFormat>(src_frame->format);
+        spec.dst_width = out_w;
+        spec.dst_height = out_h;
+        spec.dst_format = dst_fmt;
+        spec.flags = SWS_BILINEAR;
+        spec.color.src_colorspace = src_frame->colorspace;
+        spec.color.dst_colorspace = AVCOL_SPC_RGB;
+        spec.color.src_range = src_frame->color_range;
+        spec.color.dst_range = AVCOL_RANGE_UNSPECIFIED;
+        spec.color.primaries = src_frame->color_primaries;
+        spec.color.transfer = src_frame->color_trc;
+        scaler.configure(spec);
 
         domain::VideoFrame out;
         out.width = out_w;
@@ -358,11 +353,11 @@ domain::DecodeStats FfmpegVideoDecoder::decode_with_stats(
         std::array<uint8_t*, 4> dst_data = { out.data.data(), nullptr, nullptr, nullptr };
         std::array<int, 4> dst_linesize = { out.stride, 0, 0, 0 };
 
-        sws_scale(
-            sws_ctx.get(),
-            src_frame->data, src_frame->linesize,
-            0, src_frame->height,
-            dst_data.data(), dst_linesize.data());
+        scaler.scale(
+            const_cast<const uint8_t* const*>(src_frame->data),
+            src_frame->linesize,
+            dst_data.data(),
+            dst_linesize.data());
 
         av_frame_unref(sw_frame.get());
         stats.width = out_w;

@@ -5,7 +5,7 @@
 
 ## Repository Map
 - `THIRD_PARTY_NOTICES.md` & `licenses/`: MIT / FFmpeg LGPL-3.0 (+ GPL-3.0) / SDL3 Zlib notices, pinned SHA-256 hashes, and FFmpeg Corresponding Source details.
-- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.2.6.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
+- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.3.0.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
 - `docs/GETTING-STARTED.md`: Beginner EN/KR setup guide covering Windows/Linux/macOS install (`libavfilter-dev` included), 5-second synthetic test clip generation, and first 4 runs.
 - `docs/TUTORIAL-PATH.md`: EN/KR 3-track learning path (`01`→`07` + `mff-mcp-server`) and 3-file Clean Architecture reading guide.
 - `docs/COOKBOOK-INDEX.md`: EN/KR task-oriented ("I want to...") and FFmpeg 7/8+ API reverse index linking directly to examples and `src/adapters/` files.
@@ -24,7 +24,7 @@
 ## Core Modules
 - `src/domain/include/mff/domain/`: Pure C++20 models (`MediaInfo`, `VideoFrame` RGB/YUV420P+`ColorInfo`, `AudioBuffer`, `PlaybackTelemetry`, `PlaybackClock`) and port interfaces (`IMediaProbe`, `IVideoDecoder`, `IVideoSink`, `IAudioDecoder`, `IAudioSink`, `IPlaybackSource`, `IVideoDisplay`, `IAudioOutput`, `IClock`). Zero external headers.
 - `src/application/include/mff/application/`: Use cases (`ProbeMediaUseCase`, `DecodeVideoUseCase`, `ExtractAudioUseCase`) and multithreaded `PlaybackEngine` (serial-tagged bounded queues, Audio Master Clock A/V sync, seek & resync). Depends only on `mff::domain`.
-- `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, `FfmpegAudioDecoder`, `FfmpegPngSink`, `FfmpegPlaybackSource`.
+- `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), reusable `SoftwareScaler` (`software_scaler.hpp`/`.cpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, `FfmpegAudioDecoder`, `FfmpegPngSink`, `FfmpegPlaybackSource`.
 - `src/adapters/sdl3/`: `Sdl3VideoSink` (YUV420P `SDL_Texture` + `Tab`/`I` `SDL_RenderDebugText` real-time OSD), `Sdl3AudioSink` (`SDL_AudioStream`). Zero FFmpeg headers.
 
 ## Live Pages & Automated QA
@@ -32,7 +32,7 @@
 - `tests/unit_tests.cpp`: CMake CTest unit tests (`mff_unit_tests`, including `PlaybackClock`, `TelemetryTracker`, `BoundedSerialQueue`, and mock `PlaybackEngine` A/V + seek tests).
 - `scripts/run-qa.ps1`: One-click 12-case local QA automation (doc gate, build, CTest, CLI happy/negative paths, live MCP verification).
 
-## Current Working Examples (Release v0.2.6)
+## Current Working Examples (Release v0.3.0)
 - `examples/01_media_info/`: Container & stream metadata probe (`--json`).
 - `examples/02a_video_decode_png/`: Fast keyframe & exact-frame extraction to PNG (`--timestamps`, `--start`, `--end`, `--interval`, `--even`, `--max-width`, `--hw`, `--hw-device`, `--verbose`, `--ffmpeg-log`, `--json`).
 - `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with explicit `--hw-device`, `--verbose`/`--ffmpeg-log`, structured `hw_attempts` fallback diagnostics, and benchmark (`--json`).
@@ -43,3 +43,4 @@
 - `examples/05_sdl3_audio_output/`: Real-time PCM playback via SDL3 `SDL_AudioStream`.
 - `examples/06_sdl3_av_sync/`: Multithreaded queues + Audio Master Clock A/V synchronization with live A/V drift telemetry.
 - `examples/07_sdl3_seek_resync/`: Interactive seeking (`Left`/`Right` ±5s, `Space` pause, `Tab`/`I` OSD) with serial queue flush, `av_seek_frame` + `avcodec_flush_buffers`, and clock resync.
+- `examples/08_sw_scale_colorspace/`: Reusable RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), explicit pixel-format/scaling-flag selection, padded `linesize` safety, honest color metadata preservation without silent guessing (`--synthetic`, `--flags`, `--demo-errors`, `--save-png`, `--json`).

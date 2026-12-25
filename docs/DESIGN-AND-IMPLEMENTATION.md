@@ -89,6 +89,11 @@ And for error reporting, C99's `av_err2str()` fails in C++ — we replace it wit
 4. **Audio Master Clock & Multithreaded Queues (`05`–`06`)**: `PlaybackEngine` coordinates a producer thread (`IPlaybackSource::read_next()`), bounded serial-tagged video/audio queues, an audio consumer thread pushing S16LE PCM into `SDL_AudioStream` (`Sdl3AudioSink`), and the main render thread (required by OS windowing). The audio thread updates `PlaybackClock` as `buf.pts_sec - audio_output->queued_duration_sec()`, and the video loop paces frames against `clock.now_sec()` (sleeping when early, dropping when >100 ms late).
 5. **Generation-Tagged Seek & Resync (`07_sdl3_seek_resync`)**: On `Left`/`Right` (±5 s) or programmatic seek, `PlaybackEngine` records the target timestamp and bumps the queue `serial`. The producer executes `av_seek_frame(AVSEEK_FLAG_BACKWARD)` + `avcodec_flush_buffers()` + fast-forward to target PTS, flushes video/audio queues and `SDL_ClearAudioStream()`, and resets `PlaybackClock` cleanly without stale frames leaking across seeks.
 
+#### 2.7 Reusable RAII `SoftwareScaler` & Color Metadata Discipline (`v0.3.0`: `08_sw_scale_colorspace`)
+1. **Single Reusable RAII Wrapper (`software_scaler.hpp` / `.cpp`)**: Replaces ad-hoc `SwsContext` boilerplate across `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, and `FfmpegPlaybackSource`. Validates dimensions, pixel formats (explicitly rejecting GPU/HW formats before `av_hwframe_transfer_data()`), and scaling flags, with strong exception safety on lazy reinitialization and zero global mutable state.
+2. **Modern `sws_alloc_context` + `sws_init_context` Path**: Sets explicit `src_range` / `dst_range` AVOptions *before* `sws_init_context()`, preventing FFmpeg's `planarCopy` fast path from silently skipping same-size Limited↔Full YUV range conversions, then applies explicit BT.601/BT.709/BT.2020 matrix coefficients via `sws_setColorspaceDetails()`.
+3. **Honest Color Metadata Discipline**: Never silently guesses `AVCOL_SPC_UNSPECIFIED` or `AVCOL_RANGE_UNSPECIFIED`. Preserves timestamps (`pts`, `pkt_dts`, `best_effort_timestamp`, `duration`, `flags`) and `color_primaries`/`color_trc`, and explicitly reports in `ScaleReport::colorspace_note` that `libswscale` does not perform primaries gamut conversion or HDR transfer/tone mapping (delegated to `libavfilter` / `v0.5.x` GPU shaders).
+
 ---
 
 ### 3. Reusing `modern-ffmpeg-cpp` as a Framework in Your Own Project
@@ -166,6 +171,7 @@ int main() {
 4. **커스텀 `AVIOContext` (`02c_custom_avio`)**: 파일 경로 없이 `IByteStream` 인터페이스(메모리 버퍼, 암호화 스트림 등)로 디코딩합니다. 종료 시 반드시 **`fmt_ctx`를 먼저 닫고 → `av_freep(&avio->buffer)` → `avio_context_free(&avio)`** 순서를 지켜야 안전합니다.
 5. **최신 오디오 리샘플링 & WAV 저장 (`03_audio_to_wav`)**: `swr_alloc_set_opts2` + `AVChannelLayout`으로 5.1 AC3도 16kHz Mono/48kHz Stereo로 안전하게 다운믹스하며, EOF 시 디코더와 리샘플러를 모두 드레인한 뒤 순수 C++ `WavFileSink`로 44바이트 RIFF/WAVE 헤더 크기를 정확히 기록합니다.
 6. **SDL3 네이티브 재생 · 실시간 OSD · A/V 동기화 · Seek (`v0.2.0`: `04`~`07`)**: `FfmpegPlaybackSource`가 평면 `YUV420P` 프레임(HW 가속 + SW 폴백)과 색공간·색심도·패킷 메타데이터를 공급하면, `PlaybackEngine`이 세대(`serial`) 태그가 붙은 Bounded Queue와 **오디오 마스터 클럭(`PlaybackClock`)**으로 A/V를 동기화합니다. `Sdl3VideoSink`는 `SDL_UpdateYUVTexture(SDL_PIXELFORMAT_IYUV)`로 GPU 직접 렌더링과 `SDL_RenderDebugText` 기반 단축키(`Tab`/`I`) 실시간 OSD 오버레이를 추가 폰트 DLL 없이 제공하고, `Sdl3AudioSink`는 `SDL_AudioStream`으로 PCM을 출력하며 Seek 시 큐·디코더·오디오 스트림·클럭을 일괄 플러시해 재동기화합니다.
+7. **재사용형 RAII `SoftwareScaler` 및 정직한 색 메타데이터 처리 (`v0.3.0`: `08_sw_scale_colorspace`)**: `FfmpegVideoDecoder`·`FfmpegAvioVideoDecoder`·`FfmpegPlaybackSource`의 중복 `SwsContext` 코드를 단일 `SoftwareScaler`로 통합했습니다. `sws_alloc_context()` + `av_opt_set_int` + `sws_init_context()` + `sws_setColorspaceDetails()` 순서로 초기화해 동일 해상도 Limited↔Full 변환 누락을 방지하고, 미지정 색공간/레인지는 임의로 추정하지 않으며 `libswscale`이 색역(primaries)·HDR 톤매핑을 수행하지 않음을 `ScaleReport::colorspace_note`로 정직하게 보고합니다.
 
 ---
 

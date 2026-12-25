@@ -63,6 +63,8 @@ jobs:
           ./build/examples/02b_hw_decode/02b_hw_decode test_clip.mp4 --benchmark --frames 15 --json
           ./build/examples/02c_custom_avio/02c_custom_avio test_clip.mp4 --frames 3 --json
           ./build/examples/03_audio_to_wav/03_audio_to_wav test_clip.mp4 out_16k.wav --16k-mono --json
+          ./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace --synthetic --json
+          ./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace test_clip.mp4 --width 160 --height 120 --format rgb24 --flags lanczos --json
           printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}\n{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"probe_media","arguments":{"uri":"test_clip.mp4"}}}\n' | ./build/examples/mcp_server/mff-mcp-server
           SDL_VIDEODRIVER=dummy ./build/examples/04_sdl3_video_render/04_sdl3_video_render test_clip.mp4 --max-frames 10 --fast
           SDL_AUDIODRIVER=dummy ./build/examples/05_sdl3_audio_output/05_sdl3_audio_output test_clip.mp4 --max-sec 0.5 --fast
@@ -118,6 +120,8 @@ jobs:
           .\build\examples\02b_hw_decode\02b_hw_decode.exe test_clip.mp4 --benchmark --frames 15 --json
           .\build\examples\02c_custom_avio\02c_custom_avio.exe test_clip.mp4 --frames 3 --json
           .\build\examples\03_audio_to_wav\03_audio_to_wav.exe test_clip.mp4 out_16k.wav --16k-mono --json
+          .\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe --synthetic --json
+          .\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe test_clip.mp4 --width 160 --height 120 --format rgb24 --flags lanczos --json
           set SDL_VIDEODRIVER=dummy
           set SDL_AUDIODRIVER=dummy
           .\build\examples\04_sdl3_video_render\04_sdl3_video_render.exe test_clip.mp4 --max-frames 10 --fast

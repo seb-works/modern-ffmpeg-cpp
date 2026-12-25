@@ -1,6 +1,6 @@
 # Example 07: `07_sdl3_seek_resync`
 
-> Prev: [`06_sdl3_av_sync`](../06_sdl3_av_sync/README.md) · Next: [`mff-mcp-server`](../mcp_server/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
+> Prev: [`06_sdl3_av_sync`](../06_sdl3_av_sync/README.md) · Next: [`08_sw_scale_colorspace`](../08_sw_scale_colorspace/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
 
 Full interactive native C++20 media player combining **YUV420P GPU rendering**, **real-time Telemetry OSD (`Tab`/`I`)**, **Audio Master Clock A/V sync**, **Pause/Resume (`Space`)**, and **zero-drop Seek & Resync (`Left`/`Right` ±5s)** with generation-serial queue flushing, rapid-seek accumulation, and paused seek preview.
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(modern_ffmpeg_cpp VERSION 0.2.6 LANGUAGES CXX)
+project(modern_ffmpeg_cpp VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -159,6 +159,9 @@ if(MFF_HAS_SDL3)
 else()
     message(STATUS "SDL3 not detected — skipping v0.2.0 SDL3 player examples (04..07). Set SDL3_DIR or install SDL3 to enable.")
 endif()
+
+# Release v0.3.0 — Software Scaling & Color Metadata Discipline (libswscale RAII)
+add_subdirectory(examples/08_sw_scale_colorspace)
 
 # Automated Unit Tests (CTest)
 enable_testing()

@@ -1,5 +1,6 @@
 #include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_raii.hpp"
+#include "mff/adapters/ffmpeg/software_scaler.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -121,10 +122,7 @@ struct FfmpegPlaybackSource::Impl {
     bool using_hw = false;
     std::string backend_name = "SW (cpu)";
 
-    SwsContextPtr sws_ctx;
-    int sws_w = 0;
-    int sws_h = 0;
-    AVPixelFormat sws_src_fmt = AV_PIX_FMT_NONE;
+    SoftwareScaler scaler;
 
     SwrContextPtr swr_ctx;
     int audio_out_rate = 48000;
@@ -146,7 +144,7 @@ struct FfmpegPlaybackSource::Impl {
 
     void reset() noexcept {
         pending.clear();
-        sws_ctx.reset();
+        scaler.reset();
         swr_ctx.reset();
         yuv_frame.reset();
         sw_frame.reset();
@@ -158,9 +156,6 @@ struct FfmpegPlaybackSource::Impl {
         fmt_ctx.reset();
         video_stream_idx = -1;
         audio_stream_idx = -1;
-        sws_w = 0;
-        sws_h = 0;
-        sws_src_fmt = AV_PIX_FMT_NONE;
         using_hw = false;
         backend_name = "SW (cpu)";
         video_frame_index = 0;
@@ -191,31 +186,7 @@ struct FfmpegPlaybackSource::Impl {
 
         AVFrame* yuv_src = cpu_frame;
         if (src_pix_fmt != AV_PIX_FMT_YUV420P) {
-            if (!sws_ctx || sws_w != w || sws_h != h || sws_src_fmt != src_pix_fmt) {
-                sws_ctx.reset(sws_getContext(
-                    w, h, src_pix_fmt,
-                    w, h, AV_PIX_FMT_YUV420P,
-                    SWS_BILINEAR, nullptr, nullptr, nullptr));
-                if (!sws_ctx) {
-                    throw std::runtime_error(sws_context_error_message(
-                        "sws_getContext(YUV420P)", w, h, src_pix_fmt, w, h, AV_PIX_FMT_YUV420P));
-                }
-                sws_w = w;
-                sws_h = h;
-                sws_src_fmt = src_pix_fmt;
-
-                av_frame_unref(yuv_frame.get());
-                yuv_frame->format = AV_PIX_FMT_YUV420P;
-                yuv_frame->width = w;
-                yuv_frame->height = h;
-                check(av_frame_get_buffer(yuv_frame.get(), 32), "av_frame_get_buffer(YUV420P)");
-            }
-            check(av_frame_make_writable(yuv_frame.get()), "av_frame_make_writable(YUV420P)");
-            sws_scale(
-                sws_ctx.get(),
-                cpu_frame->data, cpu_frame->linesize,
-                0, h,
-                yuv_frame->data, yuv_frame->linesize);
+            scaler.scale_frame(*cpu_frame, *yuv_frame, w, h, AV_PIX_FMT_YUV420P, SWS_BILINEAR);
             yuv_src = yuv_frame.get();
         }
 

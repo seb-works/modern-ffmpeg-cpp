@@ -4,6 +4,7 @@
 #include "mff/adapters/ffmpeg/ffmpeg_logging.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
+#include "mff/adapters/ffmpeg/software_scaler.hpp"
 #include "mff/adapters/file/memory_byte_stream.hpp"
 #include "mff/adapters/file/wav_file_sink.hpp"
 #include "mff/adapters/mcp/mcp_server.hpp"
@@ -602,6 +603,248 @@ void test_ffmpeg_logging_and_hw_fallback_diagnostics() {
     std::filesystem::remove(y4m_path);
 }
 
+void test_software_scaler_suite() {
+    using namespace mff::adapters::ffmpeg;
+
+    auto make_solid_yuv420p = [](int w, int h, uint8_t y_val, uint8_t u_val, uint8_t v_val) {
+        auto f = make_frame();
+        f->width = w;
+        f->height = h;
+        f->format = AV_PIX_FMT_YUV420P;
+        check(av_frame_get_buffer(f.get(), 32), "test_sws av_frame_get_buffer");
+        check(av_frame_make_writable(f.get()), "test_sws av_frame_make_writable");
+        for (int row = 0; row < h; ++row) {
+            std::memset(f->data[0] + row * f->linesize[0], y_val, static_cast<std::size_t>(w));
+        }
+        for (int row = 0; row < h / 2; ++row) {
+            std::memset(f->data[1] + row * f->linesize[1], u_val, static_cast<std::size_t>(w / 2));
+            std::memset(f->data[2] + row * f->linesize[2], v_val, static_cast<std::size_t>(w / 2));
+        }
+        return f;
+    };
+
+    // 1. Identity-size conversion + context reuse (no redundant reinitialization)
+    {
+        SoftwareScaler scaler;
+        auto src = make_solid_yuv420p(64, 48, 120, 128, 128);
+        auto dst = make_frame();
+        const auto r1 = scaler.scale_frame(*src, *dst, 64, 48, AV_PIX_FMT_YUV420P, SWS_BILINEAR);
+        EXPECT(r1.reinitialized);
+        EXPECT(r1.output_slice_height == 48);
+        EXPECT(scaler.reinit_count() == 1);
+        EXPECT(dst->width == 64 && dst->height == 48 && dst->format == AV_PIX_FMT_YUV420P);
+        EXPECT(dst->data[0][0] == 120);
+
+        const auto r2 = scaler.scale_frame(*src, *dst, 64, 48, AV_PIX_FMT_YUV420P, SWS_BILINEAR);
+        EXPECT(!r2.reinitialized);
+        EXPECT(scaler.reinit_count() == 1);
+    }
+
+    // 2. Downscale & upscale + parameter-change reinitialization
+    {
+        SoftwareScaler scaler;
+        auto src = make_solid_yuv420p(64, 48, 180, 128, 128);
+        ScaleReport rep_down{};
+        auto down = scaler.scale_to_new_frame(*src, 32, 24, AV_PIX_FMT_YUV420P, SWS_AREA, nullptr, &rep_down);
+        EXPECT(rep_down.reinitialized);
+        EXPECT(rep_down.output_slice_height == 24);
+        EXPECT(down->width == 32 && down->height == 24);
+        EXPECT(std::abs(static_cast<int>(down->data[0][0]) - 180) <= 2);
+
+        ScaleReport rep_up{};
+        auto up = scaler.scale_to_new_frame(*down, 96, 72, AV_PIX_FMT_YUV420P, SWS_LANCZOS, nullptr, &rep_up);
+        EXPECT(rep_up.reinitialized);
+        EXPECT(rep_up.output_slice_height == 72);
+        EXPECT(up->width == 96 && up->height == 72);
+        EXPECT(scaler.reinit_count() == 2);
+        EXPECT(std::abs(static_cast<int>(up->data[0][0]) - 180) <= 3);
+    }
+
+    // 3. Pixel-format conversions (YUV420P -> RGB24 -> YUV420P, and NV12 -> YUV420P)
+    {
+        SoftwareScaler scaler;
+        auto yuv = make_solid_yuv420p(32, 32, 235, 128, 128);
+        yuv->colorspace = AVCOL_SPC_BT709;
+        yuv->color_range = AVCOL_RANGE_MPEG;
+        auto rgb = scaler.scale_to_new_frame(*yuv, 32, 32, AV_PIX_FMT_RGB24, SWS_BILINEAR);
+        EXPECT(rgb->format == AV_PIX_FMT_RGB24);
+        EXPECT(rgb->colorspace == AVCOL_SPC_RGB);
+        EXPECT(rgb->color_range == AVCOL_RANGE_JPEG);
+        // BT.709 limited white (Y=235, U=128, V=128) -> near-white RGB (>= 245)
+        EXPECT(rgb->data[0][0] >= 245 && rgb->data[0][1] >= 245 && rgb->data[0][2] >= 245);
+
+        SwsColorConfig to_yuv{};
+        to_yuv.dst_colorspace = AVCOL_SPC_BT709;
+        to_yuv.dst_range = AVCOL_RANGE_MPEG;
+        auto back = scaler.scale_to_new_frame(*rgb, 32, 32, AV_PIX_FMT_YUV420P, SWS_BICUBIC, &to_yuv);
+        EXPECT(back->format == AV_PIX_FMT_YUV420P);
+        EXPECT(back->colorspace == AVCOL_SPC_BT709);
+        EXPECT(back->color_range == AVCOL_RANGE_MPEG);
+        EXPECT(back->data[0][0] >= 225);
+
+        // NV12 -> YUV420P
+        auto nv12 = scaler.scale_to_new_frame(*yuv, 32, 32, AV_PIX_FMT_NV12, SWS_BILINEAR);
+        EXPECT(nv12->format == AV_PIX_FMT_NV12);
+        auto from_nv12 = scaler.scale_to_new_frame(*nv12, 32, 32, AV_PIX_FMT_YUV420P, SWS_BILINEAR);
+        EXPECT(from_nv12->format == AV_PIX_FMT_YUV420P);
+        EXPECT(std::abs(static_cast<int>(from_nv12->data[0][0]) - 235) <= 4);
+    }
+
+    // 4. Strong exception safety on invalid reinitialization & error handling
+    {
+        SoftwareScaler scaler;
+        ScaleSpec valid{ 32, 32, AV_PIX_FMT_YUV420P, 16, 16, AV_PIX_FMT_RGB24, SWS_BILINEAR, {} };
+        EXPECT(scaler.configure(valid));
+        EXPECT(scaler.reinit_count() == 1);
+
+        auto expect_invalid_arg = [](const auto& fn) {
+            bool threw = false;
+            try { fn(); } catch (const std::invalid_argument&) { threw = true; }
+            EXPECT(threw);
+        };
+
+        expect_invalid_arg([&]() {
+            ScaleSpec bad = valid;
+            bad.dst_width = 0;
+            scaler.configure(bad);
+        });
+        expect_invalid_arg([&]() {
+            ScaleSpec bad = valid;
+            bad.src_height = -16;
+            scaler.configure(bad);
+        });
+        expect_invalid_arg([&]() {
+            ScaleSpec bad = valid;
+            bad.src_format = AV_PIX_FMT_NONE;
+            scaler.configure(bad);
+        });
+        expect_invalid_arg([&]() {
+            ScaleSpec bad = valid;
+            bad.src_format = AV_PIX_FMT_CUDA;
+            scaler.configure(bad);
+        });
+        expect_invalid_arg([&]() {
+            ScaleSpec bad = valid;
+            bad.flags = 0;
+            scaler.configure(bad);
+        });
+        expect_invalid_arg([&]() {
+            (void)SoftwareScaler::parse_scaling_flags("not_a_real_filter");
+        });
+        expect_invalid_arg([&]() {
+            auto empty_src = make_frame();
+            auto dst = make_frame();
+            scaler.scale_frame(*empty_src, *dst, 16, 16, AV_PIX_FMT_RGB24);
+        });
+
+        // Previous valid context must remain intact after failed configure() calls
+        EXPECT(scaler.is_configured());
+        EXPECT(scaler.reinit_count() == 1);
+        EXPECT(scaler.spec() == valid);
+
+        // Parsing & describing valid flag names
+        EXPECT(SoftwareScaler::parse_scaling_flags("LANCZOS") == SWS_LANCZOS);
+        EXPECT(SoftwareScaler::parse_scaling_flags("bicubic") == SWS_BICUBIC);
+        EXPECT(SoftwareScaler::describe_scaling_flags(SWS_LANCZOS) == "SWS_LANCZOS");
+    }
+
+    // 5. Padded stride / linesize behavior (guard bytes must remain untouched)
+    {
+        constexpr int w = 16;
+        constexpr int h = 12;
+        constexpr int src_stride = w * 3 + 37;  // Deliberately unaligned extra padding
+        constexpr int dst_stride = w * 3 + 29;  // Deliberately padded output rows
+        constexpr uint8_t kGuard = 0xA5;
+
+        std::vector<uint8_t> src_buf(static_cast<std::size_t>(src_stride * h), kGuard);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                uint8_t* px = src_buf.data() + y * src_stride + x * 3;
+                px[0] = 40;
+                px[1] = 120;
+                px[2] = 200;
+            }
+        }
+        std::vector<uint8_t> dst_buf(static_cast<std::size_t>(dst_stride * h), kGuard);
+
+        SoftwareScaler scaler(ScaleSpec{ w, h, AV_PIX_FMT_RGB24, w, h, AV_PIX_FMT_RGB24, SWS_POINT, {} });
+        const uint8_t* src_data[4] = { src_buf.data(), nullptr, nullptr, nullptr };
+        const int src_linesize[4] = { src_stride, 0, 0, 0 };
+        uint8_t* dst_data[4] = { dst_buf.data(), nullptr, nullptr, nullptr };
+        const int dst_linesize[4] = { dst_stride, 0, 0, 0 };
+
+        const int out_h = scaler.scale(src_data, src_linesize, dst_data, dst_linesize);
+        EXPECT(out_h == h);
+
+        bool pixels_ok = true;
+        bool guard_ok = true;
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const uint8_t* px = dst_buf.data() + y * dst_stride + x * 3;
+                if (px[0] != 40 || px[1] != 120 || px[2] != 200) {
+                    pixels_ok = false;
+                }
+            }
+            for (int p = w * 3; p < dst_stride; ++p) {
+                if (dst_buf[static_cast<std::size_t>(y * dst_stride + p)] != kGuard) {
+                    guard_ok = false;
+                }
+            }
+        }
+        EXPECT(pixels_ok);
+        EXPECT(guard_ok);
+    }
+
+    // 6. Color metadata discipline (no silent guessing) + timestamp preservation + Limited->Full range
+    {
+        SoftwareScaler scaler;
+
+        // 6a. Unspecified input must stay unspecified (never guessed)
+        auto unspec = make_solid_yuv420p(32, 32, 100, 128, 128);
+        unspec->colorspace = AVCOL_SPC_UNSPECIFIED;
+        unspec->color_range = AVCOL_RANGE_UNSPECIFIED;
+        unspec->pts = 98765;
+        unspec->best_effort_timestamp = 98765;
+        ScaleReport r_unspec{};
+        auto dst_unspec = scaler.scale_to_new_frame(
+            *unspec, 16, 16, AV_PIX_FMT_YUV420P, SWS_BILINEAR, nullptr, &r_unspec);
+        EXPECT(!r_unspec.colorspace_details_applied);
+        EXPECT(dst_unspec->colorspace == AVCOL_SPC_UNSPECIFIED);
+        EXPECT(dst_unspec->color_range == AVCOL_RANGE_UNSPECIFIED);
+        EXPECT(dst_unspec->pts == 98765);
+        EXPECT(dst_unspec->best_effort_timestamp == 98765);
+
+        // 6b. Explicit BT.709 Limited -> Full range conversion + primaries/transfer preserved honestly
+        auto src_tv = make_solid_yuv420p(32, 32, 235, 128, 128);
+        src_tv->colorspace = AVCOL_SPC_BT709;
+        src_tv->color_range = AVCOL_RANGE_MPEG;
+        src_tv->color_primaries = AVCOL_PRI_BT709;
+        src_tv->color_trc = AVCOL_TRC_BT709;
+        src_tv->pts = 4242;
+        src_tv->flags = AV_FRAME_FLAG_KEY;
+
+        SwsColorConfig tv_to_pc{};
+        tv_to_pc.src_colorspace = AVCOL_SPC_BT709;
+        tv_to_pc.dst_colorspace = AVCOL_SPC_BT709;
+        tv_to_pc.src_range = AVCOL_RANGE_MPEG;
+        tv_to_pc.dst_range = AVCOL_RANGE_JPEG;
+
+        ScaleReport r_pc{};
+        auto dst_pc = scaler.scale_to_new_frame(
+            *src_tv, 32, 32, AV_PIX_FMT_YUV420P, SWS_BILINEAR, &tv_to_pc, &r_pc);
+        EXPECT(r_pc.colorspace_details_applied);
+        EXPECT(r_pc.colorspace_note.find("does not convert gamut") != std::string::npos);
+        EXPECT(dst_pc->pts == 4242);
+        EXPECT((dst_pc->flags & AV_FRAME_FLAG_KEY) != 0);
+        EXPECT(dst_pc->colorspace == AVCOL_SPC_BT709);
+        EXPECT(dst_pc->color_range == AVCOL_RANGE_JPEG);
+        EXPECT(dst_pc->color_primaries == AVCOL_PRI_BT709);
+        EXPECT(dst_pc->color_trc == AVCOL_TRC_BT709);
+        // Limited-range peak white (Y=235) expanded into full range should reach ~255
+        EXPECT(dst_pc->data[0][0] >= 250);
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -619,6 +862,7 @@ int main() {
         test_avio_throwing_stream_caught();
         test_mcp_allow_dir_sandbox();
         test_ffmpeg_logging_and_hw_fallback_diagnostics();
+        test_software_scaler_suite();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

@@ -11,6 +11,26 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.3.0] — Release Candidate (Pending Approval)
+
+### Added
+- **Reusable Modern C++20 RAII `SoftwareScaler`** ([`software_scaler.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/software_scaler.hpp), [`software_scaler.cpp`](./src/adapters/ffmpeg/src/software_scaler.cpp)):
+  - Wraps `SwsContext` with explicit `ScaleSpec` (input/output dimensions, `AVPixelFormat`, scaling flags defaulting to `SWS_BILINEAR`, and `SwsColorConfig`), zero global mutable state, and strong exception safety on lazy reinitialization.
+  - Uses `sws_alloc_context()` + `av_opt_set_int("src_range"/"dst_range")` + `sws_init_context()` + `sws_setColorspaceDetails()` so identical-size Limited(`tv`)↔Full(`pc`) YUV conversions are not silently bypassed by FFmpeg's `planarCopy` fast path.
+  - Validates dimensions (`> 0`), pixel formats (explicitly rejecting `AV_PIX_FMT_NONE`, unsupported formats, and GPU/HW pixel formats before `av_hwframe_transfer_data()`), scaling flags, and `sws_scale()` output slice height.
+  - Preserves timestamps (`pts`, `pkt_dts`, `best_effort_timestamp`, `duration`, `flags`, `pict_type`) and color metadata without silently guessing unspecified fields; reports `libswscale`'s non-conversion of color primaries and HDR transfer curves honestly via `ScaleReport::colorspace_note`.
+- **Example 08 (`08_sw_scale_colorspace`)** ([`examples/08_sw_scale_colorspace/`](./examples/08_sw_scale_colorspace/README.md)):
+  - Focused beginner-readable CLI scaling a decoded video frame or built-in `--synthetic` 320×240 BT.709 YUV420P color-bar frame, reporting before/after dimensions, pixel format, linesizes, timestamps, and color metadata (text & `--json`), plus `--flags`, `--src-cs`/`--dst-cs`, `--src-range`/`--dst-range`, linesize-safe `--save-png`, and `--demo-errors`.
+- **Unit Tests & Visual Diagram**:
+  - Added `test_software_scaler_suite()` in [`tests/unit_tests.cpp`](./tests/unit_tests.cpp) covering identity conversion & context reuse, downscale/upscale, pixel-format conversion (`YUV420P`/`RGB24`/`NV12`), reinitialization + strong exception safety, invalid parameter & HW-format rejection, padded `linesize` guard-byte safety, and color-metadata preservation / Limited→Full range expansion.
+  - Added [`docs/assets/diagrams/swscale-colorspace-flow.svg`](./docs/assets/diagrams/swscale-colorspace-flow.svg) and updated bilingual EN/KR docs (`examples/08_sw_scale_colorspace/README.md`, `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, `DESIGN-AND-IMPLEMENTATION.md`, `ROADMAP.md`, `README.md`, `README.ko.md`, `site/index.html`, `llms.txt`).
+
+### Changed
+- **Adapter Refactoring**: Unified ad-hoc `SwsContext` management across `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, and `FfmpegPlaybackSource` onto `SoftwareScaler`, copying HW frame color metadata on `av_hwframe_transfer_data()` in `FfmpegVideoDecoder` and checking `sws_scale()` return values consistently.
+- Unified candidate version strings to `0.3.0` across `CMakeLists.txt`, `version.hpp`, `server.json`, `packaging/mcpb/manifest.json`, `llms.txt`, and `site/index.html`.
+
+---
+
 ## [0.2.6] — 2026-12-24
 
 ### Added

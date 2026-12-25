@@ -127,7 +127,7 @@
     </header>
 
     <div class="hero">
-      <div class="pill">v0.2.6 · MIT · Modern C++20 · FFmpeg 7/8+ · SDL3 · Official MCP Registry</div>
+      <div class="pill">v0.3.0 · MIT · Modern C++20 · FFmpeg 7/8+ · SDL3 · Official MCP Registry</div>
       <h1>
         <span class="en">Task-Oriented C++20 FFmpeg 7/8+ Cookbook, SDL3 Player &amp; Native MCP Server</span>
         <span class="ko">완전 초보자를 위한 작업 중심 C++20 FFmpeg 7/8+ 가이드북 · SDL3 플레이어 · 네이티브 MCP</span>
@@ -209,7 +209,7 @@
         <tbody>
           <tr><td><strong>v0.1.x</strong></td><td>Clean Architecture C++20 Core (<code>01_media_info</code>, <code>02a</code>–<code>02c</code>, <code>03_audio_to_wav</code>) + Native C++20 MCP Server + CTest + Portable Win64 Release</td><td>Live</td></tr>
           <tr><td><strong>v0.2.x</strong></td><td>SDL3 Native Player &amp; OSD (<code>v0.2.0</code>), LGPL/MIT/Zlib Compliance &amp; SHA-256 Pinning (<code>v0.2.1</code>), Hardening &amp; Official MCP Registry (<code>v0.2.2</code>), HW Diagnostics + Beginner Docs Suite &amp; Cookbook Hub (<code>v0.2.3</code>–<code>v0.2.6</code>)</td><td>Live</td></tr>
-          <tr><td><strong>v0.3.x</strong></td><td>Colorspace metadata &amp; conversion accuracy (<code>08</code>), <code>libavfilter</code> audio filters (<code>09</code>) &amp; automated quality analysis (<code>10</code> + MCP)</td><td>Next</td></tr>
+          <tr><td><strong>v0.3.x</strong></td><td>RAII <code>SoftwareScaler</code> &amp; color metadata discipline (<code>08_sw_scale_colorspace</code> ✅ <code>v0.3.0</code>), <code>libavfilter</code> audio filters (<code>09</code>) &amp; filtergraph intro/analysis (<code>10a</code>/<code>10b</code> + MCP)</td><td>In Progress</td></tr>
           <tr><td><strong>v0.4.x–v0.6.x</strong></td><td>Integer timestamps &amp; injectable <code>IClock</code> (<code>v0.4</code>), GPU zero-copy/frame pool + single-pass enhancement shaders (<code>v0.5</code>), network diagnostics &amp; HTML reports (<code>v0.6</code>)</td><td>Planned</td></tr>
           <tr><td><strong>v0.9–v1.0.0</strong></td><td>Stable C++20 core API freeze, synthetic golden test corpus, fuzzing + <code>TSan</code>, <strong>v1.0.0 GA</strong></td><td>Planned</td></tr>
           <tr><td><strong>v1.1–v3.0</strong></td><td>Post-1.0 synchronized parallel playback (<code>v1.1</code>–<code>v1.3</code>), distributed cross-server frame-accurate sync + fault handling (<code>v2.0</code>), multi-projection edge blending/warping/color calibration (<code>v3.0</code>)</td><td>Vision</td></tr>
@@ -358,6 +358,15 @@
         href: REPO + "examples/07_sdl3_seek_resync/README.md",
         tags: ["sdl3", "sync", "hwaccel"],
         keywords: "seek resync av_seek_frame avcodec_flush_buffers swr_close pause preview"
+      },
+      {
+        titleEn: "08_sw_scale_colorspace — RAII SoftwareScaler & Color Metadata",
+        titleKo: "08_sw_scale_colorspace — RAII 소프트웨어 스케일링 & 색 메타데이터",
+        descEn: "Reusable libswscale RAII wrapper (sws_alloc_context + sws_init_context + sws_setColorspaceDetails), scaling flags, padded linesize safety, and honest gamut/HDR limits.",
+        descKo: "재사용형 libswscale RAII 래퍼, 스케일링 플래그 비교, 패딩 linesize 안전 복사, 미지정 색 메타데이터 임의 추정 금지 및 한계 고지.",
+        href: REPO + "examples/08_sw_scale_colorspace/README.md",
+        tags: ["beginner", "raii"],
+        keywords: "swscale libswscale sws_scale sws_alloc_context sws_setColorspaceDetails resize scale colorspace bt709 bt601 bt2020 range linesize lanczos bicubic bilinear"
       },
       {
         titleEn: "mff-mcp-server — Native C++20 MCP Server",

@@ -6,6 +6,7 @@ add_library(mff_adapter_ffmpeg STATIC
     src/ffmpeg_audio_decoder.cpp
     src/ffmpeg_png_sink.cpp
     src/ffmpeg_playback_source.cpp
+    src/software_scaler.cpp
 )
 add_library(mff::adapter_ffmpeg ALIAS mff_adapter_ffmpeg)
 

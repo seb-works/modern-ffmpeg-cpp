@@ -121,6 +121,7 @@ jobs:
              .\bin\02a_video_decode_png.exe path\to\video.mp4 .\out_png --timestamps 10,20,30 --max-width 1280
              .\bin\02b_hw_decode.exe path\to\video.mp4 --benchmark --frames 30
              .\bin\03_audio_to_wav.exe path\to\video.mp4 .\out_16k.wav --16k-mono --start 10 --max-sec 20
+             .\bin\08_sw_scale_colorspace.exe --synthetic --width 160 --height 120 --format rgb24 --flags lanczos
 
           2) SDL3 Native Player & Real-time OSD:
              .\bin\04_sdl3_video_render.exe path\to\video.mp4

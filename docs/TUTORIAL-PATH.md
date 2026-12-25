@@ -51,6 +51,14 @@ Every example in `examples/` intentionally keeps `main.cpp` free of FFmpeg heade
 
 ---
 
+### Track D — Software Scaling, Color Metadata & Analysis (`v0.3.x`)
+
+| Step | Example | Core FFmpeg APIs & Concepts Learned | Read These Implementation Files |
+|---|---|---|---|
+| **11** | [`08_sw_scale_colorspace`](../examples/08_sw_scale_colorspace/README.md) | RAII `SoftwareScaler`, `sws_alloc_context` + `sws_init_context`, `sws_setColorspaceDetails`, padded `linesize`, scaling flag trade-offs, no silent color guessing & `libswscale` gamut/HDR boundaries | [`software_scaler.hpp`](../src/adapters/ffmpeg/include/mff/adapters/ffmpeg/software_scaler.hpp) · [`software_scaler.cpp`](../src/adapters/ffmpeg/src/software_scaler.cpp) |
+
+---
+
 ## Part B — 단계별 학습 경로 (한국어)
 
 ![예제 01부터 07 및 mff-mcp-server까지 트랙 A(기초 디코딩), 트랙 B(HW 디코딩·커스텀 AVIO·MCP), 트랙 C(SDL3 네이티브 플레이어) 연결 구조와 3-파일 읽기 법칙을 보여주는 학습 경로 다이어그램](./assets/diagrams/tutorial-path-map.svg)
@@ -77,3 +85,5 @@ Every example in `examples/` intentionally keeps `main.cpp` free of FFmpeg heade
   8. [`05_sdl3_audio_output`](../examples/05_sdl3_audio_output/README.md): SDL3 `SDL_AudioStream` 실시간 오디오 출력 (`sdl3_audio_sink.cpp`)
   9. [`06_sdl3_av_sync`](../examples/06_sdl3_av_sync/README.md): 3-스레드 파이프라인 + 오디오 마스터 클럭 A/V 동기화 (`playback_engine.hpp`)
   10. [`07_sdl3_seek_resync`](../examples/07_sdl3_seek_resync/README.md): 세대(`serial`) 큐 플러시 + Seek/재동기화 + 일시정지 프리뷰 (`playback_engine.hpp`, `ffmpeg_playback_source.cpp`)
+- **트랙 D — 소프트웨어 스케일링 · 색 메타데이터 · 분석 (`v0.3.x`)**:
+  11. [`08_sw_scale_colorspace`](../examples/08_sw_scale_colorspace/README.md): RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), 패딩 `linesize` 안전 복사, 스케일링 플래그 비교, 미지정 색 메타데이터 임의 추정 금지 및 `libswscale` 한계 (`software_scaler.hpp`, `software_scaler.cpp`)
