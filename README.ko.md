@@ -60,12 +60,13 @@
 | 버전 | 핵심 목표 | 상태 |
 |---|---|---|
 | `v0.2.x` | 라이선스(`v0.2.1`), 보안·MCP(`v0.2.2`), HW 진단(`v0.2.3`), HW/개념/FAQ(`v0.2.4`), `TUTORIAL-PATH`+예제 10종 동등화+`check-docs` 게이트(`v0.2.5`), `COOKBOOK-INDEX`+Pages 검색+Topics(`v0.2.6`) | ✅ 완료 |
-| `v0.3.x` | **소프트웨어 스케일링·색 메타데이터 규율**(`08_sw_scale_colorspace` ✅ `v0.3.0`, 셰이더는 `v0.5`), `09_audio_filter_convert`, **필터 그래프 입문**(`10a_filtergraph_intro`: `libavfilter` `scale`/`format`), `10b_filtergraph_analysis` + JSON/CSV + MCP `analyze_video_quality` *(초보자 문서 템플릿 적용)* | 🚧 진행 중 |
-| `v0.4.x` | 정수 `int64_t` PTS/`Rational` 타임스탬프, `IClock` 추상화, **인코딩·먹싱 입문**(`10c_encode_mux`: 프레임 인코딩→먹싱·비트레이트·GOP, 초보자 문서 템플릿 적용), 패킷/GOP 타임라인, 프레임 스텝(`.`), HW/SW & Seek 벤치마크 | 📋 예정 |
+| `v0.3.x` | `08_sw_scale_colorspace` ✅ `v0.3.0`; **`v0.3.1`** (`FfmpegMediaProbe` 색/VFR/사이드데이터 + MCP `diagnose_media`/`inspect_hw_capabilities`/`hw_attempts` + Ubuntu `ASan`/`UBSan` CI); `09_audio_filter_convert`; `10a_filtergraph_intro`; `10b_filtergraph_analysis` (`PASS`/`WARN`/`FAIL` QC JSON + MCP) + `MEMORY-AND-CRASH-DEBUGGING.md` | 🚧 진행 중 |
+| `v0.4.x` | 정수 `int64_t` PTS/`Rational` 타임스탬프, `IClock` 추상화, `10c_encode_mux` (**SW + HW 인코딩 `nvenc`/`vaapi`/`videotoolbox` 비교**), 패킷/GOP 타임라인, 프레임 스텝(`.`), HW/SW & Seek 벤치마크 + `SYNC-AND-DRIFT-GUIDE.md` *(일반 플레이어 편의 UX는 `v0.7`~`v0.8` 후순위 이동)* | 📋 예정 |
 | `v0.5.x` | 다중 인스턴스 대비 프레임 풀 & GPU 제로카피 추상화, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (단일 패스 YUV→RGB·레인지·프라이머리/톤매핑 + 강도 조절형 **시간축 노이즈 제거[YUV] → 디블로킹 → CAS 계열 샤프닝[RGB]**, Quadro P620급 실시간 목표) | 📋 예정 |
-| `v0.6.x` | 네트워크 진단(`AVIOInterruptCB`, RTSP/HLS 재연결, 손상/불연속 검출) + 자립형 HTML 리포트 | 📋 예정 |
-| `v0.7`~`v0.8` | 실사용자 피드백·이슈·수요 기반 우선 기능 확장 | 📋 예정 |
-| `v0.9`~`v1.0` | 안정 C++20 코어 API 동결, 합성 골든 테스트 코퍼스, 퍼징 + `TSan`, **`v1.0.0` GA 완성** | 📋 예정 |
+| `v0.6.x` | 네트워크 진단(`AVIOInterruptCB`, RTSP/HLS 재연결, 손상/불연속 검출)을 통합 **`mff-qc` CLI**(프로브+품질+타임라인+네트워크 헬스+`PASS`/`WARN`/`FAIL`+파일명 마스킹 포함 자립형 HTML/MD 리포트+MCP `diagnose_media`)로 완성 | 📋 예정 |
+| `v0.7.x` | **HLS/ABR 프리셋·매니페스트 점검기**(`HLS-NVENC-PRESET-GUIDE.md`), Linux x64 CLI 릴리스 아카이브·공식 `Dockerfile`, 공개 샘플 진단 리포트 3종(HW 폴백·QC HTML·벤치마크) | 📋 예정 |
+| `v0.8.x` | 커뮤니티 피드백·이슈 기반 개선 + `v0.4.x`에서 후순위 이동한 일반 플레이어 편의 기능(전체화면·배속·오디오 트랙 전환) 선택 반영 | 📋 예정 |
+| `v0.9`~`v1.0` | 안정 C++20 코어 API 동결, 합성 골든 테스트 코퍼스, 퍼징 + `TSan`, **`v1.0.0` GA 완성** *(명시적 비목표는 [ROADMAP.md](./ROADMAP.md) 참고)* | 📋 예정 |
 
 ### `v1.0` 이후 후속 비전 — 병렬 · 분산 · 멀티프로젝션 동기화 재생 (`v1.1` ~ `v3.0`)
 **1순위 품질 기준: 여러 화면이 마치 한 장처럼 렌더링되는 프레임 정확 동기화**(멀티프로젝션·미디어 아트 시스템 급 상용제품 수준 목표)를 향해, **하나의 엔진 인스턴스가 `SyncCoordinator` 1개와 `StreamSession` 여러 개를 관리**하는 4계층 구조(**소스 → 세션 → 렌더링 → 분산 계층**)로 확장합니다:

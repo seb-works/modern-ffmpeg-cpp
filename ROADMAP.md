@@ -28,20 +28,24 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [x] **`v0.2.5`**: `docs/TUTORIAL-PATH.md`, standardized bilingual example READMEs (`01`–`07` + `mcp_server`) with direct FFmpeg source links & Prev/Next navigation, expanded `check-docs.mjs` gates
 - [x] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` task/API reverse index, `site/index.html` search & tag filter hub, expanded GitHub topics
 
-### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Filter Graph Intro, Audio Filters & Quality Analysis
+### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Diagnostic Foundations, Filter Graphs & Quality Analysis
 - [x] **`v0.3.0` — `08_sw_scale_colorspace` (Software Scaling & Color Metadata Discipline)**: Reusable RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), refactored across all FFmpeg adapters, explicit pixel-format/scaling-flag selection, padded `linesize` safety, no silent guessing of unspecified color metadata, honest reporting of `libswscale` gamut/HDR limits + `--synthetic` / `--demo-errors` / `--json` CLI & unit tests *(GPU shader execution is handled in `v0.5.x`)*
+- [ ] **`v0.3.1` — Probe/MCP Diagnostic Expansion & Early Sanitizer CI**:
+  - Expand `FfmpegMediaProbe` (`VideoStreamInfo`) with color metadata, bit depth, profile/level, VFR detection (`r_frame_rate` vs `avg_frame_rate`), `field_order`, and rotation/HDR10 side data
+  - Expand `mff-mcp-server`: expose the new probe fields in `probe_media`, expose `hw_device` and `hw_attempts` in `extract_keyframes`, and add `diagnose_media` and `inspect_hw_capabilities` tools
+  - Add an Ubuntu `ASan` + `UBSan` CI job early for continuous memory-safety and undefined-behavior verification
 - [ ] **`09_audio_filter_convert`**: `SwrContext` (`5.1 → Stereo`) + `libavfilter` audio filter graphs (`loudnorm`, `atempo`, `volume`)
 - [ ] **`10a_filtergraph_intro` (Filter Graph Intro — Beginner Template)**: Step-by-step `libavfilter` graph construction (`avfilter_graph_alloc`, `buffersrc` → `scale`/`format` conversion → `buffersink`) as a beginner on-ramp before quality analysis *(follows the standardized EN/KR tutorial template with `src/adapters/` links and `TUTORIAL-PATH`/`COOKBOOK-INDEX` integration)*
-- [ ] **`10b_filtergraph_analysis`**: `libavfilter` frame/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) with versioned JSON & CSV report export
-- [ ] **MCP Expansion**: Expose `analyze_video_quality` and anomaly detection tools in `mff-mcp-server`
+- [ ] **`10b_filtergraph_analysis`**: `libavfilter` frame/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) with **rule-based QC evaluation (`PASS`/`WARN`/`FAIL` JSON schema)**, JSON/CSV report export, and MCP `analyze_video_quality`
+- [ ] **Memory & Crash Debugging Guide (`docs/MEMORY-AND-CRASH-DEBUGGING.md`, EN/KR)**: Practical guide to diagnosing and preventing common C++ `libav*` memory leaks, lifetime bugs, and sanitizer findings
 
-### 🎯 `v0.4.x` — Integer Timestamps, Encoding/Muxing Intro, Timeline Inspection, Frame-Stepping & Benchmarks
+### 🎯 `v0.4.x` — Integer Timestamps, Encoding/Muxing (SW+HW), Timeline Inspection, Sync Guide & Benchmarks
 - [ ] **Integer Timestamp Model**: Introduce exact `int64_t` PTS/DTS + `Rational` `time_base` across `mff::domain` (with `pts_sec()` helper) for frame-accurate VFR/B-frame accuracy
 - [ ] **Clock Abstraction for Multi-Instance Sync**: Design `IClock` / injectable shared master clock so multiple independent `PlaybackEngine` instances can synchronize cleanly later without core rewrites
-- [ ] **`10c_encode_mux` (Encoding & Muxing Intro — Beginner Template)**: Beginner frame-encoding → container-muxing example (`avcodec_send_frame`/`avcodec_receive_packet`, codec parameters, bitrate & GOP configuration, `av_packet_rescale_ts` built on integer timestamps, `av_interleaved_write_frame`) *(follows the standardized EN/KR tutorial template with `src/adapters/` links and `TUTORIAL-PATH`/`COOKBOOK-INDEX` integration)*
+- [ ] **`10c_encode_mux` (Encoding & Muxing Intro — Beginner Template + HW Encoding)**: Beginner frame-encoding → container-muxing example (`avcodec_send_frame`/`avcodec_receive_packet`, codec parameters, bitrate & GOP configuration, `av_packet_rescale_ts` built on integer timestamps, `av_interleaved_write_frame`), including **hardware encoding options (`nvenc`/`vaapi`/`videotoolbox`) and SW vs HW comparison** *(follows the standardized EN/KR tutorial template with `src/adapters/` links and `TUTORIAL-PATH`/`COOKBOOK-INDEX` integration)*
 - [ ] **Packet/Frame/GOP Timeline & Side Data**: Export packet/frame/GOP/bitrate timelines (JSON/CSV) and side data (rotation, HDR10/Mastering Display) + MCP `inspect_timeline`
-- [ ] **Analysis Player UX**: Frame step (`.`), playback speed control, audio track switching, fullscreen (`F`)
-- [ ] **Benchmarks**: Reproducible HW vs SW decode & Seek accuracy benchmark CLI (`--json`)
+- [ ] **Analysis Player UX**: Frame step (`.`) *(general player convenience UX — fullscreen `F`, playback speed control, audio track switching — is kept and deferred to `v0.7`–`v0.8` candidates)*
+- [ ] **Benchmarks & Sync Architecture Guide**: Reproducible HW vs SW decode & Seek accuracy benchmark CLI (`--json`) + bilingual `docs/SYNC-AND-DRIFT-GUIDE.md` (synchronization & drift architecture guide with empirical benchmark measurements)
 
 ### 🎨 `v0.5.x` — GPU Zero-Copy Path, Frame Pool & 10-bit/HDR `SDL_GPU` Shaders
 - [ ] **Multi-Instance-Ready Frame Pool & GPU Surface Abstraction**: Replace per-frame CPU `std::vector` allocations with reusable buffer pools and opaque GPU surface handles designed for both single-stream and future parallel multi-stream playback
@@ -50,18 +54,33 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
   - Filter order & domains: **Temporal Denoise (YUV domain) → Deblocking (YUV domain) → Contrast-Adaptive Sharpening (CAS-style, RGB domain)**
   - Performance & control: lightweight filters designed to run in real time even on entry-level GPUs (**Quadro P620-class**), with per-stage **tunable strength** controls
 
-### 🌐 `v0.6.x` — Network Streaming Diagnostics & Self-Contained HTML Reports
+### 🌐 `v0.6.x` — Network Diagnostics & Unified Diagnostic/QC CLI (`mff-qc`)
 - [ ] **Cancellation & Network Diagnostics**: Unified `CancellationToken` ↔ `AVIOInterruptCB`, RTSP/HLS/HTTP auto-reconnect, packet loss / PTS-DTS discontinuity / decode corruption detection
-- [ ] **Self-Contained HTML Diagnostic Report**: Single-file browser-viewable report (no external CDN) plotting bitrate, GOP, A/V drift, and detected anomalies
+- [ ] **Unified Diagnostic & QC CLI (`mff-qc`) + Self-Contained Reports**: Consolidate probe + quality analysis + timeline + network health check + rule-based `PASS`/`WARN`/`FAIL` evaluation into a single CLI outputting **self-contained HTML and Markdown diagnostic reports** (zero external CDN, including a filename masking option for safe log/report sharing), integrated with MCP `diagnose_media`
 
-### 🧩 `v0.7.x` – `v0.8.x` — User-Driven Refinements & Prioritized Extensions
+### 🧰 `v0.7.x` — HLS/ABR Preset Checker, Linux CLI/Docker Packaging & Sample Reports
+- [ ] **HLS/ABR Preset & Manifest Checker**: Inspect HLS manifests and segments for GOP/keyframe alignment, bitrate ladder sanity, and colorspace tags, paired with bilingual `docs/HLS-NVENC-PRESET-GUIDE.md`
+- [ ] **Cross-Platform CLI Packaging**: Portable Linux x64 CLI release archive and official `Dockerfile` for reproducible CI, server, and MCP environments
+- [ ] **Public Sample Diagnostic Reports (3 Sets)**: Reproducible reference reports generated from synthetic media (HW fallback diagnostic, QC HTML report, and HW vs SW / Seek benchmark)
+
+### 🧩 `v0.8.x` — Community-Driven Refinements & Deferred Player Convenience UX
 - [ ] Prioritized features, format/codec edge-case fixes, and analysis/MCP improvements driven directly by community feedback, GitHub Issues, and real-world usage metrics
+- [ ] Selective inclusion of general player convenience UX deferred from `v0.4.x` (fullscreen `F`, playback speed control, audio track switching)
 
 ### 🏁 `v0.9.x` – `v1.0.0` — Stable Core API Freeze, Golden Corpus & Fuzzing (GA)
 - [ ] Freeze SemVer-stable C++20 core headers (`mff::domain`, `mff::application`) and structured `ErrorCode`/result boundary
 - [ ] Synthetic deterministic test corpus (VFR, B-frame, 10-bit BT.709/2020, 5.1 audio, black/silence/corrupted segments) with golden JSON regression tests
 - [ ] Fuzzing harnesses (`MiniJsonParser`, custom `AVIO` paths) + `TSan` concurrency verification
 - [ ] **`v1.0.0` GA Release** with complete architecture/migration documentation
+
+### 🚫 Non-Goals (Explicitly Out of Scope)
+To keep the framework focused, maintainable, and true to its Clean Architecture C++20 mission, the following are intentionally **not** goals of `modern-ffmpeg-cpp`:
+- **GUI batch video converter desktop apps** (general consumer transcoding GUIs)
+- **Automated short-form / subtitle generator tools** (consumer social-media video generators)
+- **DRM integration** (Widevine, FairPlay, PlayReady)
+- **Hosted cloud SaaS or always-on managed API servers** (the project ships as local C++20 libraries, standalone CLIs, and local `stdio` MCP binaries)
+- **Exhaustive coverage of legacy or obscure codecs** (focus remains on modern mainstream codecs/containers such as H.264/HEVC/AV1/VP9, AAC/Opus/PCM, MP4/MKV/TS/HLS/RTSP)
+- **Implementing codecs from scratch or building a full non-linear video editor (NLE)**
 
 ### 🚀 Post-`v1.0` Vision: Synchronized Parallel, Distributed & Multi-Projection Playback (`v1.1` – `v3.0`)
 
@@ -116,18 +135,24 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - [x] **`v0.2.5`**: `docs/TUTORIAL-PATH.md` 신설, 예제 README 10종 표준 템플릿 영/한 동등화(FFmpeg 코드 직링크·Prev/Next), `check-docs.mjs` 확장 게이트
 - [x] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` 작업·API 역색인 신설, `site/index.html` 검색·태그 필터 허브 최신화, GitHub Topics 확충
 
-### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 필터 그래프 입문 · 오디오 필터 · 자동 품질 분석
+### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 진단 기반 · 필터 그래프 · 자동 품질 분석
 - [x] **`v0.3.0` — `08_sw_scale_colorspace`** (**소프트웨어 스케일링 & 색 메타데이터 규율**: 재사용형 RAII `SoftwareScaler`, 어댑터 통합 리팩터링, 명시적 픽셀 포맷·스케일링 플래그·패딩 `linesize` 안전 처리, 미지정 색 메타데이터 임의 추정 금지 및 `libswscale` 색역/HDR 한계 고지 + `--synthetic`/`--demo-errors`/`--json` CLI & 단위 테스트; GPU 셰이더 수행은 `v0.5.x`)
+- [ ] **`v0.3.1` — 프로브/MCP 진단 확장 & `ASan`+`UBSan` CI 조기 도입**:
+  - `FfmpegMediaProbe` 확장: 색공간 메타데이터, 색심도(`bit_depth`), `profile`/`level`, VFR 탐지(`r_frame_rate` vs `avg_frame_rate`), `field_order`, 회전/HDR10 사이드데이터
+  - `mff-mcp-server` 진단 확장: `probe_media`에 위 항목 반영, `extract_keyframes`에 `hw_device`·`hw_attempts` 노출, `diagnose_media`·`inspect_hw_capabilities` 도구 추가
+  - Ubuntu `ASan` + `UBSan` CI 잡 조기 도입 (메모리 안전성·미정의 동작 지속 검증)
 - [ ] `09_audio_filter_convert` (`5.1 → Stereo`, `loudnorm`, `atempo`)
 - [ ] **`10a_filtergraph_intro` (필터 그래프 입문 — 초보자 문서 템플릿 적용)**: `libavfilter` 그래프 구성(`avfilter_graph_alloc`, `buffersrc` → `scale`/`format` 변환 → `buffersink`) 단계별 입문 예제 *(영/한 Part A·B, `src/adapters/` 직링크, `TUTORIAL-PATH`/`COOKBOOK-INDEX` 연동)*
-- [ ] `10b_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) + JSON/CSV 리포트 + MCP `analyze_video_quality`
+- [ ] `10b_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) — **규칙 기반 QC 판정(`PASS`/`WARN`/`FAIL`) JSON 스키마 선반영** + JSON/CSV 리포트 + MCP `analyze_video_quality`
+- [ ] `docs/MEMORY-AND-CRASH-DEBUGGING.md` (영/한): C++ `libav*` 메모리 누수·수명 오류·크래시 실무 디버깅 가이드
 
-### 🎯 `v0.4.x` — 정수 타임스탬프 · 인코딩/먹싱 입문 · 타임라인 · 프레임 스텝 · 벤치마크
+### 🎯 `v0.4.x` — 정수 타임스탬프 · 인코딩/먹싱(SW+HW) · 타임라인 · 동기화 가이드 · 벤치마크
 - [ ] 정수 `int64_t` PTS/DTS + `Rational` `time_base` 모델 도입
 - [ ] **병렬 재생 확장을 고려한 클럭 추상화(`IClock` 외부 마스터 클럭 주입 구조)** 정리
-- [ ] **`10c_encode_mux` (인코딩·먹싱 입문 — 초보자 문서 템플릿 적용)**: 프레임 인코딩 → 컨테이너 먹싱(`avcodec_send_frame`/`avcodec_receive_packet`, 코덱 파라미터·비트레이트·GOP 설정, 정수 타임스탬프 기반 `av_packet_rescale_ts` · `av_interleaved_write_frame`) *(영/한 Part A·B, `src/adapters/` 직링크, `TUTORIAL-PATH`/`COOKBOOK-INDEX` 연동)*
+- [ ] **`10c_encode_mux` (인코딩·먹싱 입문 — 초보자 문서 템플릿 + HW 인코딩)**: 프레임 인코딩 → 컨테이너 먹싱(`avcodec_send_frame`/`avcodec_receive_packet`, 코덱 파라미터·비트레이트·GOP 설정, 정수 타임스탬프 기반 `av_packet_rescale_ts` · `av_interleaved_write_frame`), **HW 인코딩(`nvenc`/`vaapi`/`videotoolbox`) 옵션 및 SW 비교 포함** *(영/한 Part A·B, `src/adapters/` 직링크, `TUTORIAL-PATH`/`COOKBOOK-INDEX` 연동)*
 - [ ] 패킷/프레임/GOP/비트레이트 타임라인 및 사이드데이터(회전·HDR10) 덤프 + MCP `inspect_timeline`
-- [ ] 플레이어 프레임 스텝(`.`), 배속, 오디오 트랙 전환, 전체화면(`F`) + HW vs SW & Seek 정확도 벤치마크 CLI
+- [ ] 플레이어 프레임 스텝(`.`) *(일반 플레이어 편의 UX — 전체화면 `F`, 배속, 오디오 트랙 전환 등 — 은 삭제하지 않고 `v0.7`~`v0.8` 후보로 후순위 이동)*
+- [ ] HW vs SW & Seek 정확도 벤치마크 CLI + 영/한 `docs/SYNC-AND-DRIFT-GUIDE.md` (동기화·드리프트 아키텍처 가이드 및 실측 벤치마크)
 
 ### 🎨 `v0.5.x` — GPU 제로카피 · 프레임 풀 · 10-bit/HDR `SDL_GPU` 셰이더 & 화질 개선 체인
 - [ ] **다중 인스턴스 병렬 재생을 고려한 프레임 풀(Frame Pool)** 및 불투명 GPU 표면 핸들 추상화
@@ -137,14 +162,30 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
   - **화질 개선 필터 체인**: **시간축 노이즈 제거(YUV 도메인) → 디블로킹(YUV 도메인) → 적응형 샤프닝(CAS 계열, RGB 도메인)**을 색공간 변환과 **같은 셰이더 패스**에서 수행
   - **성능·제어 목표**: 저사양 GPU(**Quadro P620급**)에서도 실시간 동작하는 가벼운 필터 위주 설계 및 단계별 **강도 조절 가능**
 
-### 🌐 `v0.6.x` — 네트워크 진단 · 자립형 HTML 리포트
-- [ ] `CancellationToken` ↔ `AVIOInterruptCB` 통합, RTSP/HLS/HTTP 자동 재연결, 패킷 손실·PTS/DTS 불연속·손상 프레임 검출, 단일 파일 HTML 진단 리포트
+### 🌐 `v0.6.x` — 네트워크 진단 · 통합 진단/QC CLI (`mff-qc`) 및 자립형 리포트
+- [ ] `CancellationToken` ↔ `AVIOInterruptCB` 통합, RTSP/HLS/HTTP 자동 재연결, 패킷 손실·PTS/DTS 불연속·손상 프레임 검출
+- [ ] **통합 진단·QC CLI (`mff-qc`)**: 프로브 + 품질 분석 + 타임라인 + 네트워크 헬스체크 + 규칙 기반 `PASS`/`WARN`/`FAIL` 판정 + **자립형 HTML/Markdown 진단 리포트(파일명 마스킹 옵션 포함)** 통합 및 MCP `diagnose_media` 연동
 
-### 🧩 `v0.7.x` ~ `v0.8.x` — 사용자 요구 기반 확장
-- [ ] 커뮤니티 피드백·GitHub 이슈·실사용 지표에 따라 우선순위가 높은 기능·포맷 대응·분석/MCP 개선 집중 반영
+### 🧰 `v0.7.x` — HLS/ABR 프리셋 점검기 · Linux CLI/Docker 패키징 · 공개 샘플 리포트
+- [ ] **HLS/ABR 프리셋·매니페스트 점검기** (GOP·키프레임 정렬, 비트레이트 래더, 색공간 태그 검사) + 영/한 `docs/HLS-NVENC-PRESET-GUIDE.md`
+- [ ] **Linux x64 CLI 릴리스 아카이브 & 공식 `Dockerfile`** (서버·CI·MCP 재현 배포 지원)
+- [ ] **공개 샘플 진단 리포트 3종** (합성 테스트 영상 기반 HW 폴백 진단, QC HTML 리포트, 벤치마크 리포트)
+
+### 🧩 `v0.8.x` — 커뮤니티 피드백 및 후순위 플레이어 편의 기능 선택 반영
+- [ ] 커뮤니티 피드백·GitHub 이슈·실사용 지표 기반 우선 기능·포맷/엣지케이스 개선
+- [ ] `v0.4.x`에서 후순위 이동한 일반 플레이어 편의 기능(전체화면 `F`, 배속, 오디오 트랙 전환 등) 선택 반영
 
 ### 🏁 `v0.9.x` ~ `v1.0.0` — 코어 API 동결 · 골든 테스트 코퍼스 · 퍼징 (GA)
 - [ ] SemVer 기준 C++20 코어 API 및 에러 모델 동결, 합성 테스트 코퍼스 + 골든 JSON 회귀 테스트, 파서/AVIO 퍼징 + `TSan` 검증 후 **`v1.0.0` GA 완성**
+
+### 🚫 비목표 (명시적 범위 제외)
+프로젝트의 클린 아키텍처 C++20 정체성과 유지보수성을 지키기 위해 아래 영역은 명시적으로 다루지 않습니다:
+- **GUI 일괄 변환기 데스크톱 앱** (일반 소비자용 GUI 변환기)
+- **쇼츠·자막 자동 생성 툴** (SNS 숏폼 자동 제작기)
+- **DRM 연동** (Widevine, FairPlay, PlayReady)
+- **클라우드 SaaS · 상시 운영 API 서버** (로컬 C++20 라이브러리·단독 CLI·로컬 `stdio` MCP 바이너리 원칙 유지)
+- **구형·비표준 코덱 전수 대응** (H.264/HEVC/AV1/VP9, AAC/Opus/PCM, MP4/MKV/TS/HLS/RTSP 등 현대 표준 포맷 중심)
+- **코덱 자체 구현 및 범용 비선형 영상 편집기(NLE)**
 
 ### 🚀 `v1.0` 이후 후속 비전: 병렬 · 분산 · 멀티프로젝션 동기화 재생 (`v1.1` ~ `v3.0`)
 
