@@ -51,16 +51,16 @@
 | 2-3 | [`06_sdl3_av_sync`](./examples/06_sdl3_av_sync) | 멀티스레드 큐 + **오디오 마스터 클럭 기준** 비디오/오디오 동기화 | ✅ 완료 |
 | 2-4 | [`07_sdl3_seek_resync`](./examples/07_sdl3_seek_resync) | **탐색(Seek) 및 재동기화** (`av_seek_frame` + `avcodec_flush_buffers` + 클럭 리셋) | ✅ 완료 |
 
-### Release `v0.3.0` (RC) — 소프트웨어 스케일링 & 색 메타데이터 규율 (`libswscale` RAII)
+### Release `v0.3.0` — 소프트웨어 스케일링 & 색 메타데이터 규율 (`libswscale` RAII)
 | # | 예제 | 학습 및 구현 내용 | 상태 |
 |---|---|---|---|
-| 3-1 | [`08_sw_scale_colorspace`](./examples/08_sw_scale_colorspace) | 재사용형 RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), 스케일링 플래그 비교, 패딩 `linesize` 안전 복사, 정직한 색 메타데이터 처리 및 `libswscale` 한계 | ✅ 준비 완료 (v0.3.0 RC) |
+| 3-1 | [`08_sw_scale_colorspace`](./examples/08_sw_scale_colorspace) | 재사용형 RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), 스케일링 플래그 비교, 패딩 `linesize` 안전 복사, 정직한 색 메타데이터 처리 및 `libswscale` 한계 | ✅ 완료 |
 
 ### Release `v0.3.x` ~ `v1.0.0` — `v1.0` 완성 로드맵 (분석 · 정밀도 · GPU · 안정성)
 | 버전 | 핵심 목표 | 상태 |
 |---|---|---|
 | `v0.2.x` | 라이선스(`v0.2.1`), 보안·MCP(`v0.2.2`), HW 진단(`v0.2.3`), HW/개념/FAQ(`v0.2.4`), `TUTORIAL-PATH`+예제 10종 동등화+`check-docs` 게이트(`v0.2.5`), `COOKBOOK-INDEX`+Pages 검색+Topics(`v0.2.6`) | ✅ 완료 |
-| `v0.3.x` | **소프트웨어 스케일링·색 메타데이터 규율**(`08_sw_scale_colorspace` ✅ `v0.3.0` RC, 셰이더는 `v0.5`), `09_audio_filter_convert`, **필터 그래프 입문**(`10a_filtergraph_intro`: `libavfilter` `scale`/`format`), `10b_filtergraph_analysis` + JSON/CSV + MCP `analyze_video_quality` *(초보자 문서 템플릿 적용)* | 🚧 진행 중 |
+| `v0.3.x` | **소프트웨어 스케일링·색 메타데이터 규율**(`08_sw_scale_colorspace` ✅ `v0.3.0`, 셰이더는 `v0.5`), `09_audio_filter_convert`, **필터 그래프 입문**(`10a_filtergraph_intro`: `libavfilter` `scale`/`format`), `10b_filtergraph_analysis` + JSON/CSV + MCP `analyze_video_quality` *(초보자 문서 템플릿 적용)* | 🚧 진행 중 |
 | `v0.4.x` | 정수 `int64_t` PTS/`Rational` 타임스탬프, `IClock` 추상화, **인코딩·먹싱 입문**(`10c_encode_mux`: 프레임 인코딩→먹싱·비트레이트·GOP, 초보자 문서 템플릿 적용), 패킷/GOP 타임라인, 프레임 스텝(`.`), HW/SW & Seek 벤치마크 | 📋 예정 |
 | `v0.5.x` | 다중 인스턴스 대비 프레임 풀 & GPU 제로카피 추상화, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (단일 패스 YUV→RGB·레인지·프라이머리/톤매핑 + 강도 조절형 **시간축 노이즈 제거[YUV] → 디블로킹 → CAS 계열 샤프닝[RGB]**, Quadro P620급 실시간 목표) | 📋 예정 |
 | `v0.6.x` | 네트워크 진단(`AVIOInterruptCB`, RTSP/HLS 재연결, 손상/불연속 검출) + 자립형 HTML 리포트 | 📋 예정 |

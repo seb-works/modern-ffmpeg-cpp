@@ -11,7 +11,7 @@ All notable changes to this project are documented in this file.
 
 ---
 
-## [0.3.0] — Release Candidate (Pending Approval)
+## [0.3.0] — 2026-12-25
 
 ### Added
 - **Reusable Modern C++20 RAII `SoftwareScaler`** ([`software_scaler.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/software_scaler.hpp), [`software_scaler.cpp`](./src/adapters/ffmpeg/src/software_scaler.cpp)):
@@ -27,7 +27,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 - **Adapter Refactoring**: Unified ad-hoc `SwsContext` management across `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, and `FfmpegPlaybackSource` onto `SoftwareScaler`, copying HW frame color metadata on `av_hwframe_transfer_data()` in `FfmpegVideoDecoder` and checking `sws_scale()` return values consistently.
-- Unified candidate version strings to `0.3.0` across `CMakeLists.txt`, `version.hpp`, `server.json`, `packaging/mcpb/manifest.json`, `llms.txt`, and `site/index.html`.
+- Unified version strings to `0.3.0` across `CMakeLists.txt`, `version.hpp`, `server.json`, `packaging/mcpb/manifest.json`, `llms.txt`, and `site/index.html`.
 
 ---
 

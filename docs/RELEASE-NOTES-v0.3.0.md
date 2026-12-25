@@ -1,6 +1,6 @@
-# Release Notes — `modern-ffmpeg-cpp v0.3.0` (Release Candidate)
+# Release Notes — `modern-ffmpeg-cpp v0.3.0`
 
-> **Status**: Release Candidate (Pending Approval) · **Planned Branch**: `release/v0.3.0` · **Planned Tag**: `v0.3.0`
+> **Release Date**: 2026-12-25 · **Branch**: `release/v0.3.0` · **Tag**: `v0.3.0`
 
 ## Highlights
 
@@ -19,7 +19,7 @@
 
 ## Choosing This Version
 
-- **Portable Win64 binary (no compiler)**: download `modern-ffmpeg-cpp-v0.3.0-win64.zip` from this release (once published).
+- **Portable Win64 binary (no compiler)**: download `modern-ffmpeg-cpp-v0.3.0-win64.zip` from this release.
 - **Version branch (hotfixes only)**:
   ```bash
   git clone -b release/v0.3.0 https://github.com/seb-works/modern-ffmpeg-cpp.git
