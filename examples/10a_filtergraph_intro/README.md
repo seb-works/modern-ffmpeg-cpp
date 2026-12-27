@@ -1,6 +1,6 @@
 # Example 10a: `10a_filtergraph_intro`
 
-> Prev: [`09_audio_filter_convert`](../09_audio_filter_convert/README.md) · Next: [`mff-mcp-server`](../mcp_server/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
+> Prev: [`09_audio_filter_convert`](../09_audio_filter_convert/README.md) · Next: [`10b_filtergraph_analysis`](../10b_filtergraph_analysis/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
 
 A step-by-step **complete-beginner introduction to FFmpeg's `libavfilter` video filter graph** (`avfilter_graph_alloc` → `buffer` → `scale`/`format` → `buffersink` → EOF flush) wrapped in a reusable, zero-leak C++20 RAII class (`VideoFilterGraph`).
 

@@ -6,6 +6,7 @@
 #include "mff/adapters/ffmpeg/ffmpeg_logging.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_media_probe.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_quality_analyzer.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/adapters/ffmpeg/software_scaler.hpp"
 #include "mff/adapters/ffmpeg/video_filter_graph.hpp"
@@ -1123,6 +1124,78 @@ void test_video_filter_graph() {
     }
 }
 
+void test_quality_analysis_and_mcp_qc() {
+    using namespace mff::adapters::ffmpeg;
+    using namespace mff::domain;
+
+    // 1. Pure-domain baseline QC evaluator rules (PASS, WARN, FAIL)
+    {
+        MediaQualityReport r;
+        r.uri = "unit-pass";
+        r.video.present = true;
+        r.video.frames_analyzed = 60;
+        r.video.duration_sec = 2.0;
+        r.video.black_ratio = 0.0;
+        r.video.freeze_ratio = 0.0;
+        r.video.mean_brng = 0.0;
+        r.audio.present = true;
+        r.audio.frames_analyzed = 50;
+        r.audio.duration_sec = 2.0;
+        r.audio.integrated_lufs = -16.0;
+        r.audio.true_peak_dbtp = -2.0;
+        r.audio.silence_ratio = 0.0;
+        evaluate_baseline_qc(r);
+        EXPECT(r.overall_status == QcStatus::Pass);
+
+        r.audio.true_peak_dbtp = 0.5;  // clipping -> FAIL
+        evaluate_baseline_qc(r);
+        EXPECT(r.overall_status == QcStatus::Fail);
+    }
+
+    // 2. Synthetic libavfilter analysis (0.5s black+silence, 1.5s color bars+tone)
+    {
+        FfmpegQualityAnalyzer analyzer;
+        QualityAnalyzeOptions opts;
+        opts.collect_frame_samples = true;
+        const auto report = analyzer.analyze_synthetic(opts);
+        EXPECT(report.schema_version == "1.0");
+        EXPECT(report.video.present);
+        EXPECT(report.video.frames_analyzed == 50);
+        EXPECT(report.video.samples.size() == 50);
+        EXPECT(!report.video.black_segments.empty());
+        EXPECT(report.video.black_total_sec >= 0.3);
+        EXPECT(!report.video.scene_cuts_sec.empty());
+        EXPECT(report.audio.present);
+        EXPECT(!report.audio.silence_segments.empty());
+        EXPECT(report.audio.integrated_lufs > -40.0 && report.audio.integrated_lufs < -5.0);
+        EXPECT(report.audio.true_peak_dbtp < 0.0);
+        EXPECT(!report.checks.empty());
+        const std::string json = format_quality_report_json(report);
+        EXPECT(json.find("\"schema_version\":\"1.0\"") != std::string::npos);
+        EXPECT(json.find("\"overall_status\":\"") != std::string::npos);
+    }
+
+    // 3. MCP analyze_video_quality registration + --allow-dir sandbox enforcement
+    {
+        const auto sandbox = std::filesystem::temp_directory_path() / "mff_v034_mcp_sandbox";
+        std::filesystem::create_directories(sandbox);
+        mff::adapters::mcp::McpServerOptions sopts;
+        sopts.allowed_dirs.push_back(sandbox);
+        mff::adapters::mcp::McpStdioServer server(sopts);
+
+        const auto list_resp = server.handle_line(
+            R"({"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}})");
+        EXPECT(list_resp.find("\"analyze_video_quality\"") != std::string::npos);
+
+        const auto escape_resp = server.handle_line(
+            R"({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"analyze_video_quality","arguments":{"uri":"../outside.mp4"}}})");
+        EXPECT(escape_resp.find("\"isError\":true") != std::string::npos);
+        EXPECT(escape_resp.find("Access denied") != std::string::npos);
+
+        std::filesystem::remove_all(sandbox);
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -1144,6 +1217,7 @@ int main() {
         test_probe_v031_and_mcp_diagnostics();
         test_audio_filter_pipeline();
         test_video_filter_graph();
+        test_quality_analysis_and_mcp_qc();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

@@ -10,6 +10,7 @@ add_library(mff_adapter_ffmpeg STATIC
     src/ffmpeg_hw_capabilities.cpp
     src/software_scaler.cpp
     src/video_filter_graph.cpp
+    src/ffmpeg_quality_analyzer.cpp
 )
 add_library(mff::adapter_ffmpeg ALIAS mff_adapter_ffmpeg)
 

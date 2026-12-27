@@ -11,6 +11,21 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.3.4] — 2026-12-27
+
+### Added
+- **Pure C++20 Baseline QC Model & Evaluator** ([`quality_report.hpp`](./src/domain/include/mff/domain/quality_report.hpp)):
+  - Added `MediaQualityReport` (`schema_version: "1.0"`), `VideoQualityMetrics`, `AudioQualityMetrics`, `QualityMetricCheck`, `evaluate_baseline_qc()` (`PASS`/`WARN`/`FAIL`), and `format_quality_report_json()` with zero FFmpeg dependencies.
+- **RAII `FfmpegQualityAnalyzer` & Example 10b (`10b_filtergraph_analysis`)** ([`ffmpeg_quality_analyzer.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_quality_analyzer.hpp), [`ffmpeg_quality_analyzer.cpp`](./src/adapters/ffmpeg/src/ffmpeg_quality_analyzer.cpp), [`examples/10b_filtergraph_analysis/`](./examples/10b_filtergraph_analysis/README.md)):
+  - Combines `libavfilter` video (`signalstats=stat=brng`, `scdet`, `blackdetect`, `freezedetect`) and audio (`silencedetect`, `ebur128=metadata=1:peak=true`) analysis with `--synthetic`, `--max-sec`, per-frame `--csv` export, and `--json`.
+  - Standardized bilingual EN/KR beginner README, SVG diagram ([`quality-analysis-pipeline.svg`](./docs/assets/diagrams/quality-analysis-pipeline.svg)), `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, and `site/index.html` integration.
+- **MCP `analyze_video_quality` Tool** ([`mcp_server.cpp`](./src/adapters/mcp/src/mcp_server.cpp), [`manifest.json`](./packaging/mcpb/manifest.json)):
+  - Exposed baseline `PASS`/`WARN`/`FAIL` quality analysis to AI agents over native C++20 `stdio` MCP while honoring `--allow-dir` sandboxing.
+- **Unit Tests & Milestone Completion**:
+  - Added `test_quality_analysis_and_mcp_qc()` verified under Release and `ASan`+`UBSan`+`LSan`, plus Ubuntu & Windows CI smoke tests. Completes all `v0.3.x` roadmap items.
+
+---
+
 ## [0.3.3] — 2026-12-27
 
 ### Added

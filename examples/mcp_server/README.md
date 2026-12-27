@@ -1,6 +1,6 @@
 # Native C++20 MCP Server (`mff-mcp-server`)
 
-> Prev: [`10a_filtergraph_intro`](../10a_filtergraph_intro/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md) · Full MCP Guide: [docs/MCP-GUIDE.md](../../docs/MCP-GUIDE.md)
+> Prev: [`10b_filtergraph_analysis`](../10b_filtergraph_analysis/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md) · Full MCP Guide: [docs/MCP-GUIDE.md](../../docs/MCP-GUIDE.md)
 
 A **zero-Python, zero-Node.js** single-binary **Model Context Protocol (MCP)** server (`stdio` JSON-RPC 2.0) powered directly by `modern-ffmpeg-cpp`'s Clean Architecture C++20 core (`libavformat`, `libavcodec`, `libswscale`, `libswresample`, GPU HWAccel), listed on the **Official MCP Registry** (`io.github.seb-works/modern-ffmpeg-cpp`) and **Glama**.
 
@@ -9,7 +9,7 @@ A **zero-Python, zero-Node.js** single-binary **Model Context Protocol (MCP)** s
 ## Part A — English
 
 ### What You Will Learn
-- Exposing native C++20 FFmpeg use cases (`probe_media`, `extract_keyframes`, `extract_audio_wav`) over `stdio` JSON-RPC 2.0 without Python/Node or subprocess shell calls.
+- Exposing native C++20 FFmpeg use cases (`probe_media`, `extract_keyframes`, `extract_audio_wav`, `inspect_hw_capabilities`, `diagnose_media`, `analyze_video_quality`) over `stdio` JSON-RPC 2.0 without Python/Node or subprocess shell calls.
 - Sandboxing filesystem access with repeatable `--allow-dir <PATH>` (blocking `../` traversal and network URIs in sandbox mode).
 - Hardening JSON parsing (nesting depth limit `64`, RFC 8259 numbers, UTF-16 surrogates).
 
@@ -51,7 +51,7 @@ Register in `mcp_config.json` (Antigravity, Claude Desktop, Cursor, or VS Code):
 ## Part B — 한국어
 
 ### 이 예제에서 배우는 것
-- Python/Node나 `ffmpeg.exe` 서브프로세스 없이 순수 C++20 `libav*` 유즈케이스(`probe_media`, `extract_keyframes`, `extract_audio_wav`)를 `stdio` JSON-RPC 2.0 MCP 도구로 노출하는 방법.
+- Python/Node나 `ffmpeg.exe` 서브프로세스 없이 순수 C++20 `libav*` 유즈케이스(`probe_media`, `extract_keyframes`, `extract_audio_wav`, `inspect_hw_capabilities`, `diagnose_media`, `analyze_video_quality`)를 `stdio` JSON-RPC 2.0 MCP 도구로 노출하는 방법.
 - 반복 지정 가능한 `--allow-dir <PATH>`로 로컬 경로 탈출(`../`)과 원치 않는 네트워크 요청을 차단하는 샌드박스 가드.
 - 중첩 깊이 제한(`64`)·RFC 8259 숫자·UTF-16 서로게이트를 검증하는 경량 C++ JSON 파서(`mini_json.hpp`).
 

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "modern-ffmpeg-cpp",
   "display_name": "modern-ffmpeg-cpp (Native C++20 FFmpeg MCP)",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Zero-Python native C++20 FFmpeg MCP server for media probing, keyframe extraction, and WAV export.",
   "long_description": "Single-binary Modern C++20 MCP server calling FFmpeg (libavformat, libavcodec, libswscale, libswresample) directly in-process with automatic GPU HWAccel fallback and --allow-dir directory sandboxing. Bundled FFmpeg shared DLLs are LGPL-3.0 (see THIRD_PARTY_NOTICES.md and licenses/ inside the bundle).",
   "author": {
@@ -62,6 +62,10 @@
     {
       "name": "diagnose_media",
       "description": "Baseline unified diagnostic summary combining expanded probe metadata (color, VFR, field order, rotation, HDR10) and optional 1-frame HW/SW decode fallback trace."
+    },
+    {
+      "name": "analyze_video_quality",
+      "description": "Run libavfilter video/audio quality analysis (signalstats, scdet, blackdetect, freezedetect, silencedetect, ebur128) and return baseline PASS/WARN/FAIL QC JSON."
     }
   ],
   "user_config": {

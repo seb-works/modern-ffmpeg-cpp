@@ -5,6 +5,7 @@
 #include "mff/adapters/ffmpeg/ffmpeg_hw_capabilities.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_media_probe.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_png_sink.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_quality_analyzer.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/adapters/file/wav_file_sink.hpp"
 #include "mff/application/decode_video.hpp"
@@ -158,6 +159,12 @@ std::string build_tools_list_json() {
            R"json("hw_accel":{"type":"string","description":"Hardware backend for decode check: auto, d3d11va, cuda, vaapi, videotoolbox, or none (default: auto)"},)json"
            R"json("hw_device":{"type":"string","description":"Optional explicit HW device path or index"},)json"
            R"json("test_decode":{"type":"boolean","description":"Run a 1-frame video decode check to capture real backend & hw_attempts diagnostics (default: true)"})json"
+           R"json(},"required":["uri"]}},)json"
+           R"json({"name":"analyze_video_quality",)json"
+           R"json("description":"Run libavfilter video/audio quality analysis (signalstats, scdet, blackdetect, freezedetect, silencedetect, ebur128) and return baseline PASS/WARN/FAIL QC JSON (schema_version 1.0).",)json"
+           R"json("inputSchema":{"type":"object","properties":{)json"
+           R"json("uri":{"type":"string","description":"Local media file path or stream URL"},)json"
+           R"json("max_seconds":{"type":"number","description":"Optional analysis duration limit in seconds (default: 30.0, 0 = full file)"})json"
            R"json(},"required":["uri"]}})json"
            R"json(]})json";
 }
@@ -485,6 +492,22 @@ std::string call_tool(
         }
         oss << "}}";
         return tool_text_result(oss.str());
+    }
+
+    if (name == "analyze_video_quality") {
+        const std::string uri = get_str("uri");
+        if (uri.empty()) return tool_text_result("Missing required argument: uri", true);
+        if (const auto err = validate_sandbox_path(uri, "uri", options, true); !err.empty()) {
+            return tool_text_result(err, true);
+        }
+
+        adapters::ffmpeg::QualityAnalyzeOptions qopts;
+        qopts.max_duration_sec = std::max(0.0, get_num("max_seconds", 30.0));
+        qopts.collect_frame_samples = false;
+
+        adapters::ffmpeg::FfmpegQualityAnalyzer analyzer;
+        const auto report = analyzer.analyze(uri, qopts);
+        return tool_text_result(domain::format_quality_report_json(report));
     }
 
     return tool_text_result("Unknown tool: " + name, true);

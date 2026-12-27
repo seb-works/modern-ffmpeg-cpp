@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 320" width="980" height="320" role="img" aria-label="libavfilter video and audio quality analysis and baseline QC evaluation diagram">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <style>
+      .bg { fill: #0f172a; }
+      .box { fill: #1e293b; stroke: #334155; stroke-width: 1.5; rx: 10; }
+      .vbar { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 1.6; rx: 10; }
+      .abar { fill: #1e1b4b; stroke: #a78bfa; stroke-width: 1.6; rx: 10; }
+      .qc { fill: #064e3b; stroke: #34d399; stroke-width: 1.8; rx: 10; }
+      .title { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 16px; font-weight: 700; fill: #f8fafc; }
+      .label { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #f1f5f9; }
+      .sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; fill: #cbd5e1; }
+      .tag { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #38bdf8; }
+      .tagp { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #c4b5fd; }
+      .tagg { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #6ee7b7; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="980" height="320" rx="12" />
+  <text class="title" x="26" y="34">Automated Video/Audio Quality Analysis &amp; Baseline QC (10b_filtergraph_analysis + MCP)</text>
+
+  <!-- Input -->
+  <rect class="box" x="26" y="102" width="142" height="116" />
+  <text class="tag" x="40" y="124">INPUT</text>
+  <text class="label" x="40" y="146">Media / --synthetic</text>
+  <text class="sub" x="40" y="168">avformat_open_input</text>
+  <text class="sub" x="40" y="186">Video + Audio</text>
+  <text class="sub" x="40" y="204">Decoders</text>
+
+  <!-- Split arrows -->
+  <line x1="168" y1="138" x2="210" y2="105" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+  <line x1="168" y1="184" x2="210" y2="218" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <!-- Video graph -->
+  <rect class="vbar" x="216" y="56" width="330" height="100" />
+  <text class="tag" x="230" y="77">VIDEO LIBAVFILTER GRAPH (VideoFilterGraph)</text>
+  <text class="label" x="230" y="98">signalstats + scdet + blackdetect + freezedetect</text>
+  <text class="sub" x="230" y="118">lavfi.signalstats.{YAVG,YMIN,YMAX,SATAVG,BRNG}</text>
+  <text class="sub" x="230" y="136">lavfi.scd.time · black_start/end · freeze_start/end</text>
+
+  <!-- Audio graph -->
+  <rect class="abar" x="216" y="172" width="330" height="100" />
+  <text class="tagp" x="230" y="193">AUDIO LIBAVFILTER GRAPH (AudioAnalysisGraph)</text>
+  <text class="label" x="230" y="214">silencedetect + ebur128=metadata=1:peak=true</text>
+  <text class="sub" x="230" y="234">lavfi.r128.{I, LRA, true_peak -> dBTP}</text>
+  <text class="sub" x="230" y="252">lavfi.silence_start / lavfi.silence_end</text>
+
+  <!-- Join arrows -->
+  <line x1="546" y1="106" x2="588" y2="142" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+  <line x1="546" y1="222" x2="588" y2="180" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <!-- Domain QC evaluator -->
+  <rect class="qc" x="594" y="84" width="180" height="154" />
+  <text class="tagg" x="608" y="106">PURE C++20 DOMAIN</text>
+  <text class="label" x="608" y="128">evaluate_baseline_qc()</text>
+  <text class="sub" x="608" y="150">schema_version: 1.0</text>
+  <text class="sub" x="608" y="168">PASS / WARN / FAIL</text>
+  <text class="sub" x="608" y="186">Black / Freeze / BRNG</text>
+  <text class="sub" x="608" y="204">LUFS / TruePeak / Sil</text>
+  <text class="sub" x="608" y="222">Zero FFmpeg headers</text>
+
+  <line x1="774" y1="160" x2="806" y2="160" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <!-- Outputs -->
+  <rect class="box" x="812" y="84" width="142" height="154" />
+  <text class="tag" x="826" y="106">OUTPUTS</text>
+  <text class="label" x="826" y="128">CLI + CSV + MCP</text>
+  <text class="sub" x="826" y="152">--json QC report</text>
+  <text class="sub" x="826" y="172">--csv frame stats</text>
+  <text class="sub" x="826" y="192">MCP tool:</text>
+  <text class="sub" x="826" y="210">analyze_video_</text>
+  <text class="sub" x="826" y="224">quality</text>
+</svg>

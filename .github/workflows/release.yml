@@ -124,6 +124,7 @@ jobs:
              .\bin\08_sw_scale_colorspace.exe --synthetic --width 160 --height 120 --format rgb24 --flags lanczos
              .\bin\09_audio_filter_convert.exe --synthetic .\out_norm.wav --volume 0.8 --atempo 1.25 --loudnorm
              .\bin\10a_filtergraph_intro.exe --synthetic --filter "scale=160:120,format=rgb24" --save-png .\out_fg
+             .\bin\10b_filtergraph_analysis.exe --synthetic --json
 
           2) SDL3 Native Player & Real-time OSD:
              .\bin\04_sdl3_video_render.exe path\to\video.mp4

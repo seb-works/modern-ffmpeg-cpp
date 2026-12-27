@@ -28,7 +28,7 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [x] **`v0.2.5`**: `docs/TUTORIAL-PATH.md`, standardized bilingual example READMEs (`01`–`07` + `mcp_server`) with direct FFmpeg source links & Prev/Next navigation, expanded `check-docs.mjs` gates
 - [x] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` task/API reverse index, `site/index.html` search & tag filter hub, expanded GitHub topics
 
-### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Diagnostic Foundations, Filter Graphs & Quality Analysis
+### ✅ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Diagnostic Foundations, Filter Graphs & Quality Analysis *(Completed)*
 - [x] **`v0.3.0` — `08_sw_scale_colorspace` (Software Scaling & Color Metadata Discipline)**: Reusable RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), refactored across all FFmpeg adapters, explicit pixel-format/scaling-flag selection, padded `linesize` safety, no silent guessing of unspecified color metadata, honest reporting of `libswscale` gamut/HDR limits + `--synthetic` / `--demo-errors` / `--json` CLI & unit tests *(GPU shader execution is handled in `v0.5.x`)*
 - [x] **`v0.3.1` — Probe/MCP Diagnostic Expansion & Early Sanitizer CI**:
   - Expand `FfmpegMediaProbe` (`VideoStreamInfo`) with color metadata, bit depth, profile/level, VFR detection (`r_frame_rate` vs `avg_frame_rate`), `field_order`, and rotation/HDR10 side data
@@ -36,7 +36,7 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
   - Add an Ubuntu `ASan` + `UBSan` CI job early for continuous memory-safety and undefined-behavior verification
 - [x] **`v0.3.2` — `09_audio_filter_convert`**: Reusable RAII `AudioFilterPipeline` (`abuffer` → `volume`/`atempo`/`loudnorm`/custom filter graph → `aformat` → `abuffersink`, channel downmix `5.1 → Stereo/Mono`, EOF drain, `--synthetic` + WAV export + `--json` + SVG diagram + unit tests)
 - [x] **`v0.3.3` — `10a_filtergraph_intro` (Filter Graph Intro — Beginner Template)**: Reusable RAII `VideoFilterGraph` (`avfilter_graph_alloc`, `buffer` → `scale`/`format` → `buffersink`, EOF flush, `--synthetic` + `--save-png` + `--json`, EN/KR template + SVG diagram + unit tests)
-- [ ] **`10b_filtergraph_analysis`**: `libavfilter` frame/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) with **rule-based QC evaluation (`PASS`/`WARN`/`FAIL` JSON schema)**, JSON/CSV report export, and MCP `analyze_video_quality`
+- [x] **`v0.3.4` — `10b_filtergraph_analysis`**: `libavfilter` video/audio quality analysis (`signalstats=stat=brng`, `scdet`, `blackdetect`, `freezedetect`, `silencedetect`, `ebur128=metadata=1:peak=true`) with pure C++20 **baseline rule-based QC evaluation (`PASS`/`WARN`/`FAIL`, JSON `schema_version: "1.0"`)**, per-frame CSV export, `--synthetic` demo, SVG diagram, unit tests, and MCP `analyze_video_quality`
 - [x] **`v0.3.3` — Memory & Crash Debugging Guide (`docs/MEMORY-AND-CRASH-DEBUGGING.md`, EN/KR)**: Practical guide to diagnosing and preventing Top 8 C++ `libav*` memory leaks, lifetime bugs, and `ASan`/`UBSan`/`LSan` findings
 
 ### 🎯 `v0.4.x` — Integer Timestamps, Encoding/Muxing (SW+HW), Timeline Inspection, Sync Guide & Benchmarks
@@ -139,7 +139,7 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - [x] **`v0.2.5`**: `docs/TUTORIAL-PATH.md` 신설, 예제 README 10종 표준 템플릿 영/한 동등화(FFmpeg 코드 직링크·Prev/Next), `check-docs.mjs` 확장 게이트
 - [x] **`v0.2.6`**: `docs/COOKBOOK-INDEX.md` 작업·API 역색인 신설, `site/index.html` 검색·태그 필터 허브 최신화, GitHub Topics 확충
 
-### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 진단 기반 · 필터 그래프 · 자동 품질 분석
+### ✅ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 진단 기반 · 필터 그래프 · 자동 품질 분석 *(완료)*
 - [x] **`v0.3.0` — `08_sw_scale_colorspace`** (**소프트웨어 스케일링 & 색 메타데이터 규율**: 재사용형 RAII `SoftwareScaler`, 어댑터 통합 리팩터링, 명시적 픽셀 포맷·스케일링 플래그·패딩 `linesize` 안전 처리, 미지정 색 메타데이터 임의 추정 금지 및 `libswscale` 색역/HDR 한계 고지 + `--synthetic`/`--demo-errors`/`--json` CLI & 단위 테스트; GPU 셰이더 수행은 `v0.5.x`)
 - [x] **`v0.3.1` — 프로브/MCP 진단 확장 & `ASan`+`UBSan` CI 조기 도입**:
   - `FfmpegMediaProbe` 확장: 색공간 메타데이터, 색심도(`bit_depth`), `profile`/`level`, VFR 탐지(`r_frame_rate` vs `avg_frame_rate`), `field_order`, 회전/HDR10 사이드데이터
@@ -147,7 +147,7 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
   - Ubuntu `ASan` + `UBSan` CI 잡 조기 도입 (메모리 안전성·미정의 동작 지속 검증)
 - [x] **`v0.3.2` — `09_audio_filter_convert`**: 재사용형 RAII `AudioFilterPipeline` (`abuffer` → `volume`/`atempo`/`loudnorm`/사용자 필터 그래프 → `aformat` → `abuffersink`, 채널 다운믹스 `5.1 → Stereo/Mono`, EOF 드레인, `--synthetic`·WAV 출력·`--json`·다이어그램·단위 테스트)
 - [x] **`v0.3.3` — `10a_filtergraph_intro` (필터 그래프 입문 — 초보자 문서 템플릿 적용)**: 재사용형 RAII `VideoFilterGraph` (`avfilter_graph_alloc`, `buffer` → `scale`/`format` → `buffersink`, EOF 플러시, `--synthetic`·`--save-png`·`--json`, 영/한 템플릿·다이어그램·단위 테스트)
-- [ ] `10b_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) — **규칙 기반 QC 판정(`PASS`/`WARN`/`FAIL`) JSON 스키마 선반영** + JSON/CSV 리포트 + MCP `analyze_video_quality`
+- [x] **`v0.3.4` — `10b_filtergraph_analysis`**: `libavfilter` 비디오/오디오 품질 분석(`signalstats=stat=brng`, `scdet`, `blackdetect`, `freezedetect`, `silencedetect`, `ebur128=metadata=1:peak=true`) + 순수 C++20 **기본 규칙 기반 QC 판정(`PASS`/`WARN`/`FAIL`, JSON `schema_version: "1.0"`)**, 프레임별 CSV 내보내기, `--synthetic` 데모, 다이어그램, 단위 테스트 및 MCP `analyze_video_quality`
 - [x] **`v0.3.3` — `docs/MEMORY-AND-CRASH-DEBUGGING.md` (영/한)**: C++ `libav*` 메모리 누수·수명 오류·크래시 8대 패턴 및 `ASan`/`UBSan`/`LSan` 실무 디버깅 가이드
 
 ### 🎯 `v0.4.x` — 정수 타임스탬프 · 인코딩/먹싱(SW+HW) · 타임라인 · 동기화 가이드 · 벤치마크
