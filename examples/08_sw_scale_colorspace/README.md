@@ -1,6 +1,6 @@
 # Example 08: `08_sw_scale_colorspace`
 
-> Prev: [`07_sdl3_seek_resync`](../07_sdl3_seek_resync/README.md) · Next: [`mff-mcp-server`](../mcp_server/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
+> Prev: [`07_sdl3_seek_resync`](../07_sdl3_seek_resync/README.md) · Next: [`09_audio_filter_convert`](../09_audio_filter_convert/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
 
 A focused Modern C++20 tutorial and reusable RAII **`SoftwareScaler`** (`libswscale`) example demonstrating explicit pixel-format conversion, software resizing, padded `linesize` handling, scaling filter trade-offs, and **honest color-metadata discipline** (never silently guessing unspecified matrix/range, and clearly reporting `libswscale`'s gamut/HDR boundaries).
 

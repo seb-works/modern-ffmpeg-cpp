@@ -56,6 +56,7 @@ Every example in `examples/` intentionally keeps `main.cpp` free of FFmpeg heade
 | Step | Example | Core FFmpeg APIs & Concepts Learned | Read These Implementation Files |
 |---|---|---|---|
 | **11** | [`08_sw_scale_colorspace`](../examples/08_sw_scale_colorspace/README.md) | RAII `SoftwareScaler`, `sws_alloc_context` + `sws_init_context`, `sws_setColorspaceDetails`, padded `linesize`, scaling flag trade-offs, no silent color guessing & `libswscale` gamut/HDR boundaries | [`software_scaler.hpp`](../src/adapters/ffmpeg/include/mff/adapters/ffmpeg/software_scaler.hpp) · [`software_scaler.cpp`](../src/adapters/ffmpeg/src/software_scaler.cpp) |
+| **12** | [`09_audio_filter_convert`](../examples/09_audio_filter_convert/README.md) | RAII `AVFilterGraph` (`abuffer` → `volume`/`atempo`/`loudnorm` → `aformat` → `abuffersink`), `5.1 → Stereo/Mono` downmix, decoder + filtergraph EOF flush | [`ffmpeg_audio_filter.hpp`](../src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_audio_filter.hpp) · [`ffmpeg_audio_filter.cpp`](../src/adapters/ffmpeg/src/ffmpeg_audio_filter.cpp) |
 
 ---
 
@@ -87,3 +88,4 @@ Every example in `examples/` intentionally keeps `main.cpp` free of FFmpeg heade
   10. [`07_sdl3_seek_resync`](../examples/07_sdl3_seek_resync/README.md): 세대(`serial`) 큐 플러시 + Seek/재동기화 + 일시정지 프리뷰 (`playback_engine.hpp`, `ffmpeg_playback_source.cpp`)
 - **트랙 D — 소프트웨어 스케일링 · 색 메타데이터 · 분석 (`v0.3.x`)**:
   11. [`08_sw_scale_colorspace`](../examples/08_sw_scale_colorspace/README.md): RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), 패딩 `linesize` 안전 복사, 스케일링 플래그 비교, 미지정 색 메타데이터 임의 추정 금지 및 `libswscale` 한계 (`software_scaler.hpp`, `software_scaler.cpp`)
+  12. [`09_audio_filter_convert`](../examples/09_audio_filter_convert/README.md): RAII `AVFilterGraph` 오디오 필터(`5.1 → Stereo`, `volume`, `atempo`, `loudnorm`) 및 EOF 플러시 (`ffmpeg_audio_filter.hpp`, `ffmpeg_audio_filter.cpp`)

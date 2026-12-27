@@ -11,6 +11,22 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.3.2] — 2026-12-27
+
+### Added
+- **Reusable RAII `AudioFilterPipeline` & `FfmpegAudioFilterProcessor`** ([`ffmpeg_raii.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_raii.hpp), [`ffmpeg_audio_filter.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_audio_filter.hpp), [`ffmpeg_audio_filter.cpp`](./src/adapters/ffmpeg/src/ffmpeg_audio_filter.cpp)):
+  - Added `FilterGraphPtr` (`avfilter_graph_free`) and `FilterInOutPtr` (`avfilter_inout_free`) RAII wrappers.
+  - Built a reusable `libavfilter` audio graph (`abuffer` → `volume`/`atempo`/`loudnorm`/custom filter string → `aformat` → `abuffersink`) supporting `5.1 → Stereo/Mono` channel downmix and sample-rate/format normalization without deprecated FFmpeg 6/7/8 sink options.
+  - Properly drains both the decoder (`avcodec_send_packet(nullptr)`) and filter graph (`av_buffersrc_add_frame_flags(nullptr)`) at EOF.
+- **Example 09 (`09_audio_filter_convert`)** ([`examples/09_audio_filter_convert/`](./examples/09_audio_filter_convert/README.md)):
+  - Runnable CLI supporting real media files or `--synthetic` 440 Hz stereo audio, `--volume`, `--atempo`, `--loudnorm`, `--filter`, `--16k-mono`, `--rate`, `--channels`, `--start`, `--max-sec`, and `--json`, writing clean RIFF/WAVE via `WavFileSink`.
+  - Full bilingual EN/KR beginner README, SVG pipeline diagram ([`audio-filter-graph.svg`](./docs/assets/diagrams/audio-filter-graph.svg)), `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, and `site/index.html` integration.
+- **Unit Tests & CI**:
+  - Added `test_audio_filter_pipeline()` (`volume=0.5,atempo=2.0`, 48 kHz Stereo → 16 kHz Mono, `loudnorm`, and invalid filter rejection) verified under Release and `ASan`+`UBSan`+`LSan`.
+  - Added Ubuntu & Windows `09_audio_filter_convert --synthetic` smoke checks in CI and `QUICKSTART.txt` entry in Release packaging.
+
+---
+
 ## [0.3.1] — 2026-12-27
 
 ### Added

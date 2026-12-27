@@ -4,6 +4,7 @@ add_library(mff_adapter_ffmpeg STATIC
     src/ffmpeg_video_decoder.cpp
     src/ffmpeg_avio_decoder.cpp
     src/ffmpeg_audio_decoder.cpp
+    src/ffmpeg_audio_filter.cpp
     src/ffmpeg_png_sink.cpp
     src/ffmpeg_playback_source.cpp
     src/ffmpeg_hw_capabilities.cpp

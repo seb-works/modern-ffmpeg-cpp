@@ -14,6 +14,9 @@
 
 extern "C" {
 #include <libavcodec/avcodec.h>
+#include <libavfilter/avfilter.h>
+#include <libavfilter/buffersink.h>
+#include <libavfilter/buffersrc.h>
 #include <libavformat/avformat.h>
 #include <libavutil/avutil.h>
 #include <libavutil/buffer.h>
@@ -125,6 +128,22 @@ struct BufferRefDeleter {
     }
 };
 
+struct FilterGraphDeleter {
+    void operator()(AVFilterGraph* graph) const noexcept {
+        if (graph) {
+            avfilter_graph_free(&graph);
+        }
+    }
+};
+
+struct FilterInOutDeleter {
+    void operator()(AVFilterInOut* io) const noexcept {
+        if (io) {
+            avfilter_inout_free(&io);
+        }
+    }
+};
+
 using FormatContextPtr = std::unique_ptr<AVFormatContext, FormatContextDeleter>;
 using CodecContextPtr  = std::unique_ptr<AVCodecContext, CodecContextDeleter>;
 using PacketPtr        = std::unique_ptr<AVPacket, PacketDeleter>;
@@ -132,6 +151,8 @@ using FramePtr         = std::unique_ptr<AVFrame, FrameDeleter>;
 using SwsContextPtr    = std::unique_ptr<SwsContext, SwsContextDeleter>;
 using SwrContextPtr    = std::unique_ptr<SwrContext, SwrContextDeleter>;
 using BufferRefPtr     = std::unique_ptr<AVBufferRef, BufferRefDeleter>;
+using FilterGraphPtr   = std::unique_ptr<AVFilterGraph, FilterGraphDeleter>;
+using FilterInOutPtr   = std::unique_ptr<AVFilterInOut, FilterInOutDeleter>;
 
 inline bool is_network_uri(const std::string& uri) noexcept {
     const auto pos = uri.find("://");

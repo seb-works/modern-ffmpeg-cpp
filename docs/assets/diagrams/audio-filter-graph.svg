@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 340" width="1040" height="340" role="img" aria-labelledby="title desc">
+  <title id="title">Audio Filter Graph Pipeline (09_audio_filter_convert)</title>
+  <desc id="desc">Shows decoded or synthetic audio flowing through abuffer, volume, atempo, loudnorm, and aformat into abuffersink and WavFileSink with EOF flushing.</desc>
+  <defs>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="1038" height="338" rx="16" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <text x="32" y="38" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#f8fafc">Audio Filter Graph Pipeline (09_audio_filter_convert · libavfilter)</text>
+  <text x="32" y="60" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#94a3b8">RAII AVFilterGraph · Modern AVChannelLayout · 5.1 -&gt; Stereo/Mono downmix · volume / atempo / loudnorm · EOF flush</text>
+  <line x1="32" y1="74" x2="1008" y2="74" stroke="#334155" stroke-width="1"/>
+
+  <rect x="32" y="102" width="175" height="118" rx="10" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="119.5" y="126" text-anchor="middle" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">1. abuffer (in)</text>
+  <text x="119.5" y="148" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">Decoded / Synthetic</text>
+  <text x="119.5" y="166" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">sample_rate, fmt</text>
+  <text x="119.5" y="184" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">AVChannelLayout</text>
+  <text x="119.5" y="204" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#94a3b8">e.g. 5.1(side) fltp</text>
+
+  <line x1="207" y1="161" x2="232" y2="161" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+
+  <rect x="232" y="102" width="242" height="118" rx="10" fill="#3b270b" stroke="#fbbf24" stroke-width="1.8"/>
+  <text x="353" y="126" text-anchor="middle" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#fbbf24">2. Audio Filter Chain</text>
+  <text x="353" y="148" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">volume=0.8 (gain)</text>
+  <text x="353" y="166" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">atempo=1.25 (speed)</text>
+  <text x="353" y="184" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">loudnorm=I=-16 (R128)</text>
+  <text x="353" y="204" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#fde68a">avfilter_graph_parse_ptr()</text>
+
+  <line x1="474" y1="161" x2="499" y2="161" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+
+  <rect x="499" y="102" width="234" height="118" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="616" y="126" text-anchor="middle" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#38bdf8">3. aformat + abuffersink</text>
+  <text x="616" y="148" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">sample_fmts=s16</text>
+  <text x="616" y="166" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">sample_rates=48k|16k</text>
+  <text x="616" y="184" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">channel_layouts=stereo</text>
+  <text x="616" y="204" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#94a3b8">Auto-inserts aresample</text>
+
+  <line x1="733" y1="161" x2="758" y2="161" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+
+  <rect x="758" y="102" width="250" height="118" rx="10" fill="#0b3328" stroke="#34d399" stroke-width="1.8"/>
+  <text x="883" y="126" text-anchor="middle" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="#34d399">4. EOF Flush &amp; WavFileSink</text>
+  <text x="883" y="148" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">push_frame(nullptr)</text>
+  <text x="883" y="166" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">Drain loudnorm/atempo</text>
+  <text x="883" y="184" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="11" fill="#f8fafc">Write S16LE RIFF/WAVE</text>
+  <text x="883" y="204" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#a7f3d0">Backpatch 44B WAV header</text>
+
+  <rect x="32" y="244" width="976" height="68" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.4"/>
+  <text x="50" y="270" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#fbbf24">Why aformat inside AVFilterGraph is cleaner than manual SwrContext + filter chaining:</text>
+  <text x="50" y="294" font-family="Inter, sans-serif" font-size="12" fill="#e2e8f0">libavfilter automatically inserts aresample for 5.1 -&gt; Stereo/Mono downmix and rate conversion, stays portable across FFmpeg 6.1/7/8, and drains buffered samples on push_frame(nullptr).</text>
+</svg>

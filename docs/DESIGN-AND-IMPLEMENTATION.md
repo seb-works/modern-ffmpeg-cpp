@@ -24,7 +24,9 @@ examples/ (Composition Roots — 50-150 lines each)
    ├── 04_sdl3_video_render ──► PlaybackEngine      + FfmpegPlaybackSource + Sdl3VideoSink (YUV420P + OSD)
    ├── 05_sdl3_audio_output ──► PlaybackEngine      + FfmpegPlaybackSource + Sdl3AudioSink (SDL_AudioStream)
    ├── 06_sdl3_av_sync      ──► PlaybackEngine      + FfmpegPlaybackSource + Sdl3VideoSink + Sdl3AudioSink (Audio Master Clock)
-   └── 07_sdl3_seek_resync  ──► PlaybackEngine      + Interactive Seek/Pause/OSD + Serial Flush & Clock Resync
+   ├── 07_sdl3_seek_resync    ──► PlaybackEngine      + Interactive Seek/Pause/OSD + Serial Flush & Clock Resync
+   ├── 08_sw_scale_colorspace ──► SoftwareScaler      + Color Metadata Discipline + Padded Linesize Safety
+   └── 09_audio_filter_convert──► FfmpegAudioFilterProcessor + AudioFilterPipeline (libavfilter) + WavFileSink
 
 src/adapters/ (Infrastructure — isolates external C/C++ libraries)
    ├── mff::adapter_ffmpeg  ──► links mff::domain + ffmpeg::all (LGPL shared DLLs)
@@ -55,6 +57,7 @@ Every FFmpeg C handle is wrapped in a `std::unique_ptr` with an exact custom del
 - `SwsContextPtr` → `sws_freeContext(ctx)`
 - `SwrContextPtr` → `swr_free(&ctx)`
 - `BufferRefPtr` → `av_buffer_unref(&ref)` (for `AVBufferRef*` hardware device contexts)
+- `FilterGraphPtr` → `avfilter_graph_free(&graph)` & `FilterInOutPtr` → `avfilter_inout_free(&inout)` (`libavfilter`)
 
 And for error reporting, C99's `av_err2str()` fails in C++ — we replace it with `mff::adapters::ffmpeg::error_string(int)` built on `av_strerror()`.
 

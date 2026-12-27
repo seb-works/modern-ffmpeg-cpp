@@ -1,5 +1,6 @@
 // Pure C++20 CTest unit test suite for modern-ffmpeg-cpp (zero external test framework deps)
 
+#include "mff/adapters/ffmpeg/ffmpeg_audio_filter.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_avio_decoder.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_hw_capabilities.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_logging.hpp"
@@ -912,6 +913,123 @@ void test_probe_v031_and_mcp_diagnostics() {
     std::filesystem::remove(y4m_path);
 }
 
+void test_audio_filter_pipeline() {
+    using namespace mff::adapters::ffmpeg;
+
+    auto make_sine_frame = [](int rate, int channels, int n_samples, int64_t pts, double amp) {
+        auto f = make_frame();
+        f->format = AV_SAMPLE_FMT_S16;
+        f->sample_rate = rate;
+        f->nb_samples = n_samples;
+        av_channel_layout_default(&f->ch_layout, channels);
+        check(av_frame_get_buffer(f.get(), 0), "test_af av_frame_get_buffer");
+        check(av_frame_make_writable(f.get()), "test_af av_frame_make_writable");
+        auto* pcm = reinterpret_cast<std::int16_t*>(f->data[0]);
+        constexpr double kTwoPi = 6.28318530717958647692;
+        for (int i = 0; i < n_samples; ++i) {
+            const double t = static_cast<double>(pts + i) / static_cast<double>(rate);
+            const auto s = static_cast<std::int16_t>(amp * std::sin(kTwoPi * 440.0 * t));
+            for (int ch = 0; ch < channels; ++ch) {
+                pcm[i * channels + ch] = s;
+            }
+        }
+        f->pts = pts;
+        return f;
+    };
+
+    // 1. volume=0.5,atempo=2.0 + 48kHz Stereo -> 16kHz Mono conversion
+    {
+        AudioFilterSpec spec;
+        spec.src_sample_rate = 48000;
+        spec.src_sample_fmt = "s16";
+        spec.src_channel_layout = "stereo";
+        spec.filter_desc = "volume=0.5,atempo=2.0";
+        spec.dst_sample_rate = 16000;
+        spec.dst_channels = 1;
+
+        AudioFilterPipeline pipe;
+        pipe.configure(spec);
+        EXPECT(pipe.is_configured());
+
+        auto out = make_frame();
+        std::size_t out_samples = 0;
+        int max_abs = 0;
+        auto drain = [&]() {
+            while (pipe.pull_frame(*out)) {
+                EXPECT(out->sample_rate == 16000);
+                EXPECT(out->ch_layout.nb_channels == 1);
+                EXPECT(out->format == AV_SAMPLE_FMT_S16);
+                const auto* pcm = reinterpret_cast<const std::int16_t*>(out->data[0]);
+                for (int i = 0; i < out->nb_samples; ++i) {
+                    const int v = std::abs(static_cast<int>(pcm[i]));
+                    if (v > max_abs) max_abs = v;
+                }
+                out_samples += static_cast<std::size_t>(out->nb_samples);
+                av_frame_unref(out.get());
+            }
+        };
+
+        // Push 1.0 second of 48kHz audio (48000 samples) -> atempo=2.0 should yield ~0.5s (~8000 samples @ 16kHz)
+        for (int off = 0; off < 48000; off += 1024) {
+            const int n = std::min(1024, 48000 - off);
+            auto f = make_sine_frame(48000, 2, n, off, 16000.0);
+            pipe.push_frame(f.get());
+            drain();
+        }
+        pipe.push_frame(nullptr);
+        drain();
+
+        EXPECT(out_samples >= 6500 && out_samples <= 9500);
+        // Amplitude 16000 * volume 0.5 ~= 8000 (allow filter transient margin)
+        EXPECT(max_abs >= 4000 && max_abs <= 11000);
+    }
+
+    // 2. loudnorm filter smoke pass
+    {
+        AudioFilterSpec spec;
+        spec.src_sample_rate = 48000;
+        spec.src_sample_fmt = "s16";
+        spec.src_channel_layout = "stereo";
+        spec.filter_desc = "loudnorm=I=-16:TP=-1.5:LRA=11";
+        spec.dst_sample_rate = 48000;
+        spec.dst_channels = 2;
+
+        AudioFilterPipeline pipe;
+        pipe.configure(spec);
+        auto out = make_frame();
+        std::size_t out_samples = 0;
+        for (int off = 0; off < 48000; off += 1024) {
+            auto f = make_sine_frame(48000, 2, std::min(1024, 48000 - off), off, 12000.0);
+            pipe.push_frame(f.get());
+            while (pipe.pull_frame(*out)) {
+                out_samples += static_cast<std::size_t>(out->nb_samples);
+                av_frame_unref(out.get());
+            }
+        }
+        pipe.push_frame(nullptr);
+        while (pipe.pull_frame(*out)) {
+            out_samples += static_cast<std::size_t>(out->nb_samples);
+            av_frame_unref(out.get());
+        }
+        EXPECT(out_samples > 20000);
+    }
+
+    // 3. Invalid filter spec rejected cleanly
+    {
+        AudioFilterSpec bad;
+        bad.filter_desc = "definitely_not_a_real_audio_filter=42";
+        AudioFilterPipeline pipe;
+        bool threw = false;
+        try {
+            pipe.configure(bad);
+        } catch (const std::runtime_error&) {
+            threw = true;
+        }
+        EXPECT(threw);
+        EXPECT(!pipe.is_configured());
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -931,6 +1049,7 @@ int main() {
         test_ffmpeg_logging_and_hw_fallback_diagnostics();
         test_software_scaler_suite();
         test_probe_v031_and_mcp_diagnostics();
+        test_audio_filter_pipeline();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;
