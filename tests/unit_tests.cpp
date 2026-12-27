@@ -8,6 +8,7 @@
 #include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/adapters/ffmpeg/software_scaler.hpp"
+#include "mff/adapters/ffmpeg/video_filter_graph.hpp"
 #include "mff/adapters/file/memory_byte_stream.hpp"
 #include "mff/adapters/file/wav_file_sink.hpp"
 #include "mff/adapters/mcp/mcp_server.hpp"
@@ -1030,6 +1031,98 @@ void test_audio_filter_pipeline() {
     }
 }
 
+void test_video_filter_graph() {
+    using namespace mff::adapters::ffmpeg;
+
+    auto make_yuv = [](int w, int h, int64_t pts, uint8_t y_val) {
+        auto f = make_frame();
+        f->width = w;
+        f->height = h;
+        f->format = AV_PIX_FMT_YUV420P;
+        f->pts = pts;
+        check(av_frame_get_buffer(f.get(), 32), "test_vfg av_frame_get_buffer");
+        check(av_frame_make_writable(f.get()), "test_vfg av_frame_make_writable");
+        for (int r = 0; r < h; ++r) {
+            std::memset(f->data[0] + r * f->linesize[0], y_val, static_cast<std::size_t>(w));
+        }
+        for (int r = 0; r < h / 2; ++r) {
+            std::memset(f->data[1] + r * f->linesize[1], 128, static_cast<std::size_t>(w / 2));
+            std::memset(f->data[2] + r * f->linesize[2], 128, static_cast<std::size_t>(w / 2));
+        }
+        return f;
+    };
+
+    // 1. scale=16:12,format=rgb24 multi-frame + EOF drain
+    {
+        VideoFilterSpec spec;
+        spec.src_width = 32;
+        spec.src_height = 24;
+        spec.src_pix_fmt = AV_PIX_FMT_YUV420P;
+        spec.time_base = AVRational{1, 30};
+        spec.filter_desc = "scale=16:12,format=rgb24";
+
+        VideoFilterGraph fg;
+        fg.configure(spec);
+        EXPECT(fg.is_configured());
+
+        auto out = make_frame();
+        int count = 0;
+        for (int i = 0; i < 4; ++i) {
+            auto in = make_yuv(32, 24, i, static_cast<uint8_t>(60 + i * 30));
+            fg.push_frame(in.get());
+            while (fg.pull_frame(*out)) {
+                EXPECT(out->width == 16);
+                EXPECT(out->height == 12);
+                EXPECT(out->format == AV_PIX_FMT_RGB24);
+                ++count;
+                av_frame_unref(out.get());
+            }
+        }
+        fg.push_frame(nullptr);
+        while (fg.pull_frame(*out)) {
+            ++count;
+            av_frame_unref(out.get());
+        }
+        EXPECT(count == 4);
+    }
+
+    // 2. HW pixel format rejected with clear error; strong exception safety preserves valid graph
+    {
+        VideoFilterSpec good;
+        good.src_width = 32;
+        good.src_height = 24;
+        good.src_pix_fmt = AV_PIX_FMT_YUV420P;
+        good.filter_desc = "scale=16:12";
+
+        VideoFilterGraph fg;
+        fg.configure(good);
+        EXPECT(fg.is_configured());
+
+        VideoFilterSpec hw_bad = good;
+        hw_bad.src_pix_fmt = AV_PIX_FMT_CUDA;
+        bool hw_threw = false;
+        try {
+            fg.configure(hw_bad);
+        } catch (const std::runtime_error&) {
+            hw_threw = true;
+        }
+        EXPECT(hw_threw);
+        EXPECT(fg.is_configured());
+        EXPECT(fg.spec().src_pix_fmt == AV_PIX_FMT_YUV420P);
+
+        VideoFilterSpec bad_filter = good;
+        bad_filter.filter_desc = "nonexistent_video_filter_xyz=99";
+        bool bad_threw = false;
+        try {
+            fg.configure(bad_filter);
+        } catch (const std::runtime_error&) {
+            bad_threw = true;
+        }
+        EXPECT(bad_threw);
+        EXPECT(fg.is_configured());
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -1050,6 +1143,7 @@ int main() {
         test_software_scaler_suite();
         test_probe_v031_and_mcp_diagnostics();
         test_audio_filter_pipeline();
+        test_video_filter_graph();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

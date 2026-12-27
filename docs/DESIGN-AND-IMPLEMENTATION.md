@@ -26,7 +26,8 @@ examples/ (Composition Roots — 50-150 lines each)
    ├── 06_sdl3_av_sync      ──► PlaybackEngine      + FfmpegPlaybackSource + Sdl3VideoSink + Sdl3AudioSink (Audio Master Clock)
    ├── 07_sdl3_seek_resync    ──► PlaybackEngine      + Interactive Seek/Pause/OSD + Serial Flush & Clock Resync
    ├── 08_sw_scale_colorspace ──► SoftwareScaler      + Color Metadata Discipline + Padded Linesize Safety
-   └── 09_audio_filter_convert──► FfmpegAudioFilterProcessor + AudioFilterPipeline (libavfilter) + WavFileSink
+   ├── 09_audio_filter_convert──► FfmpegAudioFilterProcessor + AudioFilterPipeline (libavfilter) + WavFileSink
+   └── 10a_filtergraph_intro  ──► VideoFilterGraph (libavfilter buffer -> scale/format -> buffersink) + FfmpegPngSink
 
 src/adapters/ (Infrastructure — isolates external C/C++ libraries)
    ├── mff::adapter_ffmpeg  ──► links mff::domain + ffmpeg::all (LGPL shared DLLs)

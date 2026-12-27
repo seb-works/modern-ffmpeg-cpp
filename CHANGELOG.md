@@ -11,6 +11,21 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.3.3] — 2026-12-27
+
+### Added
+- **Reusable RAII `VideoFilterGraph`** ([`video_filter_graph.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/video_filter_graph.hpp), [`video_filter_graph.cpp`](./src/adapters/ffmpeg/src/video_filter_graph.cpp)):
+  - Wraps the 5-step `libavfilter` video pipeline (`avfilter_graph_alloc` → `buffer` → `avfilter_graph_parse_ptr` → `buffersink` → EOF flush) with strong exception safety, zero global mutable state, and explicit rejection of hardware pixel formats before `av_hwframe_transfer_data()`.
+- **Example 10a (`10a_filtergraph_intro`)** ([`examples/10a_filtergraph_intro/`](./examples/10a_filtergraph_intro/README.md)):
+  - Complete-beginner `libavfilter` video filter graph example supporting real media or `--synthetic` 320×240 BT.709 color bars, arbitrary `--filter <expr>`, linesize-safe `--save-png <dir>`, `--max-frames`, and `--json`.
+  - Standardized EN/KR beginner README, SVG diagram ([`video-filtergraph-intro.svg`](./docs/assets/diagrams/video-filtergraph-intro.svg)), `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, and `site/index.html` integration.
+- **C++ `libav*` Memory Leak & Crash Debugging Guide** ([`docs/MEMORY-AND-CRASH-DEBUGGING.md`](./docs/MEMORY-AND-CRASH-DEBUGGING.md)):
+  - Bilingual EN/KR handbook covering Top 8 real-world `libav*` memory leaks & crashes plus local/CI `ASan`+`UBSan`+`LSan` reproduction commands.
+- **Unit Tests & CI**:
+  - Added `test_video_filter_graph()` in `tests/unit_tests.cpp` verified under Release and `ASan`+`UBSan`+`LSan`, plus Ubuntu & Windows CI smoke tests and `QUICKSTART.txt` entry.
+
+---
+
 ## [0.3.2] — 2026-12-27
 
 ### Added

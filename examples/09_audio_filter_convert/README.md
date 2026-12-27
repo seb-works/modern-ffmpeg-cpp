@@ -1,6 +1,6 @@
 # Example 09: `09_audio_filter_convert`
 
-> Prev: [`08_sw_scale_colorspace`](../08_sw_scale_colorspace/README.md) · Next: [`mff-mcp-server`](../mcp_server/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
+> Prev: [`08_sw_scale_colorspace`](../08_sw_scale_colorspace/README.md) · Next: [`10a_filtergraph_intro`](../10a_filtergraph_intro/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
 
 A Modern C++20 RAII **`libavfilter` audio filter graph** example demonstrating `5.1 → Stereo/Mono` downmix, `volume`, `atempo` (speed without pitch shift), and `loudnorm` (EBU R128 loudness normalization) streaming cleanly to a standalone RIFF/WAVE file (`WavFileSink`).
 

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280" role="img" aria-label="libavfilter video filter graph 5-step pipeline diagram">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <style>
+      .bg { fill: #0f172a; }
+      .box { fill: #1e293b; stroke: #334155; stroke-width: 1.5; rx: 10; }
+      .accent { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 1.8; rx: 10; }
+      .flush { fill: #1e1b4b; stroke: #a78bfa; stroke-width: 1.5; rx: 10; }
+      .title { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 16px; font-weight: 700; fill: #f8fafc; }
+      .label { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #e2e8f0; }
+      .sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; fill: #94a3b8; }
+      .step { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11px; font-weight: 700; fill: #38bdf8; }
+      .note { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 11.5px; fill: #cbd5e1; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="960" height="280" rx="12" />
+  <text class="title" x="28" y="36">libavfilter Video Filter Graph (10a_filtergraph_intro — VideoFilterGraph RAII)</text>
+
+  <!-- Step 1 -->
+  <rect class="box" x="28" y="64" width="165" height="118" />
+  <text class="step" x="42" y="86">STEP 1 · SOURCE</text>
+  <text class="label" x="42" y="108">buffer (buffersrc)</text>
+  <text class="sub" x="42" y="130">video_size=WxH</text>
+  <text class="sub" x="42" y="148">pix_fmt=yuv420p</text>
+  <text class="sub" x="42" y="166">time_base=num/den</text>
+
+  <line x1="193" y1="123" x2="225" y2="123" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <!-- Step 2 -->
+  <rect class="accent" x="230" y="64" width="235" height="118" />
+  <text class="step" x="244" y="86">STEP 2 · FILTER CHAIN</text>
+  <text class="label" x="244" y="108">avfilter_graph_parse_ptr()</text>
+  <text class="sub" x="244" y="130">"scale=160:120,format=rgb24"</text>
+  <text class="sub" x="244" y="148">or "hflip,scale=320:-2"</text>
+  <text class="sub" x="244" y="166">+ avfilter_graph_config()</text>
+
+  <line x1="465" y1="123" x2="497" y2="123" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <!-- Step 3 -->
+  <rect class="box" x="502" y="64" width="190" height="118" />
+  <text class="step" x="516" y="86">STEP 3 · SINK</text>
+  <text class="label" x="516" y="108">buffersink</text>
+  <text class="sub" x="516" y="130">av_buffersink_get_frame()</text>
+  <text class="sub" x="516" y="148">loop until EAGAIN / EOF</text>
+  <text class="sub" x="516" y="166">av_frame_unref() each turn</text>
+
+  <line x1="692" y1="123" x2="724" y2="123" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <!-- Step 4 -->
+  <rect class="box" x="729" y="64" width="203" height="118" />
+  <text class="step" x="743" y="86">STEP 4 · CONSUMER</text>
+  <text class="label" x="743" y="108">Inspect / PNG / Analysis</text>
+  <text class="sub" x="743" y="130">linesize[0]-safe row copy</text>
+  <text class="sub" x="743" y="148">FfmpegPngSink (optional)</text>
+  <text class="sub" x="743" y="166">Ready for 10b QC analysis</text>
+
+  <!-- Bottom note bar -->
+  <rect class="flush" x="28" y="204" width="904" height="52" />
+  <text class="step" x="44" y="225">STEP 5 · EOF FLUSH &amp; RAII SAFETY</text>
+  <text class="note" x="44" y="244">Call push_frame(nullptr) at EOF to drain buffered filters · FilterGraphPtr &amp; FilterInOutPtr guarantee 0 leaks under ASan/LSan even on invalid filter strings.</text>
+</svg>

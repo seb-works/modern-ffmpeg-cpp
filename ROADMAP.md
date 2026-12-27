@@ -35,9 +35,9 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
   - Expand `mff-mcp-server`: expose the new probe fields in `probe_media`, expose `hw_device` and `hw_attempts` in `extract_keyframes`, and add **baseline unified diagnostic summary & capability tools** (`diagnose_media` and `inspect_hw_capabilities`)
   - Add an Ubuntu `ASan` + `UBSan` CI job early for continuous memory-safety and undefined-behavior verification
 - [x] **`v0.3.2` — `09_audio_filter_convert`**: Reusable RAII `AudioFilterPipeline` (`abuffer` → `volume`/`atempo`/`loudnorm`/custom filter graph → `aformat` → `abuffersink`, channel downmix `5.1 → Stereo/Mono`, EOF drain, `--synthetic` + WAV export + `--json` + SVG diagram + unit tests)
-- [ ] **`10a_filtergraph_intro` (Filter Graph Intro — Beginner Template)**: Step-by-step `libavfilter` graph construction (`avfilter_graph_alloc`, `buffersrc` → `scale`/`format` conversion → `buffersink`) as a beginner on-ramp before quality analysis *(follows the standardized EN/KR tutorial template with `src/adapters/` links and `TUTORIAL-PATH`/`COOKBOOK-INDEX` integration)*
+- [x] **`v0.3.3` — `10a_filtergraph_intro` (Filter Graph Intro — Beginner Template)**: Reusable RAII `VideoFilterGraph` (`avfilter_graph_alloc`, `buffer` → `scale`/`format` → `buffersink`, EOF flush, `--synthetic` + `--save-png` + `--json`, EN/KR template + SVG diagram + unit tests)
 - [ ] **`10b_filtergraph_analysis`**: `libavfilter` frame/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) with **rule-based QC evaluation (`PASS`/`WARN`/`FAIL` JSON schema)**, JSON/CSV report export, and MCP `analyze_video_quality`
-- [ ] **Memory & Crash Debugging Guide (`docs/MEMORY-AND-CRASH-DEBUGGING.md`, EN/KR)**: Practical guide to diagnosing and preventing common C++ `libav*` memory leaks, lifetime bugs, and sanitizer findings
+- [x] **`v0.3.3` — Memory & Crash Debugging Guide (`docs/MEMORY-AND-CRASH-DEBUGGING.md`, EN/KR)**: Practical guide to diagnosing and preventing Top 8 C++ `libav*` memory leaks, lifetime bugs, and `ASan`/`UBSan`/`LSan` findings
 
 ### 🎯 `v0.4.x` — Integer Timestamps, Encoding/Muxing (SW+HW), Timeline Inspection, Sync Guide & Benchmarks
 - [ ] **Integer Timestamp Model**: Introduce exact `int64_t` PTS/DTS + `Rational` `time_base` across `mff::domain` (with `pts_sec()` helper) for frame-accurate VFR/B-frame accuracy
@@ -146,9 +146,9 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
   - `mff-mcp-server` 진단 확장: `probe_media`에 위 항목 반영, `extract_keyframes`에 `hw_device`·`hw_attempts` 노출, **기본 통합 진단 요약 도구(`diagnose_media`) 및 HW 가용성 점검 도구(`inspect_hw_capabilities`)** 추가
   - Ubuntu `ASan` + `UBSan` CI 잡 조기 도입 (메모리 안전성·미정의 동작 지속 검증)
 - [x] **`v0.3.2` — `09_audio_filter_convert`**: 재사용형 RAII `AudioFilterPipeline` (`abuffer` → `volume`/`atempo`/`loudnorm`/사용자 필터 그래프 → `aformat` → `abuffersink`, 채널 다운믹스 `5.1 → Stereo/Mono`, EOF 드레인, `--synthetic`·WAV 출력·`--json`·다이어그램·단위 테스트)
-- [ ] **`10a_filtergraph_intro` (필터 그래프 입문 — 초보자 문서 템플릿 적용)**: `libavfilter` 그래프 구성(`avfilter_graph_alloc`, `buffersrc` → `scale`/`format` 변환 → `buffersink`) 단계별 입문 예제 *(영/한 Part A·B, `src/adapters/` 직링크, `TUTORIAL-PATH`/`COOKBOOK-INDEX` 연동)*
+- [x] **`v0.3.3` — `10a_filtergraph_intro` (필터 그래프 입문 — 초보자 문서 템플릿 적용)**: 재사용형 RAII `VideoFilterGraph` (`avfilter_graph_alloc`, `buffer` → `scale`/`format` → `buffersink`, EOF 플러시, `--synthetic`·`--save-png`·`--json`, 영/한 템플릿·다이어그램·단위 테스트)
 - [ ] `10b_filtergraph_analysis` (`signalstats`, `scdet`, `blackdetect`, `silencedetect`, `ebur128`) — **규칙 기반 QC 판정(`PASS`/`WARN`/`FAIL`) JSON 스키마 선반영** + JSON/CSV 리포트 + MCP `analyze_video_quality`
-- [ ] `docs/MEMORY-AND-CRASH-DEBUGGING.md` (영/한): C++ `libav*` 메모리 누수·수명 오류·크래시 실무 디버깅 가이드
+- [x] **`v0.3.3` — `docs/MEMORY-AND-CRASH-DEBUGGING.md` (영/한)**: C++ `libav*` 메모리 누수·수명 오류·크래시 8대 패턴 및 `ASan`/`UBSan`/`LSan` 실무 디버깅 가이드
 
 ### 🎯 `v0.4.x` — 정수 타임스탬프 · 인코딩/먹싱(SW+HW) · 타임라인 · 동기화 가이드 · 벤치마크
 - [ ] 정수 `int64_t` PTS/DTS + `Rational` `time_base` 모델 도입
