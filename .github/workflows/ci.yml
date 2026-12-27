@@ -64,6 +64,7 @@ jobs:
           ./build/examples/02c_custom_avio/02c_custom_avio test_clip.mp4 --frames 3 --json
           ./build/examples/03_audio_to_wav/03_audio_to_wav test_clip.mp4 out_16k.wav --16k-mono --json
           ./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace --synthetic --json
+          ./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace --synthetic-untagged-hd --untagged-policy hd-bt709 --json
           ./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace test_clip.mp4 --width 160 --height 120 --format rgb24 --flags lanczos --json
           ./build/examples/09_audio_filter_convert/09_audio_filter_convert --synthetic out_filt_syn.wav --volume 0.8 --atempo 1.25 --loudnorm --json
           ./build/examples/09_audio_filter_convert/09_audio_filter_convert test_clip.mp4 out_filt.wav --loudnorm --16k-mono --json
@@ -149,6 +150,7 @@ jobs:
           .\build\examples\02c_custom_avio\02c_custom_avio.exe test_clip.mp4 --frames 3 --json
           .\build\examples\03_audio_to_wav\03_audio_to_wav.exe test_clip.mp4 out_16k.wav --16k-mono --json
           .\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe --synthetic --json
+          .\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe --synthetic-untagged-hd --untagged-policy hd-bt709 --json
           .\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe test_clip.mp4 --width 160 --height 120 --format rgb24 --flags lanczos --json
           .\build\examples\09_audio_filter_convert\09_audio_filter_convert.exe --synthetic out_filt_syn.wav --volume 0.8 --atempo 1.25 --loudnorm --json
           .\build\examples\09_audio_filter_convert\09_audio_filter_convert.exe test_clip.mp4 out_filt.wav --loudnorm --16k-mono --json

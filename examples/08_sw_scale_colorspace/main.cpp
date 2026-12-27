@@ -79,8 +79,8 @@ std::string format_linesizes(const AVFrame& f) {
     return oss.str();
 }
 
-// Synthesize a 320x240 planar YUV420P color-bar frame with explicit BT.709 Limited metadata.
-FramePtr make_synthetic_frame(int width = 320, int height = 240) {
+// Synthesize a planar YUV420P color-bar frame (optionally tagged BT.709 Limited or untagged).
+FramePtr make_synthetic_frame(int width = 320, int height = 240, bool tagged_bt709 = true) {
     auto frame = make_frame();
     frame->width = width;
     frame->height = height;
@@ -116,10 +116,17 @@ FramePtr make_synthetic_frame(int width = 320, int height = 240) {
     frame->pts = 1000;
     frame->best_effort_timestamp = 1000;
     frame->flags = AV_FRAME_FLAG_KEY;
-    frame->colorspace = AVCOL_SPC_BT709;
-    frame->color_range = AVCOL_RANGE_MPEG;
-    frame->color_primaries = AVCOL_PRI_BT709;
-    frame->color_trc = AVCOL_TRC_BT709;
+    if (tagged_bt709) {
+        frame->colorspace = AVCOL_SPC_BT709;
+        frame->color_range = AVCOL_RANGE_MPEG;
+        frame->color_primaries = AVCOL_PRI_BT709;
+        frame->color_trc = AVCOL_TRC_BT709;
+    } else {
+        frame->colorspace = AVCOL_SPC_UNSPECIFIED;
+        frame->color_range = AVCOL_RANGE_UNSPECIFIED;
+        frame->color_primaries = AVCOL_PRI_UNSPECIFIED;
+        frame->color_trc = AVCOL_TRC_UNSPECIFIED;
+    }
     return frame;
 }
 
@@ -207,6 +214,7 @@ void print_usage(const char* argv0) {
         << "Usage: " << argv0 << " [<media-file> | --synthetic] [options]\n"
         << "\nOptions:\n"
         << "  --synthetic                 Use a 320x240 BT.709 YUV420P color-bar frame (no media file needed)\n"
+        << "  --synthetic-untagged-hd     Use an untagged 1280x720 YUV420P frame (AVCOL_SPC_UNSPECIFIED) to demo HD BT.601 vs BT.709\n"
         << "  --width <W>                 Destination width  (default: half of source width, rounded even)\n"
         << "  --height <H>                Destination height (default: half of source height, rounded even)\n"
         << "  --format <fmt>              Output format: rgb24|rgba|bgr24|yuv420p|nv12|gray (default: rgb24)\n"
@@ -215,6 +223,7 @@ void print_usage(const char* argv0) {
         << "  --dst-cs <cs>               Dest matrix:   auto|unspecified|bt601|bt709|bt2020 (default: auto)\n"
         << "  --src-range <r>             Source range:  auto|unspecified|limited|full (default: auto)\n"
         << "  --dst-range <r>             Dest range:    auto|unspecified|limited|full (default: auto)\n"
+        << "  --untagged-policy <policy>  Policy for untagged source matrix: strict|hd-bt709 (default: strict)\n"
         << "  --save-png <dir>            Save scaled RGB24/RGBA output as PNG (demonstrates linesize-safe copy)\n"
         << "  --demo-errors               Run 4 beginner failure cases safely caught by SoftwareScaler\n"
         << "  --json                      Print structured JSON report\n"
@@ -227,6 +236,7 @@ int main(int argc, char* argv[]) {
     try {
         std::string input_uri;
         bool use_synthetic = false;
+        bool use_synthetic_untagged_hd = false;
         int dst_w = 0;
         int dst_h = 0;
         std::string fmt_name = "rgb24";
@@ -235,6 +245,7 @@ int main(int argc, char* argv[]) {
         std::string dst_cs_name = "auto";
         std::string src_range_name = "auto";
         std::string dst_range_name = "auto";
+        std::string untagged_policy_name = "strict";
         std::string save_png_dir;
         bool demo_errors = false;
         bool json_out = false;
@@ -253,6 +264,9 @@ int main(int argc, char* argv[]) {
                 return 0;
             } else if (arg == "--synthetic") {
                 use_synthetic = true;
+            } else if (arg == "--synthetic-untagged-hd") {
+                use_synthetic = true;
+                use_synthetic_untagged_hd = true;
             } else if (arg == "--width") {
                 dst_w = std::stoi(require_val("--width"));
             } else if (arg == "--height") {
@@ -269,6 +283,8 @@ int main(int argc, char* argv[]) {
                 src_range_name = require_val("--src-range");
             } else if (arg == "--dst-range") {
                 dst_range_name = require_val("--dst-range");
+            } else if (arg == "--untagged-policy") {
+                untagged_policy_name = require_val("--untagged-policy");
             } else if (arg == "--save-png") {
                 save_png_dir = require_val("--save-png");
             } else if (arg == "--demo-errors") {
@@ -289,6 +305,8 @@ int main(int argc, char* argv[]) {
 
         const AVPixelFormat dst_fmt = parse_pixel_format(fmt_name);
         const int sws_flags = SoftwareScaler::parse_scaling_flags(flags_name);
+        const UnspecifiedColorPolicy untagged_policy =
+            SoftwareScaler::parse_unspecified_policy(untagged_policy_name);
 
         bool src_cs_auto = true, dst_cs_auto = true, src_rng_auto = true, dst_rng_auto = true;
         const AVColorSpace req_src_cs = parse_colorspace_opt(src_cs_name, src_cs_auto);
@@ -296,18 +314,23 @@ int main(int argc, char* argv[]) {
         const AVColorRange req_src_rng = parse_range_opt(src_range_name, src_rng_auto);
         const AVColorRange req_dst_rng = parse_range_opt(dst_range_name, dst_rng_auto);
 
-        FramePtr src = use_synthetic ? make_synthetic_frame() : decode_first_video_frame(input_uri);
+        FramePtr src = use_synthetic
+            ? (use_synthetic_untagged_hd ? make_synthetic_frame(1280, 720, false) : make_synthetic_frame(320, 240, true))
+            : decode_first_video_frame(input_uri);
 
         if (dst_w <= 0) dst_w = std::max(2, (src->width / 2) & ~1);
         if (dst_h <= 0) dst_h = std::max(2, (src->height / 2) & ~1);
 
-        const bool has_override = !src_cs_auto || !dst_cs_auto || !src_rng_auto || !dst_rng_auto;
+        const bool dst_is_rgb = (dst_fmt == AV_PIX_FMT_RGB24 || dst_fmt == AV_PIX_FMT_RGBA || dst_fmt == AV_PIX_FMT_BGR24);
+        const bool has_override = !src_cs_auto || !dst_cs_auto || !src_rng_auto || !dst_rng_auto ||
+                                  (untagged_policy != UnspecifiedColorPolicy::Strict);
         SwsColorConfig explicit_color{};
         if (has_override) {
             explicit_color.src_colorspace = src_cs_auto ? src->colorspace : req_src_cs;
-            explicit_color.dst_colorspace = dst_cs_auto ? src->colorspace : req_dst_cs;
+            explicit_color.dst_colorspace = dst_cs_auto ? (dst_is_rgb ? AVCOL_SPC_RGB : src->colorspace) : req_dst_cs;
             explicit_color.src_range = src_rng_auto ? src->color_range : req_src_rng;
-            explicit_color.dst_range = dst_rng_auto ? src->color_range : req_dst_rng;
+            explicit_color.dst_range = dst_rng_auto ? (dst_is_rgb ? AVCOL_RANGE_UNSPECIFIED : src->color_range) : req_dst_rng;
+            explicit_color.unspecified_policy = untagged_policy;
             explicit_color.primaries = src->color_primaries;
             explicit_color.transfer = src->color_trc;
         }
@@ -355,7 +378,7 @@ int main(int argc, char* argv[]) {
             using mff::domain::json_escape;
             std::cout
                 << "{\n"
-                << "  \"source\": \"" << json_escape(use_synthetic ? "synthetic" : input_uri) << "\",\n"
+                << "  \"source\": \"" << json_escape(use_synthetic ? (use_synthetic_untagged_hd ? "synthetic-untagged-hd" : "synthetic") : input_uri) << "\",\n"
                 << "  \"before\": {\n"
                 << "    \"width\": " << src->width << ", \"height\": " << src->height << ",\n"
                 << "    \"pixel_format\": \"" << json_escape(src_fmt_name) << "\",\n"
@@ -381,7 +404,10 @@ int main(int argc, char* argv[]) {
                 << "    \"output_slice_height\": " << report.output_slice_height << ",\n"
                 << "    \"reinitialized\": " << (report.reinitialized ? "true" : "false") << ",\n"
                 << "    \"reinit_count\": " << scaler.reinit_count() << ",\n"
+                << "    \"untagged_policy\": \"" << SoftwareScaler::describe_unspecified_policy(untagged_policy) << "\",\n"
                 << "    \"colorspace_details_applied\": " << (report.colorspace_details_applied ? "true" : "false") << ",\n"
+                << "    \"colorspace_inferred\": " << (report.colorspace_inferred ? "true" : "false") << ",\n"
+                << "    \"effective_src_colorspace\": \"" << json_escape(safe_str(av_color_space_name(report.effective_src_colorspace))) << "\",\n"
                 << "    \"colorspace_note\": \"" << json_escape(report.colorspace_note) << "\"\n"
                 << "  }";
             if (!saved_png_path.empty()) {
@@ -390,7 +416,16 @@ int main(int argc, char* argv[]) {
             std::cout << "\n}\n";
         } else {
             std::cout << "=== 08_sw_scale_colorspace ===\n";
-            std::cout << "Source      : " << (use_synthetic ? "synthetic 320x240 BT.709 YUV420P color bars" : input_uri) << "\n";
+            std::cout << "Source      : "
+                      << (use_synthetic
+                              ? (use_synthetic_untagged_hd
+                                     ? "synthetic 1280x720 UNTAGGED (AVCOL_SPC_UNSPECIFIED) YUV420P color bars"
+                                     : "synthetic 320x240 BT.709 YUV420P color bars")
+                              : input_uri)
+                      << "\n";
+            std::cout << "Policy      : untagged=" << SoftwareScaler::describe_unspecified_policy(untagged_policy)
+                      << " (inferred=" << (report.colorspace_inferred ? "yes" : "no")
+                      << ", effective_src_cs=" << safe_str(av_color_space_name(report.effective_src_colorspace)) << ")\n";
             std::cout << "Algorithm   : " << algo_name
                       << " (reinit=" << (report.reinitialized ? "yes" : "no")
                       << ", slice_h=" << report.output_slice_height << ")\n\n";

@@ -127,7 +127,7 @@
     </header>
 
     <div class="hero">
-      <div class="pill">v0.3.4 · MIT · Modern C++20 · FFmpeg 7/8+ · SDL3 · Official MCP Registry</div>
+      <div class="pill">v0.3.5 · MIT · Modern C++20 · FFmpeg 7/8+ · SDL3 · Official MCP Registry</div>
       <h1>
         <span class="en">Task-Oriented C++20 FFmpeg 7/8+ Cookbook, SDL3 Player &amp; Native MCP Server</span>
         <span class="ko">완전 초보자를 위한 작업 중심 C++20 FFmpeg 7/8+ 가이드북 · SDL3 플레이어 · 네이티브 MCP</span>
@@ -362,11 +362,11 @@
       {
         titleEn: "08_sw_scale_colorspace — RAII SoftwareScaler & Color Metadata",
         titleKo: "08_sw_scale_colorspace — RAII 소프트웨어 스케일링 & 색 메타데이터",
-        descEn: "Reusable libswscale RAII wrapper (sws_alloc_context + sws_init_context + sws_setColorspaceDetails), scaling flags, padded linesize safety, and honest gamut/HDR limits.",
-        descKo: "재사용형 libswscale RAII 래퍼, 스케일링 플래그 비교, 패딩 linesize 안전 복사, 미지정 색 메타데이터 임의 추정 금지 및 한계 고지.",
+        descEn: "Reusable libswscale RAII wrapper (sws_alloc_context + sws_init_context + sws_setColorspaceDetails), untagged HD Strict/HdBt709Heuristic policy, scaling flags, padded linesize safety, and honest gamut/HDR limits.",
+        descKo: "재사용형 libswscale RAII 래퍼, 태그 없는 HD Strict/HdBt709Heuristic 정책, 스케일링 플래그 비교, 패딩 linesize 안전 복사 및 한계 고지.",
         href: REPO + "examples/08_sw_scale_colorspace/README.md",
         tags: ["beginner", "raii"],
-        keywords: "swscale libswscale sws_scale sws_alloc_context sws_setColorspaceDetails resize scale colorspace bt709 bt601 bt2020 range linesize lanczos bicubic bilinear"
+        keywords: "swscale libswscale sws_scale sws_alloc_context sws_setColorspaceDetails resize scale colorspace bt709 bt601 bt2020 untagged hd-bt709 policy range linesize lanczos bicubic bilinear"
       },
       {
         titleEn: "09_audio_filter_convert — libavfilter Audio Graph & WAV",

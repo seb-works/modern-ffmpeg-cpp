@@ -11,6 +11,20 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.3.5] — 2026-12-28
+
+### Added
+- **Untagged Frame Colorspace Policy (`UnspecifiedColorPolicy`) in `SoftwareScaler`** ([`software_scaler.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/software_scaler.hpp), [`software_scaler.cpp`](./src/adapters/ffmpeg/src/software_scaler.cpp)):
+  - **`Strict` (default)**: Preserves `AVCOL_SPC_UNSPECIFIED` without silent guessing and emits a concrete warning in `ScaleReport::colorspace_note` when untagged HD (`width >= 1280 || height >= 720`) YUV→RGB conversions fall back to `libswscale`'s BT.601 default.
+  - **`HdBt709Heuristic` (opt-in)**: Explicitly calls `sws_setColorspaceDetails()` using `AVCOL_SPC_BT709` for untagged HD (`width >= 1280 || height >= 720`) and `AVCOL_SPC_SMPTE170M` (BT.601) for untagged SD, recording `colorspace_inferred = true` and `effective_src_colorspace` in `ScaleReport` (never overriding already-tagged streams).
+- **Example 08 (`08_sw_scale_colorspace`) CLI & Docs** ([`examples/08_sw_scale_colorspace/`](./examples/08_sw_scale_colorspace/README.md), [`docs/COOKBOOK-INDEX.md`](./docs/COOKBOOK-INDEX.md)):
+  - Added `--untagged-policy <strict|hd-bt709>` and `--synthetic-untagged-hd` (1280×720 untagged color bars) flags plus `untagged_policy`, `colorspace_inferred`, and `effective_src_colorspace` fields in CLI text/`--json` output.
+  - Documented the untagged HD `libswscale` BT.601 pitfall and the behavioral difference vs. `Sdl3VideoSink::resolve_sdl_colorspace()` in EN/KR README and `COOKBOOK-INDEX.md`.
+- **Unit Tests & CI**:
+  - Added 3 untagged-policy test cases in `test_software_scaler_suite()` (`Strict` HD warning, `HdBt709Heuristic` HD BT.709 pixel match vs BT.601 diff, SD SMPTE170M & tagged-HD non-override) and CI smoke coverage.
+
+---
+
 ## [0.3.4] — 2026-12-27
 
 ### Added

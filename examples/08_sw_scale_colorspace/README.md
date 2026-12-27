@@ -22,12 +22,16 @@ A focused Modern C++20 tutorial and reusable RAII **`SoftwareScaler`** (`libswsc
 # Windows (MSVC) — works with zero external media files via --synthetic!
 .\build.bat 08_sw_scale_colorspace
 .\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe --synthetic --flags lanczos --demo-errors
+.\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe --synthetic-untagged-hd --untagged-policy strict --json
+.\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe --synthetic-untagged-hd --untagged-policy hd-bt709 --json
 .\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe sample_test.mp4 --width 320 --height 180 --format rgb24 --flags bicubic --save-png .\out_scale --json
 ```
 ```bash
 # Linux / macOS
 cmake --build build --target 08_sw_scale_colorspace
 ./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace --synthetic --flags lanczos --demo-errors
+./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace --synthetic-untagged-hd --untagged-policy strict --json
+./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace --synthetic-untagged-hd --untagged-policy hd-bt709 --json
 ./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace sample_test.mp4 --width 320 --height 180 --format rgb24 --flags bicubic --json
 ```
 
@@ -51,9 +55,17 @@ cmake --build build --target 08_sw_scale_colorspace
 | **`libavfilter` (planned `10a_filtergraph_intro`, `v0.3.x`)** | Multi-stage graphs (`scale`, `crop`, `pad`, `format`, `overlay`), accurate primaries/gamut and HDR transfer/tone mapping (`zscale` + `tonemap`), and quality metrics (`signalstats`, `ebur128`). | More setup boilerplate (`AVFilterGraph`, `buffersrc`/`buffersink`) than a single scaler call. |
 | **GPU / Shaders (planned `11_hw_scale_cuda` & `12_sdl3_gpu_shader`, `v0.5.x`)** | Zero-copy 4K60 playback & rendering directly from HW-decoded GPU textures, plus single-pass colorspace/HDR tone mapping and real-time enhancement filters. | Requires GPU API / shader pipeline (`SDL_GPU`, CUDA, Vulkan, or D3D11). |
 
-### Color Metadata Discipline & Honest Limitations
-- **No silent guessing**: When an input frame reports `AVCOL_SPC_UNSPECIFIED` or `AVCOL_RANGE_UNSPECIFIED`, `SoftwareScaler` preserves those fields as unspecified instead of inventing `BT.709` or `BT.601`, and reports `colorspace_details_applied = false`.
+### Color Metadata Discipline, Untagged HD Policy & SDL3 Comparison
+- **`Strict` (default, `--untagged-policy strict`)**: Never silently guesses `AVCOL_SPC_UNSPECIFIED`. Preserves unspecified metadata (`colorspace_inferred = false`) and, for untagged HD (`width >= 1280 || height >= 720`) YUV→RGB conversions, emits an explicit warning in `ScaleReport::colorspace_note` explaining that `libswscale` defaulted to `BT.601`.
+- **`HdBt709Heuristic` (opt-in, `--untagged-policy hd-bt709`)**: When `src_colorspace == AVCOL_SPC_UNSPECIFIED`, explicitly calls `sws_setColorspaceDetails()` using **`BT.709`** for HD (`width >= 1280 || height >= 720`) and **`SMPTE170M` (BT.601)** for SD, recording `colorspace_inferred = true` and `effective_src_colorspace` in `ScaleReport`. Already-tagged streams are never overridden.
 - **Explicit override when you know the source**: Pass `--src-cs bt709 --src-range limited` (or `SwsColorConfig` in C++) to configure `SwsContext` explicitly.
+- **Difference vs. SDL3 Player (`Sdl3VideoSink`)**:
+
+| Component | Untagged HD (`>= 720p`, `AVCOL_SPC_UNSPECIFIED`) | Rationale |
+|---|---|---|
+| **`SoftwareScaler` (`libswscale`, `02a`/`08`/MCP)** | Default **`Strict`**: does **not** guess; warns that `libswscale` uses `BT.601`. Opt-in **`HdBt709Heuristic`**: explicitly sets `BT.709` via `sws_setColorspaceDetails()` and flags `colorspace_inferred = true`. | Data-processing & inspection pipelines should never silently fabricate color tags without caller consent. |
+| **`Sdl3VideoSink` (`04`–`07` SDL3 player)** | Automatic display fallback in [`resolve_sdl_colorspace()`](../../src/adapters/sdl3/src/sdl3_video_sink.cpp): `height >= 720` → `SDL_COLORSPACE_BT709_*`, `< 720` → `BT601`. | Interactive media players follow the broadcast/player display convention so untagged 1080p/4K files look visually right on screen. |
+
 - **What `libswscale` does NOT do**: `sws_setColorspaceDetails()` handles **YUV↔RGB / YUV↔YUV matrix coefficients** and **Limited ↔ Full range scaling** only. It does **not** remap color primaries (e.g., `BT.2020` → `BT.709` gamut) or convert HDR transfer curves (`PQ`/`HLG` → `SDR`). `SoftwareScaler` preserves `color_primaries` and `color_trc` honestly and documents this in `ScaleReport::colorspace_note`.
 
 ### Where to Read the FFmpeg Code
@@ -64,6 +76,7 @@ cmake --build build --target 08_sw_scale_colorspace
 5. Automated unit tests (identity, down/upscale, format conversion, reinit, errors, padded stride, color metadata): [`tests/unit_tests.cpp`](../../tests/unit_tests.cpp)
 
 ### Common Pitfalls
+- **Untagged HD files (`AVCOL_SPC_UNSPECIFIED`) silently converted as BT.601 by `libswscale`**: Regardless of frame size (1080p/4K), `libswscale` defaults to BT.601 coefficients when `sws_setColorspaceDetails()` is not called, causing noticeable green/red color shift on untagged HD captures. Check `ScaleReport::colorspace_note` for the untagged HD warning, and pass `--src-cs bt709` or opt into `--untagged-policy hd-bt709` (`UnspecifiedColorPolicy::HdBt709Heuristic`).
 - **Passing a GPU pixel format (`AV_PIX_FMT_CUDA` / `D3D11` / `VAAPI`) directly to `libswscale`**: Always transfer to CPU via `av_hwframe_transfer_data()` first (`SoftwareScaler` rejects HW formats with an explicit diagnostic).
 - **Assuming `linesize[0] == width * bytes_per_pixel`**: FFmpeg aligns rows to 32/64 bytes for SIMD. Always copy row-by-row using `frame->linesize[plane]` (see `--save-png` in [`main.cpp`](./main.cpp)).
 - **Calling `sws_setColorspaceDetails()` after `sws_getContext()` on same-size `YUV420P → YUV420P` range conversion**: FFmpeg's `sws_getContext()` may select a `planarCopy` fast path before range flags are set; initializing with `sws_alloc_context()` + `av_opt_set_int("src_range"/"dst_range")` + `sws_init_context()` avoids this bug.
@@ -85,12 +98,16 @@ cmake --build build --target 08_sw_scale_colorspace
 # Windows (MSVC) — --synthetic 옵션으로 별도 영상 파일 없이 즉시 실행 가능
 .\build.bat 08_sw_scale_colorspace
 .\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe --synthetic --flags lanczos --demo-errors
+.\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe --synthetic-untagged-hd --untagged-policy strict --json
+.\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe --synthetic-untagged-hd --untagged-policy hd-bt709 --json
 .\build\examples\08_sw_scale_colorspace\08_sw_scale_colorspace.exe sample_test.mp4 --width 320 --height 180 --format rgb24 --flags bicubic --save-png .\out_scale --json
 ```
 ```bash
 # Linux / macOS
 cmake --build build --target 08_sw_scale_colorspace
 ./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace --synthetic --flags lanczos --demo-errors
+./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace --synthetic-untagged-hd --untagged-policy strict --json
+./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace --synthetic-untagged-hd --untagged-policy hd-bt709 --json
 ./build/examples/08_sw_scale_colorspace/08_sw_scale_colorspace sample_test.mp4 --width 320 --height 180 --format rgb24 --flags bicubic --json
 ```
 
@@ -111,9 +128,17 @@ cmake --build build --target 08_sw_scale_colorspace
 - **`libavfilter` (`v0.3.x` 예정 `10a_filtergraph_intro`)**: `scale`·`crop`·`pad`·`overlay` 복합 필터 그래프, `zscale`/`tonemap` 기반 색역·HDR 톤매핑, 품질 측정(`signalstats`, `ebur128`)이 필요할 때 사용합니다.
 - **GPU / 셰이더 (`v0.5.x` 예정 `11_hw_scale_cuda`·`12_sdl3_gpu_shader`)**: 4K60 실시간 재생·렌더링처럼 CPU 복사(PCIe readback) 없이 GPU 메모리 안에서 스케일·색변환·노이즈 제거·샤프닝을 단일 패스로 처리해야 할 때 사용합니다.
 
-### 색 메타데이터 원칙 및 한계
-- **임의 추정 금지**: 입력 프레임의 `colorspace` 또는 `color_range`가 `unspecified`이면 임의로 `BT.709`/`BT.601`을 덮어쓰지 않고 그대로 유지합니다(`colorspace_details_applied = false`).
-- **명시적 지정**: 원본 규격을 알고 있다면 `--src-cs bt709 --src-range limited`(또는 C++ `SwsColorConfig`)로 명시할 수 있습니다.
+### 색 메타데이터 원칙, 태그 없는 HD 정책 및 SDL3 플레이어와 차이
+- **`Strict` (기본값, `--untagged-policy strict`)**: `AVCOL_SPC_UNSPECIFIED`를 임의로 추정하지 않고 메타데이터를 그대로 보존합니다(`colorspace_inferred = false`). 단, 태그 없는 HD(`width >= 1280 || height >= 720`) YUV→RGB 변환에서는 `libswscale`이 기본 `BT.601` 행렬을 사용한다는 경고를 `ScaleReport::colorspace_note`에 구체적으로 출력합니다.
+- **`HdBt709Heuristic` (선택 적용, `--untagged-policy hd-bt709`)**: 입력 `src_colorspace`가 `AVCOL_SPC_UNSPECIFIED`일 때 해상도 기준(`width >= 1280 || height >= 720` → **`BT.709`**, 미만 → **`SMPTE170M` (BT.601)**)으로 `sws_setColorspaceDetails()`를 명시 호출하고, 추정 적용 사실을 `ScaleReport`(`colorspace_inferred = true`, `effective_src_colorspace`)에 기록합니다. 이미 색 태그가 있는 스트림은 덮어쓰지 않습니다.
+- **명시적 지정**: 원본 규격을 알고 있다면 `--src-cs bt709 --src-range limited`(또는 C++ `SwsColorConfig`)로 직접 지정할 수 있습니다.
+- **SDL3 플레이어(`Sdl3VideoSink`)와의 처리 차이**:
+
+| 구성 요소 | 태그 없는 HD (`>= 720p`, `AVCOL_SPC_UNSPECIFIED`) 처리 | 설계 이유 |
+|---|---|---|
+| **`SoftwareScaler` (`libswscale`, `02a`/`08`/MCP)** | 기본 **`Strict`**: 추정 금지 + `BT.601` 기본값 경고 출력. 선택 **`HdBt709Heuristic`**: `sws_setColorspaceDetails()`로 `BT.709` 명시 설정 및 `colorspace_inferred = true` 보고. | 프레임 변환·분석 파이프라인은 호출자 동의 없이 색 태그를 임의 추정하지 않는 투명성이 중요합니다. |
+| **`Sdl3VideoSink` (`04`~`07` SDL3 플레이어)** | [`resolve_sdl_colorspace()`](../../src/adapters/sdl3/src/sdl3_video_sink.cpp)에서 `height >= 720` → `SDL_COLORSPACE_BT709_*`, 미만 → `BT601` 자동 화면 표시 폴백. | 대화형 플레이어는 태그 없는 1080p/4K 영상이 화면에서 자연스럽게 보이도록 업계 표시 관례를 따릅니다. |
+
 - **정직한 한계 고지**: `libswscale`은 색역(`color_primaries`)과 감마/HDR 전달 특성(`color_trc`)을 변환하지 못하므로 `SoftwareScaler`는 해당 필드를 메타데이터로만 보존하고 `ScaleReport::colorspace_note`에 한계를 명시합니다.
 
 ### FFmpeg 핵심 코드 위치
@@ -124,6 +149,7 @@ cmake --build build --target 08_sw_scale_colorspace
 5. 단위 테스트 6개 시나리오: [`tests/unit_tests.cpp`](../../tests/unit_tests.cpp)
 
 ### 자주 하는 실수
+- **태그 없는 HD 영상(`AVCOL_SPC_UNSPECIFIED`)을 `libswscale`에 그대로 넣어 BT.601로 색이 틀어지는 문제**: `libswscale`은 1080p/4K라도 `sws_setColorspaceDetails()`를 호출하지 않으면 내부 기본값 BT.601 행렬을 적용해 녹색·적색 색감이 미세하게 어긋납니다. `ScaleReport::colorspace_note` 경고를 확인하고 `--src-cs bt709` 또는 `--untagged-policy hd-bt709`(`UnspecifiedColorPolicy::HdBt709Heuristic`)를 선택해 적용하세요.
 - **GPU 픽셀 포맷(`AV_PIX_FMT_CUDA`/`D3D11`/`VAAPI`)을 `libswscale`에 바로 전달**: 반드시 `av_hwframe_transfer_data()`로 CPU 프레임으로 내린 뒤 호출해야 합니다(`SoftwareScaler`가 즉시 명확한 예외로 차단합니다).
 - **`linesize[0] == width * bpp`로 가정하고 `memcpy` 한 번에 복사**: SIMD 정렬 패딩 때문에 화면이 대각선으로 밀리거나 버퍼 경계를 침범할 수 있습니다. 반드시 행 단위로 `linesize[0]`을 더해 복사하세요.
 - **동일 크기 `YUV420P → YUV420P` 레인지 변환에서 `sws_getContext()` 후 `sws_setColorspaceDetails()`만 호출**: FFmpeg가 초기 `planarCopy` 경로를 선택해 레인지 변환이 무시될 수 있으므로 `sws_alloc_context()` + `av_opt_set_int` + `sws_init_context()` 순서를 사용합니다.

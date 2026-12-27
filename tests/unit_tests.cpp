@@ -848,6 +848,89 @@ void test_software_scaler_suite() {
         // Limited-range peak white (Y=235) expanded into full range should reach ~255
         EXPECT(dst_pc->data[0][0] >= 250);
     }
+
+    // 7. UnspecifiedColorPolicy (Strict default warning vs opt-in HdBt709Heuristic)
+    {
+        // 7a. Untagged HD (1280x720) under Strict (default): no silent guessing, explicit BT.601 warning
+        // Use BT.709-encoded saturated green (Y=173, U=42, V=26) where BT.601 vs BT.709 RGB clearly differs.
+        auto hd_untagged = make_solid_yuv420p(1280, 720, 173, 42, 26);
+        hd_untagged->colorspace = AVCOL_SPC_UNSPECIFIED;
+        hd_untagged->color_range = AVCOL_RANGE_UNSPECIFIED;
+
+        SoftwareScaler strict_scaler;
+        ScaleReport r_strict{};
+        auto rgb_strict = strict_scaler.scale_to_new_frame(
+            *hd_untagged, 16, 16, AV_PIX_FMT_RGB24, SWS_BILINEAR, nullptr, &r_strict);
+        EXPECT(!r_strict.colorspace_details_applied);
+        EXPECT(!r_strict.colorspace_inferred);
+        EXPECT(r_strict.effective_src_colorspace == AVCOL_SPC_UNSPECIFIED);
+        EXPECT(r_strict.colorspace_note.find("BT.601") != std::string::npos);
+        EXPECT(r_strict.colorspace_note.find("hd-bt709") != std::string::npos);
+
+        // 7b. Untagged HD (1280x720) under HdBt709Heuristic (opt-in): infers BT.709, applies sws_setColorspaceDetails,
+        // and matches explicit BT.709 RGB output (differing from Strict/BT.601).
+        SwsColorConfig heur_cfg{};
+        heur_cfg.src_colorspace = AVCOL_SPC_UNSPECIFIED;
+        heur_cfg.dst_colorspace = AVCOL_SPC_RGB;
+        heur_cfg.unspecified_policy = UnspecifiedColorPolicy::HdBt709Heuristic;
+
+        SoftwareScaler heur_scaler;
+        ScaleReport r_heur{};
+        auto rgb_heur = heur_scaler.scale_to_new_frame(
+            *hd_untagged, 16, 16, AV_PIX_FMT_RGB24, SWS_BILINEAR, &heur_cfg, &r_heur);
+        EXPECT(r_heur.colorspace_details_applied);
+        EXPECT(r_heur.colorspace_inferred);
+        EXPECT(r_heur.effective_src_colorspace == AVCOL_SPC_BT709);
+        EXPECT(r_heur.colorspace_note.find("HdBt709Heuristic") != std::string::npos);
+
+        SwsColorConfig explicit_709{};
+        explicit_709.src_colorspace = AVCOL_SPC_BT709;
+        explicit_709.dst_colorspace = AVCOL_SPC_RGB;
+        SoftwareScaler ref_scaler;
+        auto rgb_ref709 = ref_scaler.scale_to_new_frame(
+            *hd_untagged, 16, 16, AV_PIX_FMT_RGB24, SWS_BILINEAR, &explicit_709, nullptr);
+        EXPECT(rgb_heur->data[0][0] == rgb_ref709->data[0][0]);
+        EXPECT(rgb_heur->data[0][1] == rgb_ref709->data[0][1]);
+        EXPECT(rgb_heur->data[0][2] == rgb_ref709->data[0][2]);
+        // Saturated green differs noticeably between BT.601 (Strict default) and BT.709 (Heuristic)
+        const bool rgb_differs =
+            (rgb_heur->data[0][0] != rgb_strict->data[0][0]) ||
+            (rgb_heur->data[0][1] != rgb_strict->data[0][1]) ||
+            (rgb_heur->data[0][2] != rgb_strict->data[0][2]);
+        EXPECT(rgb_differs);
+
+        // 7c. Untagged SD (640x480) under HdBt709Heuristic -> SMPTE170M; explicitly tagged HD -> tag respected (not inferred)
+        auto sd_untagged = make_solid_yuv420p(640, 480, 173, 42, 26);
+        sd_untagged->colorspace = AVCOL_SPC_UNSPECIFIED;
+        ScaleReport r_sd{};
+        auto rgb_sd = heur_scaler.scale_to_new_frame(
+            *sd_untagged, 16, 16, AV_PIX_FMT_RGB24, SWS_BILINEAR, &heur_cfg, &r_sd);
+        EXPECT(r_sd.colorspace_details_applied);
+        EXPECT(r_sd.colorspace_inferred);
+        EXPECT(r_sd.effective_src_colorspace == AVCOL_SPC_SMPTE170M);
+        (void)rgb_sd;
+
+        SwsColorConfig tagged_hd_601{};
+        tagged_hd_601.src_colorspace = AVCOL_SPC_SMPTE170M;
+        tagged_hd_601.dst_colorspace = AVCOL_SPC_RGB;
+        tagged_hd_601.unspecified_policy = UnspecifiedColorPolicy::HdBt709Heuristic;
+        ScaleReport r_tagged{};
+        (void)heur_scaler.scale_to_new_frame(
+            *hd_untagged, 16, 16, AV_PIX_FMT_RGB24, SWS_BILINEAR, &tagged_hd_601, &r_tagged);
+        EXPECT(r_tagged.colorspace_details_applied);
+        EXPECT(!r_tagged.colorspace_inferred);
+        EXPECT(r_tagged.effective_src_colorspace == AVCOL_SPC_SMPTE170M);
+
+        EXPECT(SoftwareScaler::parse_unspecified_policy("strict") == UnspecifiedColorPolicy::Strict);
+        EXPECT(SoftwareScaler::parse_unspecified_policy("hd-bt709") == UnspecifiedColorPolicy::HdBt709Heuristic);
+        bool bad_pol_threw = false;
+        try {
+            (void)SoftwareScaler::parse_unspecified_policy("invalid_policy");
+        } catch (const std::invalid_argument&) {
+            bad_pol_threw = true;
+        }
+        EXPECT(bad_pol_threw);
+    }
 }
 
 void test_probe_v031_and_mcp_diagnostics() {

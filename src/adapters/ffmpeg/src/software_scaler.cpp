@@ -112,6 +112,33 @@ int SoftwareScaler::to_sws_colorspace(AVColorSpace cs) noexcept {
     }
 }
 
+AVColorSpace SoftwareScaler::infer_colorspace_from_dimensions(int width, int height) noexcept {
+    return (width >= 1280 || height >= 720) ? AVCOL_SPC_BT709 : AVCOL_SPC_SMPTE170M;
+}
+
+UnspecifiedColorPolicy SoftwareScaler::parse_unspecified_policy(const std::string& name) {
+    std::string lower = name;
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    if (lower == "strict") {
+        return UnspecifiedColorPolicy::Strict;
+    }
+    if (lower == "hd-bt709" || lower == "hd_bt709" || lower == "heuristic") {
+        return UnspecifiedColorPolicy::HdBt709Heuristic;
+    }
+    throw std::invalid_argument(
+        "Unknown untagged color policy '" + name + "' (expected: strict|hd-bt709)");
+}
+
+const char* SoftwareScaler::describe_unspecified_policy(UnspecifiedColorPolicy policy) noexcept {
+    switch (policy) {
+        case UnspecifiedColorPolicy::Strict:           return "strict";
+        case UnspecifiedColorPolicy::HdBt709Heuristic: return "hd-bt709";
+    }
+    return "strict";
+}
+
 int SoftwareScaler::parse_scaling_flags(const std::string& name) {
     std::string lower = name;
     std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) {
@@ -156,9 +183,25 @@ bool SoftwareScaler::configure(const ScaleSpec& spec) {
 
     const bool src_is_rgb = is_rgb_pix_fmt(spec.src_format);
     const bool dst_is_rgb = is_rgb_pix_fmt(spec.dst_format);
+    const bool src_is_hd = (spec.src_width >= 1280 || spec.src_height >= 720);
+    const bool src_matrix_untagged = !src_is_rgb && (spec.color.src_colorspace == AVCOL_SPC_UNSPECIFIED);
+
+    AVColorSpace effective_src_cs = spec.color.src_colorspace;
+    AVColorSpace effective_dst_cs = spec.color.dst_colorspace;
+    bool inferred_cs = false;
+
+    if (!(src_is_rgb && dst_is_rgb) && src_matrix_untagged &&
+        spec.color.unspecified_policy == UnspecifiedColorPolicy::HdBt709Heuristic) {
+        effective_src_cs = infer_colorspace_from_dimensions(spec.src_width, spec.src_height);
+        inferred_cs = true;
+        if (!dst_is_rgb && effective_dst_cs == AVCOL_SPC_UNSPECIFIED) {
+            effective_dst_cs = effective_src_cs;
+        }
+    }
+
     const bool has_explicit_matrix =
-        (spec.color.src_colorspace != AVCOL_SPC_UNSPECIFIED && spec.color.src_colorspace != AVCOL_SPC_RGB) ||
-        (spec.color.dst_colorspace != AVCOL_SPC_UNSPECIFIED && spec.color.dst_colorspace != AVCOL_SPC_RGB);
+        (effective_src_cs != AVCOL_SPC_UNSPECIFIED && effective_src_cs != AVCOL_SPC_RGB) ||
+        (effective_dst_cs != AVCOL_SPC_UNSPECIFIED && effective_dst_cs != AVCOL_SPC_RGB);
     const bool has_explicit_range =
         (spec.color.src_range != AVCOL_RANGE_UNSPECIFIED) ||
         (spec.color.dst_range != AVCOL_RANGE_UNSPECIFIED);
@@ -200,7 +243,23 @@ bool SoftwareScaler::configure(const ScaleSpec& spec) {
     if (src_is_rgb && dst_is_rgb) {
         cs_note = "RGB->RGB scaling: YUV matrix/range details not applicable; primaries/transfer metadata preserved without gamut conversion";
     } else if (!has_explicit_matrix && !has_explicit_range) {
-        cs_note = "No explicit color matrix/range provided (unspecified metadata preserved, not silently guessed; FFmpeg internal SwsContext default used)";
+        if (src_is_hd && src_matrix_untagged && dst_is_rgb) {
+            std::ostringstream oss;
+            oss << "WARNING: Untagged HD YUV->RGB (" << spec.src_width << "x" << spec.src_height
+                << ", AVCOL_SPC_UNSPECIFIED): libswscale defaulted to BT.601 matrix; pass --src-cs bt709 "
+                << "or --untagged-policy hd-bt709 (UnspecifiedColorPolicy::HdBt709Heuristic) if source is BT.709 "
+                << "(unspecified metadata preserved under Strict policy)";
+            cs_note = oss.str();
+        } else if (src_is_hd && src_matrix_untagged) {
+            std::ostringstream oss;
+            oss << "No explicit color matrix/range provided for untagged HD frame ("
+                << spec.src_width << "x" << spec.src_height
+                << ", AVCOL_SPC_UNSPECIFIED; libswscale defaults to BT.601 if matrix conversion occurs; "
+                << "use --src-cs bt709 or --untagged-policy hd-bt709 if needed)";
+            cs_note = oss.str();
+        } else {
+            cs_note = "No explicit color matrix/range provided (unspecified metadata preserved, not silently guessed; FFmpeg internal SwsContext default used)";
+        }
     } else {
         int* cur_inv_table = nullptr;
         int* cur_table = nullptr;
@@ -217,8 +276,8 @@ bool SoftwareScaler::configure(const ScaleSpec& spec) {
             &brightness, &contrast, &saturation);
 
         if (get_ret >= 0) {
-            const int mapped_src_cs = to_sws_colorspace(spec.color.src_colorspace);
-            const int mapped_dst_cs = to_sws_colorspace(spec.color.dst_colorspace);
+            const int mapped_src_cs = to_sws_colorspace(effective_src_cs);
+            const int mapped_dst_cs = to_sws_colorspace(effective_dst_cs);
 
             const int* inv_table = (mapped_src_cs >= 0) ? sws_getCoefficients(mapped_src_cs) : cur_inv_table;
             const int* table = (mapped_dst_cs >= 0) ? sws_getCoefficients(mapped_dst_cs) : cur_table;
@@ -237,13 +296,29 @@ bool SoftwareScaler::configure(const ScaleSpec& spec) {
             if (set_ret >= 0) {
                 applied_cs = true;
                 std::ostringstream oss;
-                oss << "Applied SwsContext matrix/range (src_cs=" << describe_color_space(spec.color.src_colorspace)
-                    << ", dst_cs=" << describe_color_space(spec.color.dst_colorspace)
-                    << ", src_range=" << describe_color_range(spec.color.src_range)
-                    << ", dst_range=" << describe_color_range(spec.color.dst_range)
-                    << "); primaries=" << describe_primaries(spec.color.primaries)
-                    << " & transfer=" << describe_transfer(spec.color.transfer)
-                    << " preserved as metadata only (libswscale does not convert gamut or HDR transfer)";
+                if (inferred_cs) {
+                    oss << "Applied SwsContext matrix via HdBt709Heuristic (inferred src_cs="
+                        << describe_color_space(effective_src_cs)
+                        << " from " << spec.src_width << "x" << spec.src_height
+                        << " for untagged input; dst_cs=" << describe_color_space(effective_dst_cs)
+                        << ", src_range=" << describe_color_range(spec.color.src_range)
+                        << ", dst_range=" << describe_color_range(spec.color.dst_range)
+                        << "); primaries=" << describe_primaries(spec.color.primaries)
+                        << " & transfer=" << describe_transfer(spec.color.transfer)
+                        << " preserved as metadata only (libswscale does not convert gamut or HDR transfer)";
+                } else {
+                    oss << "Applied SwsContext matrix/range (src_cs=" << describe_color_space(effective_src_cs)
+                        << ", dst_cs=" << describe_color_space(effective_dst_cs)
+                        << ", src_range=" << describe_color_range(spec.color.src_range)
+                        << ", dst_range=" << describe_color_range(spec.color.dst_range)
+                        << "); primaries=" << describe_primaries(spec.color.primaries)
+                        << " & transfer=" << describe_transfer(spec.color.transfer)
+                        << " preserved as metadata only (libswscale does not convert gamut or HDR transfer)";
+                    if (src_is_hd && src_matrix_untagged && dst_is_rgb) {
+                        oss << "; WARNING: untagged HD YUV->RGB (" << spec.src_width << "x" << spec.src_height
+                            << ") kept libswscale default BT.601 matrix — pass --src-cs bt709 or --untagged-policy hd-bt709 if source is BT.709";
+                    }
+                }
                 cs_note = oss.str();
             } else {
                 cs_note = "sws_setColorspaceDetails returned " + std::to_string(set_ret) +
@@ -259,6 +334,8 @@ bool SoftwareScaler::configure(const ScaleSpec& spec) {
     spec_ = spec;
     ++reinit_count_;
     colorspace_details_applied_ = applied_cs;
+    colorspace_inferred_ = inferred_cs;
+    effective_src_colorspace_ = effective_src_cs;
     colorspace_note_ = std::move(cs_note);
     return true;
 }
@@ -397,6 +474,8 @@ ScaleReport SoftwareScaler::scale_frame(
     report.reinitialized = reinit;
     report.output_slice_height = slice_h;
     report.colorspace_details_applied = colorspace_details_applied_;
+    report.colorspace_inferred = colorspace_inferred_;
+    report.effective_src_colorspace = effective_src_colorspace_;
     report.colorspace_note = colorspace_note_;
     return report;
 }
@@ -421,6 +500,8 @@ void SoftwareScaler::reset() noexcept {
     ctx_.reset();
     spec_ = ScaleSpec{};
     colorspace_details_applied_ = false;
+    colorspace_inferred_ = false;
+    effective_src_colorspace_ = AVCOL_SPC_UNSPECIFIED;
     colorspace_note_.clear();
 }
 
