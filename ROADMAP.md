@@ -30,7 +30,7 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 
 ### ⚡ `v0.3.x` — Colorspace Metadata & Conversion Accuracy, Diagnostic Foundations, Filter Graphs & Quality Analysis
 - [x] **`v0.3.0` — `08_sw_scale_colorspace` (Software Scaling & Color Metadata Discipline)**: Reusable RAII `SoftwareScaler` (`sws_alloc_context` + `sws_init_context` + `sws_setColorspaceDetails`), refactored across all FFmpeg adapters, explicit pixel-format/scaling-flag selection, padded `linesize` safety, no silent guessing of unspecified color metadata, honest reporting of `libswscale` gamut/HDR limits + `--synthetic` / `--demo-errors` / `--json` CLI & unit tests *(GPU shader execution is handled in `v0.5.x`)*
-- [ ] **`v0.3.1` — Probe/MCP Diagnostic Expansion & Early Sanitizer CI**:
+- [x] **`v0.3.1` — Probe/MCP Diagnostic Expansion & Early Sanitizer CI**:
   - Expand `FfmpegMediaProbe` (`VideoStreamInfo`) with color metadata, bit depth, profile/level, VFR detection (`r_frame_rate` vs `avg_frame_rate`), `field_order`, and rotation/HDR10 side data
   - Expand `mff-mcp-server`: expose the new probe fields in `probe_media`, expose `hw_device` and `hw_attempts` in `extract_keyframes`, and add **baseline unified diagnostic summary & capability tools** (`diagnose_media` and `inspect_hw_capabilities`)
   - Add an Ubuntu `ASan` + `UBSan` CI job early for continuous memory-safety and undefined-behavior verification
@@ -141,7 +141,7 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 
 ### ⚡ `v0.3.x` — 색공간 메타데이터·변환 정확도 · 진단 기반 · 필터 그래프 · 자동 품질 분석
 - [x] **`v0.3.0` — `08_sw_scale_colorspace`** (**소프트웨어 스케일링 & 색 메타데이터 규율**: 재사용형 RAII `SoftwareScaler`, 어댑터 통합 리팩터링, 명시적 픽셀 포맷·스케일링 플래그·패딩 `linesize` 안전 처리, 미지정 색 메타데이터 임의 추정 금지 및 `libswscale` 색역/HDR 한계 고지 + `--synthetic`/`--demo-errors`/`--json` CLI & 단위 테스트; GPU 셰이더 수행은 `v0.5.x`)
-- [ ] **`v0.3.1` — 프로브/MCP 진단 확장 & `ASan`+`UBSan` CI 조기 도입**:
+- [x] **`v0.3.1` — 프로브/MCP 진단 확장 & `ASan`+`UBSan` CI 조기 도입**:
   - `FfmpegMediaProbe` 확장: 색공간 메타데이터, 색심도(`bit_depth`), `profile`/`level`, VFR 탐지(`r_frame_rate` vs `avg_frame_rate`), `field_order`, 회전/HDR10 사이드데이터
   - `mff-mcp-server` 진단 확장: `probe_media`에 위 항목 반영, `extract_keyframes`에 `hw_device`·`hw_attempts` 노출, **기본 통합 진단 요약 도구(`diagnose_media`) 및 HW 가용성 점검 도구(`inspect_hw_capabilities`)** 추가
   - Ubuntu `ASan` + `UBSan` CI 잡 조기 도입 (메모리 안전성·미정의 동작 지속 검증)

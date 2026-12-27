@@ -20,7 +20,21 @@ struct VideoStreamInfo {
     int width = 0;
     int height = 0;
     std::string pixel_format;
+    int bit_depth = 8;
+    std::string color_space = "unknown";
+    std::string color_range = "unknown";
+    std::string color_transfer = "unknown";
+    std::string color_primaries = "unknown";
+    std::string profile = "unknown";
+    int level = -1;
+    std::string field_order = "unknown";
     double fps = 0.0;
+    double r_fps = 0.0;
+    double avg_fps = 0.0;
+    bool is_vfr = false;
+    double start_time_sec = 0.0;
+    double rotation_deg = 0.0;
+    bool has_hdr10_metadata = false;
 };
 
 struct AudioStreamInfo {

@@ -1,7 +1,9 @@
 // Pure C++20 CTest unit test suite for modern-ffmpeg-cpp (zero external test framework deps)
 
 #include "mff/adapters/ffmpeg/ffmpeg_avio_decoder.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_hw_capabilities.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_logging.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_media_probe.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/adapters/ffmpeg/software_scaler.hpp"
@@ -845,6 +847,71 @@ void test_software_scaler_suite() {
     }
 }
 
+void test_probe_v031_and_mcp_diagnostics() {
+    // 1. HW capabilities inspection
+    const auto cap = mff::adapters::ffmpeg::inspect_hw_capabilities();
+    EXPECT(!cap.codecs.empty());
+    EXPECT(cap.codecs[0].codec_name == "h264");
+    const auto h264_only = mff::adapters::ffmpeg::inspect_hw_capabilities("h264");
+    EXPECT(h264_only.codecs.size() == 1);
+
+    // 2. Synthetic Y4M file with explicit progressive + full-range pixel format
+    const auto y4m_path = std::filesystem::temp_directory_path() / "mff_v031_probe_test.y4m";
+    {
+        std::ofstream ofs(y4m_path, std::ios::binary | std::ios::trunc);
+        const std::string hdr = "YUV4MPEG2 W32 H16 F30:1 Ip C420jpeg\nFRAME\n";
+        ofs.write(hdr.data(), static_cast<std::streamsize>(hdr.size()));
+        const std::vector<char> pixels(32 * 16 + 16 * 8 * 2, static_cast<char>(0x80));
+        ofs.write(pixels.data(), static_cast<std::size_t>(pixels.size()));
+    }
+
+    mff::adapters::ffmpeg::FfmpegMediaProbe probe;
+    const auto info = probe.probe(y4m_path.string());
+    EXPECT(info.streams.size() == 1);
+    EXPECT(info.streams[0].video.has_value());
+    if (info.streams[0].video) {
+        const auto& v = *info.streams[0].video;
+        EXPECT(v.width == 32 && v.height == 16);
+        EXPECT(v.bit_depth == 8);
+        EXPECT(v.field_order == "progressive");
+        EXPECT(std::abs(v.r_fps - 30.0) < 0.1);
+        EXPECT(!v.is_vfr);
+        EXPECT(v.rotation_deg == 0.0);
+        EXPECT(!v.has_hdr10_metadata);
+    }
+
+    // 3. MCP tools/list, inspect_hw_capabilities, diagnose_media + --allow-dir sandbox
+    mff::adapters::mcp::McpStdioServer server;
+    const auto list_resp = server.handle_line(R"({"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}})");
+    EXPECT(list_resp.find("inspect_hw_capabilities") != std::string::npos);
+    EXPECT(list_resp.find("diagnose_media") != std::string::npos);
+    EXPECT(list_resp.find("hw_device") != std::string::npos);
+
+    const auto cap_resp = server.handle_line(
+        R"({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"inspect_hw_capabilities","arguments":{"codec":"h264"}}})");
+    EXPECT(cap_resp.find("\"isError\":false") != std::string::npos);
+    EXPECT(cap_resp.find("compiled_hw_device_types") != std::string::npos);
+
+    const std::string diag_req =
+        std::string(R"({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"diagnose_media","arguments":{"uri":")") +
+        mff::domain::json_escape(y4m_path.string()) +
+        R"(","hw_accel":"none","test_decode":true}}})";
+    const auto diag_resp = server.handle_line(diag_req);
+    EXPECT(diag_resp.find("\"isError\":false") != std::string::npos);
+    EXPECT(diag_resp.find("field_order") != std::string::npos);
+    EXPECT(diag_resp.find("findings") != std::string::npos);
+    EXPECT(diag_resp.find("SW (cpu)") != std::string::npos);
+
+    // Sandbox blocks diagnose_media outside allowed_dirs
+    mff::adapters::mcp::McpServerOptions sb_opts;
+    sb_opts.allowed_dirs.push_back(std::filesystem::temp_directory_path() / "mff_nonexistent_sandbox_v031");
+    mff::adapters::mcp::McpStdioServer sb_server(sb_opts);
+    const auto blocked_resp = sb_server.handle_line(diag_req);
+    EXPECT(blocked_resp.find("Access denied") != std::string::npos);
+
+    std::filesystem::remove(y4m_path);
+}
+
 }  // namespace
 
 int main() {
@@ -863,6 +930,7 @@ int main() {
         test_mcp_allow_dir_sandbox();
         test_ffmpeg_logging_and_hw_fallback_diagnostics();
         test_software_scaler_suite();
+        test_probe_v031_and_mcp_diagnostics();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

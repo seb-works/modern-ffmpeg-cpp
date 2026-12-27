@@ -60,7 +60,7 @@
 | 버전 | 핵심 목표 | 상태 |
 |---|---|---|
 | `v0.2.x` | 라이선스(`v0.2.1`), 보안·MCP(`v0.2.2`), HW 진단(`v0.2.3`), HW/개념/FAQ(`v0.2.4`), `TUTORIAL-PATH`+예제 10종 동등화+`check-docs` 게이트(`v0.2.5`), `COOKBOOK-INDEX`+Pages 검색+Topics(`v0.2.6`) | ✅ 완료 |
-| `v0.3.x` | `08_sw_scale_colorspace` ✅ `v0.3.0`; **`v0.3.1`** (`FfmpegMediaProbe` 색/VFR/사이드데이터 + 기본 MCP 통합 진단 요약 `diagnose_media`/`inspect_hw_capabilities`/`hw_attempts` + Ubuntu `ASan`/`UBSan` CI); `09_audio_filter_convert`; `10a_filtergraph_intro`; `10b_filtergraph_analysis` (`PASS`/`WARN`/`FAIL` QC JSON + MCP) + `MEMORY-AND-CRASH-DEBUGGING.md` | 🚧 진행 중 |
+| `v0.3.x` | `08_sw_scale_colorspace` ✅ `v0.3.0`; **`v0.3.1`** ✅ (`FfmpegMediaProbe` 색/VFR/사이드데이터 + 기본 MCP 통합 진단 요약 `diagnose_media`/`inspect_hw_capabilities`/`hw_attempts` + Ubuntu `ASan`/`UBSan` CI); `09_audio_filter_convert`; `10a_filtergraph_intro`; `10b_filtergraph_analysis` (`PASS`/`WARN`/`FAIL` QC JSON + MCP) + `MEMORY-AND-CRASH-DEBUGGING.md` | 🚧 진행 중 |
 | `v0.4.x` | 정수 `int64_t` PTS/`Rational` 타임스탬프, `IClock` 추상화, `10c_encode_mux` (**SW + HW 인코딩 `nvenc`/`vaapi`/`videotoolbox` 비교**), 패킷/GOP 타임라인, 프레임 스텝(`.`), HW/SW & Seek 벤치마크 + `SYNC-AND-DRIFT-GUIDE.md` *(일반 플레이어 편의 UX는 `v0.7`~`v0.8` 후순위 이동)* | 📋 예정 |
 | `v0.5.x` | 다중 인스턴스 대비 프레임 풀 & GPU 제로카피 추상화, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (단일 패스 YUV→RGB·레인지·프라이머리/톤매핑 + 강도 조절형 **시간축 노이즈 제거[YUV] → 디블로킹 → CAS 계열 샤프닝[RGB]**, Quadro P620급 실시간 목표) | 📋 예정 |
 | `v0.6.x` | 네트워크 진단(`AVIOInterruptCB`, RTSP/HLS 재연결, 손상/불연속 검출)을 **`mff-qc` CLI 코어**(기본 검사 + 파일명 마스킹 포함 기본 자립형 HTML/MD 리포터 + MCP `diagnose_media`)로 통합 | 📋 예정 |
@@ -128,8 +128,8 @@ cmake --build build
 | 선택 방식 | 명령어 / 위치 | 추천 대상 |
 |---|---|---|
 | **포터블 Win64 릴리스 zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | 컴파일러 없이 CLI, SDL3 플레이어, `mff-mcp-server.exe`를 바로 체험하려는 사용자 |
-| **특정 버전 브랜치 (`release/vX.Y.Z`)** | `git clone -b release/v0.3.0 https://github.com/seb-works/modern-ffmpeg-cpp.git` | 특정 버전을 기준으로 작업하면서 치명적 핫픽스만 받고 싶은 사용자 (평소에는 릴리스 시점 상태 유지) |
-| **불변 릴리스 태그 (`vX.Y.Z`)** | `git clone --branch v0.3.0 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | CI·감사·재현 빌드를 위해 정확히 고정된 소스 스냅샷이 필요한 사용자 |
+| **특정 버전 브랜치 (`release/vX.Y.Z`)** | `git clone -b release/v0.3.1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | 특정 버전을 기준으로 작업하면서 치명적 핫픽스만 받고 싶은 사용자 (평소에는 릴리스 시점 상태 유지) |
+| **불변 릴리스 태그 (`vX.Y.Z`)** | `git clone --branch v0.3.1 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | CI·감사·재현 빌드를 위해 정확히 고정된 소스 스냅샷이 필요한 사용자 |
 | **최신 개발 버전 (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | 최신 기능을 먼저 써보거나 PR로 기여하려는 개발자 |
 
 전체 버전 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.

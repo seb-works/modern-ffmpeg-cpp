@@ -11,14 +11,19 @@ All notable changes to this project are documented in this file.
 
 ---
 
-## [Unreleased]
+## [0.3.1] — 2026-12-27
 
-### Documentation
-- **Roadmap Alignment for Diagnostic Automation, Reliability Verification & Practical Troubleshooting** ([ROADMAP.md](./ROADMAP.md), [README.md](./README.md), [README.ko.md](./README.ko.md)):
-  - Added `v0.3.1` milestone for `FfmpegMediaProbe` color/VFR/profile/field_order/side-data expansion, `mff-mcp-server` diagnostic tools (`diagnose_media`, `inspect_hw_capabilities`, `hw_device`/`hw_attempts`), and early Ubuntu `ASan`+`UBSan` CI verification.
-  - Pre-embedded rule-based QC `PASS`/`WARN`/`FAIL` JSON evaluation in `10b_filtergraph_analysis` (`v0.3.x`), HW encoding (`nvenc`/`vaapi`/`videotoolbox`) comparison in `10c_encode_mux` (`v0.4.x`), unified `mff-qc` diagnostic CLI with self-contained HTML/Markdown reports & filename masking (`v0.6.x`), and `v0.7.x` HLS/ABR preset checker, Linux x64 CLI archive/official `Dockerfile`, and 3 public sample diagnostic reports.
-  - Added planned bilingual deep-dive guides (`docs/MEMORY-AND-CRASH-DEBUGGING.md`, `docs/SYNC-AND-DRIFT-GUIDE.md`, `docs/HLS-NVENC-PRESET-GUIDE.md`), deferred general player convenience UX from `v0.4.x` to `v0.7`–`v0.8` candidates without removal, and added an explicit **Non-Goals** section to `ROADMAP.md`.
-  - Clarified the **Repository Scope Boundary** in `ROADMAP.md`, `README.md`, and `README.ko.md` (core engine, examples, baseline diagnostic tools/reporters, and baseline reporter output samples vs. out-of-scope domain rule packs, deployment templates, and external operational workflow tools).
+### Added
+- **Expanded `FfmpegMediaProbe` & `01_media_info` Diagnostics** (`media_info.hpp`, `ffmpeg_media_probe.cpp`, `examples/01_media_info/main.cpp`):
+  - Added `bit_depth`, `color_space`, `color_range`, `color_transfer`, `color_primaries`, `profile`, `level`, `field_order`, `r_fps`, `avg_fps`, `is_vfr`, `start_time_sec`, `rotation_deg` (`AV_PKT_DATA_DISPLAYMATRIX` + `av_display_rotation_get`), and `has_hdr10_metadata` (`AV_PKT_DATA_MASTERING_DISPLAY_METADATA` / `AV_PKT_DATA_CONTENT_LIGHT_LEVEL`) using zero-deprecated `codecpar->coded_side_data` + `av_packet_side_data_get`.
+- **Baseline HW Capabilities & Unified MCP Diagnostic Tools** (`ffmpeg_hw_capabilities.hpp`/`.cpp`, `mcp_server.cpp`):
+  - Exposed all new `VideoStreamInfo` fields in MCP `probe_media`.
+  - Added `hw_device` input and `fell_back_to_sw` / `hw_attempts[]` diagnostics to MCP `extract_keyframes`.
+  - Added baseline MCP tools `inspect_hw_capabilities` and `diagnose_media` (honoring `--allow-dir` sandboxing).
+- **Early Ubuntu `ASan` + `UBSan` + `LSan` CI Job** (`.github/workflows/ci.yml`):
+  - Added `build-ubuntu-asan` running `CTest` under `-fsanitize=address,undefined` with `detect_leaks=1` for continuous memory-safety verification.
+- **Documentation**:
+  - Roadmap alignment (`ROADMAP.md`, `README.md`, `README.ko.md`) with explicit Repository Scope Boundary and Non-Goals.
 
 ---
 

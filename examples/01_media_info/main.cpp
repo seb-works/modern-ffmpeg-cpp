@@ -50,7 +50,21 @@ void print_json(const mff::domain::MediaInfo& info) {
             std::cout << ",\"width\":" << s.video->width
                       << ",\"height\":" << s.video->height
                       << ",\"pix_fmt\":\"" << json_escape(s.video->pixel_format) << "\""
-                      << ",\"fps\":" << std::fixed << std::setprecision(3) << s.video->fps;
+                      << ",\"bit_depth\":" << s.video->bit_depth
+                      << ",\"color_space\":\"" << json_escape(s.video->color_space) << "\""
+                      << ",\"color_range\":\"" << json_escape(s.video->color_range) << "\""
+                      << ",\"color_transfer\":\"" << json_escape(s.video->color_transfer) << "\""
+                      << ",\"color_primaries\":\"" << json_escape(s.video->color_primaries) << "\""
+                      << ",\"profile\":\"" << json_escape(s.video->profile) << "\""
+                      << ",\"level\":" << s.video->level
+                      << ",\"field_order\":\"" << json_escape(s.video->field_order) << "\""
+                      << ",\"fps\":" << std::fixed << std::setprecision(3) << s.video->fps
+                      << ",\"r_fps\":" << std::fixed << std::setprecision(3) << s.video->r_fps
+                      << ",\"avg_fps\":" << std::fixed << std::setprecision(3) << s.video->avg_fps
+                      << ",\"is_vfr\":" << (s.video->is_vfr ? "true" : "false")
+                      << ",\"start_time_sec\":" << std::fixed << std::setprecision(3) << s.video->start_time_sec
+                      << ",\"rotation_deg\":" << std::fixed << std::setprecision(1) << s.video->rotation_deg
+                      << ",\"has_hdr10_metadata\":" << (s.video->has_hdr10_metadata ? "true" : "false");
         } else if (s.audio) {
             std::cout << ",\"sample_rate\":" << s.audio->sample_rate
                       << ",\"channels\":" << s.audio->channels
@@ -119,9 +133,25 @@ int main(int argc, char* argv[]) {
                       << "codec=" << s.codec_name;
             if (s.video) {
                 std::cout << ", " << s.video->width << "x" << s.video->height
-                          << ", pix_fmt=" << s.video->pixel_format;
+                          << ", pix_fmt=" << s.video->pixel_format
+                          << " (" << s.video->bit_depth << "-bit)";
                 if (s.video->fps > 0.0) {
                     std::cout << ", fps=" << std::fixed << std::setprecision(2) << s.video->fps;
+                }
+                if (s.video->is_vfr) {
+                    std::cout << " [VFR r=" << s.video->r_fps << "/avg=" << s.video->avg_fps << "]";
+                }
+                std::cout << ", color=" << s.video->color_space
+                          << "/" << s.video->color_range
+                          << "/" << s.video->color_transfer
+                          << "/" << s.video->color_primaries
+                          << ", profile=" << s.video->profile
+                          << ", field=" << s.video->field_order;
+                if (s.video->rotation_deg != 0.0) {
+                    std::cout << ", rot=" << std::fixed << std::setprecision(0) << s.video->rotation_deg << "deg";
+                }
+                if (s.video->has_hdr10_metadata) {
+                    std::cout << " [HDR10]";
                 }
             } else if (s.audio) {
                 std::cout << ", " << s.audio->sample_rate << " Hz"

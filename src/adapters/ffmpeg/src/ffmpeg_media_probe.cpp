@@ -1,7 +1,14 @@
 #include "mff/adapters/ffmpeg/ffmpeg_media_probe.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_raii.hpp"
 
+extern "C" {
+#include <libavutil/display.h>
+}
+
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstdint>
 #include <string>
 
 namespace mff::adapters::ffmpeg {
@@ -24,6 +31,28 @@ std::string describe_channel_layout(const AVChannelLayout& layout) {
         return std::string(buf.data());
     }
     return std::to_string(layout.nb_channels) + "ch";
+}
+
+std::string describe_field_order(AVFieldOrder order) {
+    switch (order) {
+        case AV_FIELD_PROGRESSIVE: return "progressive";
+        case AV_FIELD_TT:          return "tt";
+        case AV_FIELD_BB:          return "bb";
+        case AV_FIELD_TB:          return "tb";
+        case AV_FIELD_BT:          return "bt";
+        default:                   return "unknown";
+    }
+}
+
+std::string safe_cstr(const char* s, const char* fallback = "unknown") {
+    return s ? std::string(s) : std::string(fallback);
+}
+
+double rational_fps(AVRational q) noexcept {
+    if (q.num > 0 && q.den > 0) {
+        return av_q2d(q);
+    }
+    return 0.0;
 }
 
 }  // namespace
@@ -63,11 +92,50 @@ domain::MediaInfo FfmpegMediaProbe::probe(const std::string& uri) {
             domain::VideoStreamInfo v;
             v.width = par->width;
             v.height = par->height;
-            const char* pix_fmt = av_get_pix_fmt_name(static_cast<AVPixelFormat>(par->format));
-            v.pixel_format = pix_fmt ? pix_fmt : "unknown";
-            const AVRational fps = av_guess_frame_rate(fmt_ctx.get(), stream, nullptr);
-            if (fps.num > 0 && fps.den > 0) {
-                v.fps = av_q2d(fps);
+            const auto pix_fmt = static_cast<AVPixelFormat>(par->format);
+            v.pixel_format = safe_cstr(av_get_pix_fmt_name(pix_fmt));
+            if (const AVPixFmtDescriptor* desc = av_pix_fmt_desc_get(pix_fmt)) {
+                if (desc->nb_components > 0 && desc->comp[0].depth > 0) {
+                    v.bit_depth = desc->comp[0].depth;
+                }
+            }
+            v.color_space = safe_cstr(av_color_space_name(par->color_space));
+            v.color_range = safe_cstr(av_color_range_name(par->color_range));
+            v.color_transfer = safe_cstr(av_color_transfer_name(par->color_trc));
+            v.color_primaries = safe_cstr(av_color_primaries_name(par->color_primaries));
+            v.profile = safe_cstr(avcodec_profile_name(par->codec_id, par->profile));
+            v.level = par->level;
+            v.field_order = describe_field_order(par->field_order);
+
+            v.fps = rational_fps(av_guess_frame_rate(fmt_ctx.get(), stream, nullptr));
+            v.r_fps = rational_fps(stream->r_frame_rate);
+            v.avg_fps = rational_fps(stream->avg_frame_rate);
+            if (v.r_fps > 0.0 && v.avg_fps > 0.0) {
+                const double denom = std::max(v.r_fps, v.avg_fps);
+                v.is_vfr = (std::abs(v.r_fps - v.avg_fps) / denom) > 0.02;
+            }
+            if (stream->start_time != AV_NOPTS_VALUE && stream->time_base.den > 0) {
+                v.start_time_sec = static_cast<double>(stream->start_time) * av_q2d(stream->time_base);
+            }
+
+            if (par->coded_side_data && par->nb_coded_side_data > 0) {
+                if (const AVPacketSideData* dm = av_packet_side_data_get(
+                        par->coded_side_data, par->nb_coded_side_data, AV_PKT_DATA_DISPLAYMATRIX)) {
+                    if (dm->data && dm->size >= 9 * sizeof(int32_t)) {
+                        double rot = av_display_rotation_get(reinterpret_cast<const int32_t*>(dm->data));
+                        if (std::isnan(rot) || std::abs(rot) < 1e-6) {
+                            rot = 0.0;
+                        }
+                        v.rotation_deg = rot;
+                    }
+                }
+                const bool has_mdm = av_packet_side_data_get(
+                    par->coded_side_data, par->nb_coded_side_data,
+                    AV_PKT_DATA_MASTERING_DISPLAY_METADATA) != nullptr;
+                const bool has_cll = av_packet_side_data_get(
+                    par->coded_side_data, par->nb_coded_side_data,
+                    AV_PKT_DATA_CONTENT_LIGHT_LEVEL) != nullptr;
+                v.has_hdr10_metadata = has_mdm || has_cll;
             }
             s.video = std::move(v);
         } else if (par->codec_type == AVMEDIA_TYPE_AUDIO) {
