@@ -127,7 +127,7 @@
     </header>
 
     <div class="hero">
-      <div class="pill">v0.4.1 · MIT · Modern C++20 · FFmpeg 7/8+ · SDL3 · Official MCP Registry</div>
+      <div class="pill">v0.4.2 · MIT · Modern C++20 · FFmpeg 7/8+ · SDL3 · Official MCP Registry</div>
       <h1>
         <span class="en">Task-Oriented C++20 FFmpeg 7/8+ Cookbook, SDL3 Player &amp; Native MCP Server</span>
         <span class="ko">완전 초보자를 위한 작업 중심 C++20 FFmpeg 7/8+ 가이드북 · SDL3 플레이어 · 네이티브 MCP</span>
@@ -210,7 +210,7 @@
           <tr><td><strong>v0.1.x</strong></td><td>Clean Architecture C++20 Core (<code>01_media_info</code>, <code>02a</code>–<code>02c</code>, <code>03_audio_to_wav</code>) + Native C++20 MCP Server + CTest + Portable Win64 Release</td><td>Live</td></tr>
           <tr><td><strong>v0.2.x</strong></td><td>SDL3 Native Player &amp; OSD (<code>v0.2.0</code>), LGPL/MIT/Zlib Compliance &amp; SHA-256 Pinning (<code>v0.2.1</code>), Hardening &amp; Official MCP Registry (<code>v0.2.2</code>), HW Diagnostics + Beginner Docs Suite &amp; Cookbook Hub (<code>v0.2.3</code>–<code>v0.2.6</code>)</td><td>Live</td></tr>
           <tr><td><strong>v0.3.x</strong></td><td>RAII <code>SoftwareScaler</code> (<code>08</code>), Probe/MCP diagnostics + ASan CI (<code>v0.3.1</code>), audio filters (<code>09</code>), video filtergraph intro + Memory/Crash Guide (<code>10a</code>), quality analysis + baseline QC JSON/CSV + MCP <code>analyze_video_quality</code> (<code>10b</code>)</td><td>Live</td></tr>
-          <tr><td><strong>v0.4.x</strong></td><td>Integer timestamps, shared <code>IClock</code> &amp; frame step <code>.</code> (✅ <code>v0.4.0</code>), <code>10c_encode_mux</code> SW+HW (✅ <code>v0.4.1</code>), timeline + MCP <code>inspect_timeline</code>, HW/SW &amp; Seek benchmarks + Sync Guide</td><td>In Progress</td></tr>
+          <tr><td><strong>v0.4.x</strong></td><td>Integer timestamps, shared <code>IClock</code> &amp; frame step <code>.</code> (✅ <code>v0.4.0</code>), <code>10c_encode_mux</code> SW+HW (✅ <code>v0.4.1</code>), <code>10d_timeline_inspect</code> + MCP <code>inspect_timeline</code> (✅ <code>v0.4.2</code>), HW/SW &amp; Seek benchmarks + Sync Guide</td><td>In Progress</td></tr>
           <tr><td><strong>v0.5.x–v0.6.x</strong></td><td>GPU zero-copy/frame pool + single-pass enhancement shaders (<code>v0.5</code>), network diagnostics &amp; <code>mff-qc</code> HTML/MD reporters (<code>v0.6</code>)</td><td>Planned</td></tr>
           <tr><td><strong>v0.9–v1.0.0</strong></td><td>Stable C++20 core API freeze, synthetic golden test corpus, fuzzing + <code>TSan</code>, <strong>v1.0.0 GA</strong></td><td>Planned</td></tr>
           <tr><td><strong>v1.1–v3.0</strong></td><td>Post-1.0 synchronized parallel playback (<code>v1.1</code>–<code>v1.3</code>), distributed cross-server frame-accurate sync + fault handling (<code>v2.0</code>), multi-projection edge blending/warping/color calibration (<code>v3.0</code>)</td><td>Vision</td></tr>
@@ -404,6 +404,15 @@
         href: REPO + "examples/10c_encode_mux/README.md",
         tags: ["beginner", "hwaccel", "raii"],
         keywords: "encode mux mp4 mkv avcodec_send_frame av_packet_rescale_ts nvenc vaapi videotoolbox bitrate gop"
+      },
+      {
+        titleEn: "10d_timeline_inspect — Packet/GOP Timeline & Side Data",
+        titleKo: "10d_timeline_inspect — 패킷/GOP 타임라인 & 사이드데이터",
+        descEn: "Zero-decode packet/GOP/bitrate timeline, DTS monotonicity, B-frames, VFR, rotation/HDR10 side data (JSON/CSV) & MCP inspect_timeline.",
+        descKo: "디먹스 전용 패킷·GOP·비트레이트 타임라인, DTS 단조성·B프레임·VFR·회전/HDR10 사이드데이터 (JSON/CSV) 및 MCP inspect_timeline.",
+        href: REPO + "examples/10d_timeline_inspect/README.md",
+        tags: ["raii", "mcp"],
+        keywords: "timeline packet gop bitrate dts pts bframe vfr side data displaymatrix hdr10 csv json inspect_timeline"
       },
       {
         titleEn: "C++ libav* Memory & Crash Debugging Guide",

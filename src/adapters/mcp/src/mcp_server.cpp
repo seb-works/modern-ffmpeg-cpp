@@ -6,6 +6,7 @@
 #include "mff/adapters/ffmpeg/ffmpeg_media_probe.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_png_sink.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_quality_analyzer.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_timeline_inspector.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/adapters/file/wav_file_sink.hpp"
 #include "mff/application/decode_video.hpp"
@@ -165,6 +166,13 @@ std::string build_tools_list_json() {
            R"json("inputSchema":{"type":"object","properties":{)json"
            R"json("uri":{"type":"string","description":"Local media file path or stream URL"},)json"
            R"json("max_seconds":{"type":"number","description":"Optional analysis duration limit in seconds (default: 30.0, 0 = full file)"})json"
+           R"json(},"required":["uri"]}},)json"
+           R"json({"name":"inspect_timeline",)json"
+           R"json("description":"Inspect packet, GOP, bitrate timelines and stream/packet side data (rotation DisplayMatrix, HDR10 MasteringDisplay, ContentLightLevel) using exact integer timestamps.",)json"
+           R"json("inputSchema":{"type":"object","properties":{)json"
+           R"json("uri":{"type":"string","description":"Local media file path or stream URL"},)json"
+           R"json("max_packets":{"type":"integer","description":"Maximum packets to scan (default: 500, range: 1..5000)"},)json"
+           R"json("include_packets":{"type":"boolean","description":"Include per-packet array in JSON output (default: false; GOP & summary always included)"})json"
            R"json(},"required":["uri"]}})json"
            R"json(]})json";
 }
@@ -508,6 +516,22 @@ std::string call_tool(
         adapters::ffmpeg::FfmpegQualityAnalyzer analyzer;
         const auto report = analyzer.analyze(uri, qopts);
         return tool_text_result(domain::format_quality_report_json(report));
+    }
+
+    if (name == "inspect_timeline") {
+        const std::string uri = get_str("uri");
+        if (uri.empty()) return tool_text_result("Missing required argument: uri", true);
+        if (const auto err = validate_sandbox_path(uri, "uri", options, true); !err.empty()) {
+            return tool_text_result(err, true);
+        }
+
+        adapters::ffmpeg::TimelineInspectOptions topts;
+        topts.max_packets = static_cast<int>(std::clamp<int64_t>(get_int("max_packets", 500), 1, 5000));
+        topts.include_packets = get_bool("include_packets", false);
+
+        adapters::ffmpeg::FfmpegTimelineInspector inspector;
+        const auto rep = inspector.inspect(uri, topts);
+        return tool_text_result(domain::format_timeline_report_json(rep, topts.include_packets));
     }
 
     return tool_text_result("Unknown tool: " + name, true);

@@ -63,13 +63,14 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 | # | Example | What You Learn | Status |
 |---|---|---|---|
 | 4-1 | [`10c_encode_mux`](./examples/10c_encode_mux) | Beginner RAII video encoding & MP4/MKV muxing (`avcodec_send_frame`, `bit_rate`, `gop_size`, `av_packet_rescale_ts`, `av_write_trailer`) + HW encoding (`nvenc`/`vaapi`/`videotoolbox`) `--compare-hw` | ✅ Done |
+| 4-2 | [`10d_timeline_inspect`](./examples/10d_timeline_inspect) | Demux-only packet/GOP/bitrate timeline, DTS monotonicity, B-frames, VFR, rotation/HDR10 side data (JSON/CSV) & MCP `inspect_timeline` | ✅ Done |
 
 ### Release `v0.3.x` – `v1.0.0` — Path to `v1.0` GA (Analysis, Precision, GPU & Stability)
 | Version | Focus | Status |
 |---|---|---|
 | `v0.2.x` | Compliance (`v0.2.1`), hardening & MCP Registry (`v0.2.2`), HW diagnostics (`v0.2.3`), HW/Concepts/FAQ guides (`v0.2.4`), `TUTORIAL-PATH` + 10 standardized READMEs + `check-docs` gates (`v0.2.5`), `COOKBOOK-INDEX` + Pages search + topics (`v0.2.6`) | ✅ Done |
 | `v0.3.x` | `08_sw_scale_colorspace` (`v0.3.0`, untagged HD `UnspecifiedColorPolicy` `v0.3.5`), Probe/MCP diagnostics + `ASan`/`UBSan` CI (`v0.3.1`), `09_audio_filter_convert` (`v0.3.2`), `10a_filtergraph_intro` + `MEMORY-AND-CRASH-DEBUGGING.md` (`v0.3.3`), `10b_filtergraph_analysis` (`PASS`/`WARN`/`FAIL` QC JSON/CSV + MCP `analyze_video_quality`, `v0.3.4`) | ✅ Done |
-| `v0.4.x` | `v0.4.0` ✅ (Integer `int64_t` PTS/`Rational` timestamps, injectable shared `IClock`, player frame step `.`); **`10c_encode_mux`** ✅ `v0.4.1` (SW+HW encoding comparison); packet/GOP timeline + MCP `inspect_timeline`; HW/SW & Seek benchmarks + `SYNC-AND-DRIFT-GUIDE.md` | 🚧 In Progress |
+| `v0.4.x` | `v0.4.0` ✅ (Integer timestamps, shared `IClock`, frame step `.`); `10c_encode_mux` ✅ `v0.4.1` (SW+HW); **`10d_timeline_inspect` + MCP `inspect_timeline`** ✅ `v0.4.2`; HW/SW & Seek benchmarks + `SYNC-AND-DRIFT-GUIDE.md` | 🚧 In Progress |
 | `v0.5.x` | Multi-instance-ready frame pool & GPU zero-copy abstraction, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (single-pass YUV→RGB/range/primaries/HDR + lightweight tunable **Temporal Denoise [YUV] → Deblocking → CAS-style Sharpening [RGB]**, real-time on Quadro P620-class GPUs) | 📋 Planned |
 | `v0.6.x` | Network diagnostics (`AVIOInterruptCB`, RTSP/HLS reconnect, corruption/discontinuity detection) consolidated into **`mff-qc` CLI core** (baseline checks + baseline self-contained HTML/MD reporters with filename masking + MCP `diagnose_media`) | 📋 Planned |
 | `v0.7.x` | **HLS/ABR checker core** (baseline manifest/GOP/keyframe alignment checks + `HLS-NVENC-PRESET-GUIDE.md`), Linux x64 CLI release archive & official `Dockerfile`, and 3 baseline reporter output samples | 📋 Planned |
@@ -138,8 +139,8 @@ cmake --build build
 | Option | Command / Location | Best For |
 |---|---|---|
 | **Portable Win64 Release Zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | Zero-compile evaluation of CLI tools, SDL3 player, and `mff-mcp-server.exe` |
-| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.4.1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
-| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.4.1 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
+| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.4.2 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
+| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.4.2 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
 | **Latest Development (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | Tracking upcoming features and contributing PRs |
 
 See [CHANGELOG.md](./CHANGELOG.md) for version history and upgrade notes.

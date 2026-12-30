@@ -12,6 +12,7 @@ add_library(mff_adapter_ffmpeg STATIC
     src/video_filter_graph.cpp
     src/ffmpeg_quality_analyzer.cpp
     src/ffmpeg_video_encoder.cpp
+    src/ffmpeg_timeline_inspector.cpp
 )
 add_library(mff::adapter_ffmpeg ALIAS mff_adapter_ffmpeg)
 

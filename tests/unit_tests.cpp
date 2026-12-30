@@ -7,6 +7,7 @@
 #include "mff/adapters/ffmpeg/ffmpeg_media_probe.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_quality_analyzer.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_timeline_inspector.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_encoder.hpp"
 #include "mff/adapters/ffmpeg/software_scaler.hpp"
@@ -1492,6 +1493,50 @@ void test_video_encode_mux() {
     std::filesystem::remove_all(tmp_dir);
 }
 
+void test_timeline_inspector_and_mcp() {
+    using namespace mff::adapters::ffmpeg;
+
+    // 1. Synthetic 60-frame GOP=15 timeline inspection
+    {
+        FfmpegTimelineInspector inspector;
+        TimelineInspectOptions opts;
+        opts.max_packets = 200;
+        opts.include_packets = true;
+        const auto rep = inspector.inspect_synthetic(opts);
+        EXPECT(rep.schema_version == "1.0");
+        EXPECT(rep.video_packets == 60);
+        EXPECT(rep.keyframe_count == 4);
+        EXPECT(rep.gops.size() == 4);
+        EXPECT(rep.min_gop_frames == 15);
+        EXPECT(rep.max_gop_frames == 15);
+        EXPECT(rep.dts_monotonic);
+        EXPECT(rep.video_time_base.valid());
+        EXPECT(rep.packets.size() == 60);
+        const std::string json = mff::domain::format_timeline_report_json(rep, false);
+        EXPECT(json.find("\"gop_count\":4") != std::string::npos);
+    }
+
+    // 2. MCP inspect_timeline registration + --allow-dir sandbox enforcement
+    {
+        const auto sandbox = std::filesystem::temp_directory_path() / "mff_v042_mcp_sandbox";
+        std::filesystem::create_directories(sandbox);
+        mff::adapters::mcp::McpServerOptions sopts;
+        sopts.allowed_dirs.push_back(sandbox);
+        mff::adapters::mcp::McpStdioServer server(sopts);
+
+        const auto list_resp = server.handle_line(
+            R"({"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}})");
+        EXPECT(list_resp.find("\"inspect_timeline\"") != std::string::npos);
+
+        const auto escape_resp = server.handle_line(
+            R"({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"inspect_timeline","arguments":{"uri":"../outside.mp4"}}})");
+        EXPECT(escape_resp.find("\"isError\":true") != std::string::npos);
+        EXPECT(escape_resp.find("Access denied") != std::string::npos);
+
+        std::filesystem::remove_all(sandbox);
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -1516,6 +1561,7 @@ int main() {
         test_quality_analysis_and_mcp_qc();
         test_integer_timestamp_shared_clock_and_frame_step();
         test_video_encode_mux();
+        test_timeline_inspector_and_mcp();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

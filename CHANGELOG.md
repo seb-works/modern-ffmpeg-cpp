@@ -11,6 +11,20 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.4.2] — 2026-12-30
+
+### Added
+- **Pure C++20 `TimelineReport` & RAII `FfmpegTimelineInspector`** ([`timeline_report.hpp`](./src/domain/include/mff/domain/timeline_report.hpp), [`ffmpeg_timeline_inspector.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_timeline_inspector.hpp), [`ffmpeg_timeline_inspector.cpp`](./src/adapters/ffmpeg/src/ffmpeg_timeline_inspector.cpp)):
+  - Zero-decode packet/GOP/bitrate timeline inspector using exact integer `Timestamp` (`int64_t` PTS/DTS/duration + `Rational` `time_base`), computing GOP frame bounds, peak GOP bitrate, DTS monotonicity, B-frame reordering, VFR detection, and stream/packet side data (`AV_PKT_DATA_DISPLAYMATRIX`, HDR10 `MasteringDisplay` & `ContentLightLevel`).
+- **Example 10d (`10d_timeline_inspect`)** ([`examples/10d_timeline_inspect/`](./examples/10d_timeline_inspect/README.md)):
+  - Runnable CLI supporting `<media-file>` or `--synthetic`, `--max-packets`, `--max-sec`, `--video-only`, `--csv`, `--gop-csv`, and `--json`, with standardized EN/KR README, SVG diagram ([`timeline-gop-inspect.svg`](./docs/assets/diagrams/timeline-gop-inspect.svg)), `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, and `site/index.html` integration.
+- **MCP `inspect_timeline` Tool** ([`mcp_server.cpp`](./src/adapters/mcp/src/mcp_server.cpp), [`manifest.json`](./packaging/mcpb/manifest.json)):
+  - Added `inspect_timeline` (`uri`, `max_packets`, `include_packets`) honoring `--allow-dir` sandboxing.
+- **Unit Tests & CI**:
+  - Added `test_timeline_inspector_and_mcp()` verified under Release and `ASan`+`UBSan`+`LSan`, plus Ubuntu/Windows CI smoke tests.
+
+---
+
 ## [0.4.1] — 2026-12-30
 
 ### Added

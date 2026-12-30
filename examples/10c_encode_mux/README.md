@@ -1,6 +1,6 @@
 # Example 10c: `10c_encode_mux`
 
-> Prev: [`10b_filtergraph_analysis`](../10b_filtergraph_analysis/README.md) · Next: [`mff-mcp-server`](../mcp_server/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
+> Prev: [`10b_filtergraph_analysis`](../10b_filtergraph_analysis/README.md) · Next: [`10d_timeline_inspect`](../10d_timeline_inspect/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
 
 A complete-beginner Modern C++20 **video encoding & container muxing** example (`avcodec_send_frame` / `avcodec_receive_packet`, bitrate & GOP configuration, integer `av_packet_rescale_ts`, `av_interleaved_write_frame`, EOF flush & `av_write_trailer`), including **hardware encoding options (`nvenc` / `vaapi` / `videotoolbox`) and SW vs HW speed comparison (`--compare-hw`)**.
 

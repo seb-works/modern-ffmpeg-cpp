@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 290" width="980" height="290" role="img" aria-label="Packet, GOP, bitrate timeline and stream side-data inspection diagram">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <style>
+      .bg { fill: #0f172a; }
+      .box { fill: #1e293b; stroke: #334155; stroke-width: 1.5; rx: 10; }
+      .pkt { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 1.6; rx: 10; }
+      .gop { fill: #064e3b; stroke: #34d399; stroke-width: 1.6; rx: 10; }
+      .sd  { fill: #1e1b4b; stroke: #a78bfa; stroke-width: 1.6; rx: 10; }
+      .title { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 16px; font-weight: 700; fill: #f8fafc; }
+      .label { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #f1f5f9; }
+      .sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; fill: #cbd5e1; }
+      .tag { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #38bdf8; }
+      .tagg { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #6ee7b7; }
+      .tagp { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #c4b5fd; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="980" height="290" rx="12" />
+  <text class="title" x="26" y="34">Packet / GOP / Bitrate Timeline &amp; Side Data Inspector (10d_timeline_inspect + MCP)</text>
+
+  <rect class="box" x="26" y="64" width="166" height="196" />
+  <text class="tag" x="40" y="86">DEMUX ONLY</text>
+  <text class="label" x="40" y="108">av_read_frame()</text>
+  <text class="sub" x="40" y="130">Zero decode CPU</text>
+  <text class="sub" x="40" y="148">Exact int64 PTS</text>
+  <text class="sub" x="40" y="166">Exact int64 DTS</text>
+  <text class="sub" x="40" y="184">Stream time_base</text>
+  <text class="sub" x="40" y="202">AV_PKT_FLAG_KEY</text>
+  <text class="sub" x="40" y="220">coded_side_data</text>
+
+  <line x1="192" y1="120" x2="226" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+  <line x1="192" y1="200" x2="226" y2="215" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <rect class="pkt" x="232" y="62" width="290" height="96" />
+  <text class="tag" x="246" y="82">PACKET &amp; GOP AGGREGATION</text>
+  <text class="label" x="246" y="103">GOP Split · Bitrate · VFR · B-Frames</text>
+  <text class="sub" x="246" y="123">DTS monotonicity · PTS != DTS (B-frame)</text>
+  <text class="sub" x="246" y="141">min/avg/max GOP frames &amp; peak GOP kbps</text>
+
+  <rect class="sd" x="232" y="172" width="290" height="88" />
+  <text class="tagp" x="246" y="192">STREAM &amp; PACKET SIDE DATA</text>
+  <text class="label" x="246" y="213">DisplayMatrix · HDR10 · ContentLight</text>
+  <text class="sub" x="246" y="233">av_display_rotation_get() · MaxCLL/FALL</text>
+  <text class="sub" x="246" y="250">MasteringDisplay max/min luminance nits</text>
+
+  <line x1="522" y1="110" x2="558" y2="145" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+  <line x1="522" y1="216" x2="558" y2="178" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <rect class="gop" x="564" y="82" width="186" height="154" />
+  <text class="tagg" x="578" y="104">PURE C++20 DOMAIN</text>
+  <text class="label" x="578" y="126">TimelineReport</text>
+  <text class="sub" x="578" y="148">schema_version 1.0</text>
+  <text class="sub" x="578" y="166">Integer Timestamp</text>
+  <text class="sub" x="578" y="184">GopSummary[]</text>
+  <text class="sub" x="578" y="202">SideDataEntry[]</text>
+  <text class="sub" x="578" y="220">Zero FFmpeg hdrs</text>
+
+  <line x1="750" y1="159" x2="784" y2="159" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <rect class="box" x="790" y="82" width="164" height="154" />
+  <text class="tag" x="804" y="104">OUTPUTS</text>
+  <text class="label" x="804" y="126">JSON / CSV / MCP</text>
+  <text class="sub" x="804" y="150">--json timeline</text>
+  <text class="sub" x="804" y="168">--csv packets</text>
+  <text class="sub" x="804" y="186">--gop-csv gops</text>
+  <text class="sub" x="804" y="206">MCP tool:</text>
+  <text class="sub" x="804" y="222">inspect_timeline</text>
+</svg>

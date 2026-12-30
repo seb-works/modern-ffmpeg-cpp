@@ -5,7 +5,7 @@
 
 ## Repository Map
 - `THIRD_PARTY_NOTICES.md` & `licenses/`: MIT / FFmpeg LGPL-3.0 (+ GPL-3.0) / SDL3 Zlib notices, pinned SHA-256 hashes, and FFmpeg Corresponding Source details.
-- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.4.1.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
+- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.4.2.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
 - `docs/GETTING-STARTED.md`: Beginner EN/KR setup guide covering Windows/Linux/macOS install (`libavfilter-dev` included), 5-second synthetic test clip generation, and first 4 runs.
 - `docs/TUTORIAL-PATH.md`: EN/KR 3-track learning path (`01`→`07` + `mff-mcp-server`) and 3-file Clean Architecture reading guide.
 - `docs/COOKBOOK-INDEX.md`: EN/KR task-oriented ("I want to...") and FFmpeg 7/8+ API reverse index linking directly to examples and `src/adapters/` files.
@@ -23,9 +23,9 @@
 - `build.bat`: One-command Windows MSVC x64 + Ninja build helper.
 
 ## Core Modules
-- `src/domain/include/mff/domain/`: Pure C++20 models (`MediaInfo`, `Timestamp` + `Rational` exact integer PTS/DTS, `VideoFrame` RGB/YUV420P+`ColorInfo`, `AudioBuffer`, `PlaybackTelemetry`, `PlaybackClock`, `MediaQualityReport` + `evaluate_baseline_qc`) and port interfaces (`IMediaProbe`, `IVideoDecoder`, `IVideoSink`, `IAudioDecoder`, `IAudioSink`, `IPlaybackSource`, `IVideoDisplay`, `IAudioOutput`, `IClock`). Zero external headers.
+- `src/domain/include/mff/domain/`: Pure C++20 models (`MediaInfo`, `Timestamp` + `Rational` exact integer PTS/DTS, `VideoFrame` RGB/YUV420P+`ColorInfo`, `AudioBuffer`, `PlaybackTelemetry`, `PlaybackClock`, `MediaQualityReport` + `evaluate_baseline_qc`, `TimelineReport`) and port interfaces (`IMediaProbe`, `IVideoDecoder`, `IVideoSink`, `IAudioDecoder`, `IAudioSink`, `IPlaybackSource`, `IVideoDisplay`, `IAudioOutput`, `IClock`). Zero external headers.
 - `src/application/include/mff/application/`: Use cases (`ProbeMediaUseCase`, `DecodeVideoUseCase`, `ExtractAudioUseCase`) and multithreaded `PlaybackEngine` (serial-tagged bounded queues, Audio Master Clock A/V sync, seek & resync). Depends only on `mff::domain`.
-- `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), reusable `SoftwareScaler` (`software_scaler.hpp`/`.cpp`), `AudioFilterPipeline` (`ffmpeg_audio_filter.hpp`/`.cpp`), `VideoFilterGraph` (`video_filter_graph.hpp`/`.cpp`), `FfmpegQualityAnalyzer` (`ffmpeg_quality_analyzer.hpp`/`.cpp`), `FfmpegVideoMuxEncoder` (`ffmpeg_video_encoder.hpp`/`.cpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, `FfmpegAudioDecoder`, `FfmpegPngSink`, `FfmpegPlaybackSource`.
+- `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), reusable `SoftwareScaler` (`software_scaler.hpp`/`.cpp`), `AudioFilterPipeline` (`ffmpeg_audio_filter.hpp`/`.cpp`), `VideoFilterGraph` (`video_filter_graph.hpp`/`.cpp`), `FfmpegQualityAnalyzer` (`ffmpeg_quality_analyzer.hpp`/`.cpp`), `FfmpegVideoMuxEncoder` (`ffmpeg_video_encoder.hpp`/`.cpp`), `FfmpegTimelineInspector` (`ffmpeg_timeline_inspector.hpp`/`.cpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, `FfmpegAudioDecoder`, `FfmpegPngSink`, `FfmpegPlaybackSource`.
 - `src/adapters/sdl3/`: `Sdl3VideoSink` (YUV420P `SDL_Texture` + `Tab`/`I` `SDL_RenderDebugText` real-time OSD), `Sdl3AudioSink` (`SDL_AudioStream`). Zero FFmpeg headers.
 
 ## Live Pages & Automated QA
@@ -33,13 +33,13 @@
 - `tests/unit_tests.cpp`: CMake CTest unit tests (`mff_unit_tests`, including `PlaybackClock`, `TelemetryTracker`, `BoundedSerialQueue`, and mock `PlaybackEngine` A/V + seek tests).
 - `scripts/run-qa.ps1`: One-click 12-case local QA automation (doc gate, build, CTest, CLI happy/negative paths, live MCP verification).
 
-## Current Working Examples (Release v0.4.1)
+## Current Working Examples (Release v0.4.2)
 - `examples/01_media_info/`: Container & stream metadata probe (`--json`).
 - `examples/02a_video_decode_png/`: Fast keyframe & exact-frame extraction to PNG (`--timestamps`, `--start`, `--end`, `--interval`, `--even`, `--max-width`, `--hw`, `--hw-device`, `--verbose`, `--ffmpeg-log`, `--json`).
 - `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with explicit `--hw-device`, `--verbose`/`--ffmpeg-log`, structured `hw_attempts` fallback diagnostics, and benchmark (`--json`).
 - `examples/02c_custom_avio/`: In-memory byte stream (`IByteStream` + `MemoryByteStream`) decoding via custom `AVIOContext` (`--json`).
 - `examples/03_audio_to_wav/`: Audio resampling (`swr_alloc_set_opts2` + `AVChannelLayout`) to RIFF/WAVE (`WavFileSink`, `--start`, `--max-sec`, `--16k-mono`, `--json`).
-- `examples/mcp_server/`: Single-binary native C++20 `stdio` JSON-RPC 2.0 MCP server (`mff-mcp-server`: `probe_media`, flexible `extract_keyframes` with `hw_device`/`hw_attempts`, `extract_audio_wav`, `inspect_hw_capabilities`, `diagnose_media`, `analyze_video_quality`).
+- `examples/mcp_server/`: Single-binary native C++20 `stdio` JSON-RPC 2.0 MCP server (`mff-mcp-server`: `probe_media`, flexible `extract_keyframes` with `hw_device`/`hw_attempts`, `extract_audio_wav`, `inspect_hw_capabilities`, `diagnose_media`, `analyze_video_quality`, `inspect_timeline`).
 - `examples/04_sdl3_video_render/`: Direct YUV420P GPU rendering (`SDL_Texture`) + `Tab`/`I` real-time OSD telemetry overlay (`SDL_RenderDebugText`).
 - `examples/05_sdl3_audio_output/`: Real-time PCM playback via SDL3 `SDL_AudioStream`.
 - `examples/06_sdl3_av_sync/`: Multithreaded queues + Audio Master Clock A/V synchronization with live A/V drift telemetry.
@@ -49,3 +49,4 @@
 - `examples/10a_filtergraph_intro/`: Step-by-step beginner RAII `libavfilter` video graph (`buffer` → `scale`/`format`/`hflip` → `buffersink`) with strong exception safety, EOF flush, `--synthetic` mode, `--save-png`, and `--json`.
 - `examples/10b_filtergraph_analysis/`: Automated `libavfilter` video/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `freezedetect`, `silencedetect`, `ebur128`) with pure C++20 baseline `PASS`/`WARN`/`FAIL` QC JSON (`schema_version: "1.0"`), per-frame `--csv` export, and `--synthetic` mode.
 - `examples/10c_encode_mux/`: Beginner RAII video encoding & container muxing (`avcodec_send_frame`/`avcodec_receive_packet`, `bit_rate`/`gop_size`, integer `av_packet_rescale_ts`, `av_interleaved_write_frame`, `av_write_trailer`) with HW encoder (`nvenc`/`vaapi`/`videotoolbox`) SW fallback & `--compare-hw` benchmark.
+- `examples/10d_timeline_inspect/`: Demux-only packet/GOP/bitrate timeline & stream/packet side-data inspector (rotation `DisplayMatrix`, HDR10) built on exact integer timestamps with `--csv`/`--gop-csv`/`--json` and MCP `inspect_timeline`.
