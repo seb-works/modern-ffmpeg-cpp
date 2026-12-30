@@ -17,6 +17,7 @@
 #include "mff/domain/clock.hpp"
 #include "mff/domain/json_util.hpp"
 #include "mff/domain/telemetry.hpp"
+#include "mff/domain/timestamp.hpp"
 #include "mff/domain/version.hpp"
 
 #include <atomic>
@@ -1279,6 +1280,144 @@ void test_quality_analysis_and_mcp_qc() {
     }
 }
 
+void test_integer_timestamp_shared_clock_and_frame_step() {
+    using namespace mff::domain;
+    using namespace mff::application;
+
+    // 1. Exact integer Timestamp + Rational rescaling (90kHz <-> 1/1000s & 1001/30000 NTSC)
+    {
+        Timestamp ts{};
+        ts.pts = 90000;
+        ts.dts = 87000;
+        ts.duration = 3000;
+        ts.time_base = Rational{1, 90000};
+        EXPECT(ts.has_pts());
+        EXPECT(ts.has_dts());
+        EXPECT(ts.has_time_base());
+        EXPECT(std::abs(ts.pts_sec() - 1.0) < 1e-9);
+        EXPECT(std::abs(ts.duration_sec() - (1.0 / 30.0)) < 1e-9);
+        EXPECT(ts.rescale_pts(Rational{1, 1000}) == 1000);
+        EXPECT(ts.rescale_dts(Rational{1, 1000}) == 967);
+
+        // Large PTS (10 hours at 90kHz = 3,240,000,000) rescaled without 32-bit overflow
+        Timestamp big{};
+        big.pts = 3240000000LL;
+        big.time_base = Rational{1, 90000};
+        EXPECT(big.rescale_pts(Rational{1, 1000}) == 36000000LL);
+
+        VideoFrame vf{};
+        vf.pts_sec = 0.0;
+        vf.timestamp = ts;
+        EXPECT(std::abs(vf.exact_pts_sec() - 1.0) < 1e-9);
+    }
+
+    // 2. Injectable shared IClock + Frame Step (PlayerEvent::StepForward)
+    {
+        class StepMockSource final : public IPlaybackSource {
+        public:
+            PlaybackStreamMeta open(const std::string&, const PlaybackSourceOptions&) override {
+                idx_ = 0;
+                PlaybackStreamMeta m;
+                m.has_video = true;
+                m.has_audio = false;
+                m.width = 16;
+                m.height = 16;
+                m.source_fps = 25.0;
+                m.duration_sec = 1.0;
+                return m;
+            }
+            DecodedItem read_next() override {
+                if (idx_ >= 10) return DecodedItem{};
+                DecodedItem item;
+                item.kind = DecodedItem::Kind::Video;
+                item.video.width = 16;
+                item.video.height = 16;
+                item.video.format = PixelFormat::YUV420P;
+                item.video.frame_index = static_cast<std::size_t>(idx_);
+                item.video.timestamp.time_base = Rational{1, 25};
+                item.video.timestamp.pts = idx_;
+                item.video.timestamp.dts = idx_;
+                item.video.timestamp.duration = 1;
+                item.video.pts_sec = item.video.timestamp.pts_sec();
+                ++idx_;
+                return item;
+            }
+            double seek(double t) override { return t; }
+            void close() noexcept override {}
+        private:
+            int64_t idx_ = 0;
+        };
+
+        class StepMockDisplay final : public IVideoDisplay {
+        public:
+            std::vector<double> presented_pts;
+            std::vector<bool> presented_paused;
+            void open(const std::string&, int, int) override {}
+            void present(const VideoFrame& f, const PlaybackTelemetry& tel) override {
+                presented_pts.push_back(f.exact_pts_sec());
+                presented_paused.push_back(tel.paused);
+            }
+            std::vector<PlayerEvent> poll_events() override {
+                // After 2 normal frames, send 2 StepForward events (first pauses & steps 1, second steps 1), then Quit
+                if (presented_pts.size() == 2 && step_events_sent_ == 0) {
+                    ++step_events_sent_;
+                    return { PlayerEvent::StepForward };
+                }
+                if (presented_pts.size() == 3 && step_events_sent_ == 1) {
+                    ++step_events_sent_;
+                    return { PlayerEvent::StepForward };
+                }
+                if (presented_pts.size() >= 4 && step_events_sent_ == 2) {
+                    ++step_events_sent_;
+                    return { PlayerEvent::Quit };
+                }
+                return {};
+            }
+            void set_osd_visible(bool) override {}
+            bool is_osd_visible() const noexcept override { return true; }
+            void close() noexcept override {}
+        private:
+            int step_events_sent_ = 0;
+        };
+
+        auto shared_clock = std::make_shared<PlaybackClock>();
+        StepMockSource src;
+        StepMockDisplay disp;
+        PlaybackEngine engine(src, &disp, nullptr);
+
+        PlaybackEngineOptions opts;
+        opts.enable_audio = false;
+        opts.realtime_pacing = false;
+        opts.external_clock = shared_clock;
+
+        const auto summary = engine.run("mock://step", opts);
+        EXPECT(summary.frames_rendered == 4);
+        EXPECT(summary.step_count == 2);
+        EXPECT(shared_clock->is_paused());
+        EXPECT(std::abs(shared_clock->now_sec() - (3.0 / 25.0)) < 1e-6);
+        EXPECT(disp.presented_paused.size() == 4);
+        EXPECT(disp.presented_paused[2]);
+        EXPECT(disp.presented_paused[3]);
+
+        // 3. Second independent PlaybackEngine following the same shared_clock without mutating it
+        shared_clock->set_paused(false);
+        shared_clock->set_sec(0.5);
+        StepMockSource src2;
+        StepMockDisplay disp2;
+        PlaybackEngine follower(src2, &disp2, nullptr);
+        PlaybackEngineOptions fopts;
+        fopts.enable_audio = false;
+        fopts.realtime_pacing = false;
+        fopts.max_frames = 3;
+        fopts.external_clock = shared_clock;
+        fopts.external_clock_is_follower = true;
+        const auto fsum = follower.run("mock://follower", fopts);
+        EXPECT(fsum.frames_rendered == 3);
+        // Follower did not reset shared_clock back to 0.0
+        EXPECT(shared_clock->now_sec() >= 0.49);
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -1301,6 +1440,7 @@ int main() {
         test_audio_filter_pipeline();
         test_video_filter_graph();
         test_quality_analysis_and_mcp_qc();
+        test_integer_timestamp_shared_clock_and_frame_step();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

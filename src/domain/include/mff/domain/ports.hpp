@@ -93,6 +93,7 @@ enum class PlayerEvent {
     Quit,
     ToggleOsd,
     TogglePause,
+    StepForward,
     SeekBackward,
     SeekForward,
 };

@@ -206,12 +206,20 @@ struct FfmpegPlaybackSource::Impl {
         const int64_t pts = (cpu_frame->best_effort_timestamp != AV_NOPTS_VALUE)
             ? cpu_frame->best_effort_timestamp
             : cpu_frame->pts;
+        out.timestamp.time_base = domain::Rational{vs->time_base.num, vs->time_base.den};
+        out.timestamp.pts = (pts != AV_NOPTS_VALUE) ? pts : domain::kNoPts;
+        out.timestamp.dts = (cpu_frame->pkt_dts != AV_NOPTS_VALUE) ? cpu_frame->pkt_dts : domain::kNoPts;
+#if LIBAVUTIL_VERSION_MAJOR >= 58
+        out.timestamp.duration = cpu_frame->duration;
+#endif
         if (pts != AV_NOPTS_VALUE) {
-            out.pts_sec = static_cast<double>(pts) * av_q2d(vs->time_base);
+            out.pts_sec = out.timestamp.pts_sec();
         } else {
             out.pts_sec = static_cast<double>(out.frame_index) * default_frame_duration_sec;
         }
-        out.duration_sec = default_frame_duration_sec;
+        out.duration_sec = (out.timestamp.duration_sec() > 0.0)
+            ? out.timestamp.duration_sec()
+            : default_frame_duration_sec;
 
         // Report original decoded pixel format & color metadata for OSD telemetry
         const AVCodecParameters* vpar = vs->codecpar;
@@ -264,7 +272,10 @@ struct FfmpegPlaybackSource::Impl {
         }
     }
 
-    void emit_audio_chunk(const uint8_t* const* in_data, int in_samples, double pts_sec) {
+    void emit_audio_chunk(const uint8_t* const* in_data,
+                          int in_samples,
+                          double pts_sec,
+                          domain::Timestamp ts = {}) {
         const int max_out = swr_get_out_samples(swr_ctx.get(), in_samples);
         if (max_out <= 0) return;
 
@@ -272,6 +283,7 @@ struct FfmpegPlaybackSource::Impl {
         buf.sample_rate = audio_out_rate;
         buf.channels = audio_out_channels;
         buf.pts_sec = pts_sec;
+        buf.timestamp = ts;
         buf.pcm_s16.resize(static_cast<std::size_t>(max_out) * static_cast<std::size_t>(audio_out_channels));
 
         uint8_t* out_planes[1] = { reinterpret_cast<uint8_t*>(buf.pcm_s16.data()) };
@@ -302,14 +314,22 @@ struct FfmpegPlaybackSource::Impl {
             const int64_t pts = (raw_frame->best_effort_timestamp != AV_NOPTS_VALUE)
                 ? raw_frame->best_effort_timestamp
                 : raw_frame->pts;
+            domain::Timestamp ts{};
+            ts.time_base = domain::Rational{as->time_base.num, as->time_base.den};
+            ts.pts = (pts != AV_NOPTS_VALUE) ? pts : domain::kNoPts;
+            ts.dts = (raw_frame->pkt_dts != AV_NOPTS_VALUE) ? raw_frame->pkt_dts : domain::kNoPts;
+#if LIBAVUTIL_VERSION_MAJOR >= 58
+            ts.duration = raw_frame->duration;
+#endif
             if (pts != AV_NOPTS_VALUE) {
-                pts_sec = static_cast<double>(pts) * av_q2d(as->time_base);
+                pts_sec = ts.pts_sec();
             }
 
             emit_audio_chunk(
                 const_cast<const uint8_t* const*>(raw_frame->extended_data),
                 raw_frame->nb_samples,
-                pts_sec);
+                pts_sec,
+                ts);
             av_frame_unref(raw_frame.get());
         }
     }

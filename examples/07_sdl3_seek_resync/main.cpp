@@ -23,6 +23,7 @@ void print_usage() {
               << "Hotkeys:\n"
               << "  Left / Right       Seek -/+ step seconds (default: 5s)\n"
               << "  Space              Pause / Resume\n"
+              << "  . (Period)         Frame Step Forward (pauses and advances 1 frame)\n"
               << "  Tab / I            Toggle Real-time Telemetry OSD\n"
               << "  Esc / Q            Quit\n"
               << "Options:\n"
@@ -36,6 +37,8 @@ void print_usage() {
               << "  --max-frames <N>         Stop after N rendered frames\n"
               << "  --auto-seek-after <N>    Trigger automatic seek after N frames (QA/CI)\n"
               << "  --auto-seek-to <SEC>     Target timestamp for --auto-seek-after\n"
+              << "  --auto-step-after <N>    Pause and step forward after N frames (QA/CI)\n"
+              << "  --auto-step-count <K>    Number of single-frame steps (default: 0)\n"
               << "  --fast                   Disable real-time pacing (headless QA)\n";
 }
 
@@ -81,6 +84,10 @@ int main(int argc, char* argv[]) {
                 opts.auto_seek_after_frames = static_cast<std::size_t>(std::stoull(argv[++i]));
             } else if (arg == "--auto-seek-to" && i + 1 < argc) {
                 opts.auto_seek_target_sec = std::stod(argv[++i]);
+            } else if (arg == "--auto-step-after" && i + 1 < argc) {
+                opts.auto_step_after_frames = static_cast<std::size_t>(std::stoull(argv[++i]));
+            } else if (arg == "--auto-step-count" && i + 1 < argc) {
+                opts.auto_step_count = static_cast<std::size_t>(std::stoull(argv[++i]));
             } else if (arg == "--fast") {
                 opts.realtime_pacing = false;
             } else if (arg == "--help" || arg == "-h") {
@@ -106,6 +113,7 @@ int main(int argc, char* argv[]) {
                   << " | rendered=" << summary.frames_rendered
                   << " | dropped=" << summary.dropped_frames
                   << " | seeks=" << summary.seek_count
+                  << " | steps=" << summary.step_count
                   << " | last_pts=" << summary.last_pts_sec << "s\n";
         if (!summary.hw_attempts.empty() && (summary.fell_back_to_sw || verbose)) {
             for (const auto& a : summary.hw_attempts) {

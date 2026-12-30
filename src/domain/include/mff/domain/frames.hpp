@@ -1,5 +1,7 @@
 #pragma once
 
+#include "mff/domain/timestamp.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -50,7 +52,12 @@ struct VideoFrame {
     int stride = 0;  // Packed row stride (RGB24/RGBA32) or Y-plane stride (YUV420P)
     double pts_sec = 0.0;
     double duration_sec = 0.0;
+    Timestamp timestamp{};  // Exact integer PTS/DTS/duration + rational time_base (v0.4.0)
     std::size_t frame_index = 0;
+
+    constexpr double exact_pts_sec() const noexcept {
+        return (timestamp.has_pts() && timestamp.has_time_base()) ? timestamp.pts_sec() : pts_sec;
+    }
     std::size_t packet_bytes = 0;
     bool is_keyframe = false;
     std::uint64_t serial = 0;
@@ -103,8 +110,13 @@ struct AudioBuffer {
     int channels = 0;
     int num_samples_per_channel = 0;
     double pts_sec = 0.0;
+    Timestamp timestamp{};  // Exact integer PTS/DTS/duration + rational time_base (v0.4.0)
     std::uint64_t serial = 0;
     std::vector<std::int16_t> pcm_s16;
+
+    constexpr double exact_pts_sec() const noexcept {
+        return (timestamp.has_pts() && timestamp.has_time_base()) ? timestamp.pts_sec() : pts_sec;
+    }
 };
 
 struct AudioDecodeOptions {

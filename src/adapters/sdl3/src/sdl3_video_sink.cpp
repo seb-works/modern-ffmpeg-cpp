@@ -364,6 +364,9 @@ std::vector<domain::PlayerEvent> Sdl3VideoSink::poll_events() {
                 case SDLK_SPACE:
                     events.push_back(domain::PlayerEvent::TogglePause);
                     break;
+                case SDLK_PERIOD:
+                    events.push_back(domain::PlayerEvent::StepForward);
+                    break;
                 case SDLK_LEFT:
                     events.push_back(domain::PlayerEvent::SeekBackward);
                     break;

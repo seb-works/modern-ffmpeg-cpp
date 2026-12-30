@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <deque>
 #include <exception>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <stdexcept>
@@ -124,7 +125,11 @@ struct PlaybackEngineOptions {
     double max_duration_sec = 0.0;     // 0.0 = unlimited
     std::size_t auto_seek_after_frames = 0;  // Optional deterministic seek trigger for QA/headless tests
     double auto_seek_target_sec = 0.0;
+    std::size_t auto_step_after_frames = 0;  // Optional deterministic frame-step trigger for QA/headless tests
+    std::size_t auto_step_count = 0;
     bool realtime_pacing = true;       // Set false for fast deterministic unit/smoke checks
+    std::shared_ptr<domain::IClock> external_clock;  // Injectable shared master clock for multi-instance sync (v0.4.0)
+    bool external_clock_is_follower = false;         // When true, follow external_clock without overwriting its PTS
     std::string window_title = "modern-ffmpeg-cpp — SDL3 Native Player";
 };
 
@@ -142,6 +147,7 @@ struct PlaybackSummary {
     std::size_t dropped_frames = 0;
     std::size_t audio_chunks_played = 0;
     std::size_t seek_count = 0;
+    std::size_t step_count = 0;
     double last_pts_sec = 0.0;
     double last_av_drift_ms = 0.0;
 };
@@ -214,8 +220,14 @@ public:
         domain::TelemetryTracker tracker;
         tracker.init(base_tel);
 
-        domain::PlaybackClock master_clock;
-        master_clock.reset(options.start_sec);
+        domain::PlaybackClock owned_clock;
+        domain::IClock& master_clock = options.external_clock
+            ? *options.external_clock
+            : static_cast<domain::IClock&>(owned_clock);
+        const bool owns_clock_updates = !options.external_clock || !options.external_clock_is_follower;
+        if (owns_clock_updates) {
+            master_clock.reset(options.start_sec);
+        }
 
         BoundedSerialQueue<domain::VideoFrame> video_q(12);
         BoundedSerialQueue<domain::AudioBuffer> audio_q(48);
@@ -224,6 +236,9 @@ public:
         std::atomic<bool> paused{ false };
         std::atomic<std::size_t> audio_chunks_played{ 0 };
         std::atomic<std::size_t> seek_count{ 0 };
+        std::size_t step_count = 0;
+        std::size_t pending_step_frames = 0;
+        bool auto_step_triggered = false;
 
         std::mutex seek_mutex;
         std::optional<double> pending_seek_target;
@@ -294,7 +309,9 @@ public:
                         if (use_audio) {
                             audio_output_->flush();
                         }
-                        master_clock.reset(actual_pts);
+                        if (owns_clock_updates) {
+                            master_clock.reset(actual_pts);
+                        }
                         seek_count.fetch_add(1);
                         continue;
                     }
@@ -386,8 +403,10 @@ public:
                         audio_chunks_played.fetch_add(1);
 
                         const double queued_sec = audio_output_->queued_duration_sec();
-                        const double audio_clock_pts = std::max(0.0, maybe_buf->pts_sec - queued_sec);
-                        master_clock.set_sec(audio_clock_pts);
+                        const double audio_clock_pts = std::max(0.0, maybe_buf->exact_pts_sec() - queued_sec);
+                        if (owns_clock_updates) {
+                            master_clock.set_sec(audio_clock_pts);
+                        }
                     }
                 } catch (...) {
                     std::lock_guard<std::mutex> lock(err_mutex);
@@ -436,8 +455,11 @@ public:
                             paused.store(next_paused);
                             if (!next_paused) {
                                 pause_seek_preview_pending.store(false);
+                                pending_step_frames = 0;
                             }
-                            master_clock.set_paused(next_paused);
+                            if (owns_clock_updates) {
+                                master_clock.set_paused(next_paused);
+                            }
                             if (use_audio) {
                                 audio_output_->set_paused(next_paused);
                             }
@@ -447,6 +469,19 @@ public:
                                 tel.osd_visible = osd_visible;
                                 display_->present(*last_presented_frame, tel);
                             }
+                            break;
+                        }
+                        case domain::PlayerEvent::StepForward: {
+                            if (!paused.load()) {
+                                paused.store(true);
+                                if (owns_clock_updates) {
+                                    master_clock.set_paused(true);
+                                }
+                                if (use_audio) {
+                                    audio_output_->set_paused(true);
+                                }
+                            }
+                            ++pending_step_frames;
                             break;
                         }
                         case domain::PlayerEvent::SeekBackward:
@@ -468,7 +503,8 @@ public:
 
                 const bool is_paused = paused.load();
                 const bool want_pause_preview = is_paused && pause_seek_preview_pending.load();
-                if (is_paused && !want_pause_preview) {
+                const bool want_frame_step = is_paused && !want_pause_preview && (pending_step_frames > 0);
+                if (is_paused && !want_pause_preview && !want_frame_step) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     continue;
                 }
@@ -516,14 +552,14 @@ public:
                     just_seeked = true;
                 }
 
-                // A/V Sync pacing against Audio Master Clock (skip pacing when showing a paused seek preview)
-                if (!want_pause_preview && options.enable_av_sync && options.realtime_pacing) {
-                    const double drift_sec = held_frame->pts_sec - master_clock.now_sec();
+                // A/V Sync pacing against Master Clock (skip pacing on paused seek preview or frame step)
+                if (!want_pause_preview && !want_frame_step && options.enable_av_sync && options.realtime_pacing) {
+                    const double drift_sec = held_frame->exact_pts_sec() - master_clock.now_sec();
 
                     // Drop significantly late frames, except the very first frame or immediately after a seek
                     if (!just_seeked && tracker.current().frames_rendered > 0 && drift_sec < -0.10) {
                         ++dropped_frames;
-                        last_pts_sec = held_frame->pts_sec;
+                        last_pts_sec = held_frame->exact_pts_sec();
                         held_frame.reset();
                         continue;
                     }
@@ -540,6 +576,14 @@ public:
                 held_frame.reset();
                 just_seeked = false;
 
+                if (want_frame_step) {
+                    --pending_step_frames;
+                    ++step_count;
+                    if (owns_clock_updates) {
+                        master_clock.set_sec(frame_to_present.exact_pts_sec());
+                    }
+                }
+
                 const double mono_now = domain::PlaybackClock::default_monotonic_now();
                 const double clock_now = master_clock.now_sec();
                 const auto& tel = tracker.on_video_frame_presented(
@@ -551,7 +595,7 @@ public:
                     dropped_frames);
 
                 display_->present(frame_to_present, tel);
-                last_pts_sec = frame_to_present.pts_sec;
+                last_pts_sec = frame_to_present.exact_pts_sec();
                 {
                     std::lock_guard<std::mutex> lock(seek_mutex);
                     if (!pending_seek_target.has_value()) {
@@ -562,6 +606,21 @@ public:
 
                 if (want_pause_preview) {
                     pause_seek_preview_pending.store(false);
+                }
+
+                if (options.auto_step_after_frames > 0 &&
+                    options.auto_step_count > 0 &&
+                    !auto_step_triggered &&
+                    tel.frames_rendered >= options.auto_step_after_frames) {
+                    auto_step_triggered = true;
+                    paused.store(true);
+                    if (owns_clock_updates) {
+                        master_clock.set_paused(true);
+                    }
+                    if (use_audio) {
+                        audio_output_->set_paused(true);
+                    }
+                    pending_step_frames += options.auto_step_count;
                 }
 
                 if (options.auto_seek_after_frames > 0 &&
@@ -629,6 +688,7 @@ public:
         summary.dropped_frames = dropped_frames;
         summary.audio_chunks_played = audio_chunks_played.load();
         summary.seek_count = seek_count.load();
+        summary.step_count = step_count;
         summary.last_pts_sec = last_pts_sec;
         summary.last_av_drift_ms = tracker.current().av_drift_ms;
         return summary;

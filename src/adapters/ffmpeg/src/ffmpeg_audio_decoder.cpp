@@ -110,7 +110,7 @@ domain::AudioDecodeStats FfmpegAudioDecoder::decode_audio(
         : 0;
     bool stop_requested = false;
 
-    auto emit_converted = [&](const uint8_t* const* in_data, int in_samples, double pts_sec) {
+    auto emit_converted = [&](const uint8_t* const* in_data, int in_samples, double pts_sec, domain::Timestamp ts = {}) {
         const int max_out = swr_get_out_samples(swr_ctx.get(), in_samples);
         if (max_out <= 0) return;
 
@@ -118,6 +118,7 @@ domain::AudioDecodeStats FfmpegAudioDecoder::decode_audio(
         out.sample_rate = out_rate;
         out.channels = out_channels;
         out.pts_sec = pts_sec;
+        out.timestamp = ts;
         out.pcm_s16.resize(static_cast<std::size_t>(max_out) * static_cast<std::size_t>(out_channels));
 
         uint8_t* out_planes[1] = { reinterpret_cast<uint8_t*>(out.pcm_s16.data()) };
@@ -156,8 +157,15 @@ domain::AudioDecodeStats FfmpegAudioDecoder::decode_audio(
             const int64_t pts = (raw_frame->best_effort_timestamp != AV_NOPTS_VALUE)
                 ? raw_frame->best_effort_timestamp
                 : raw_frame->pts;
+            domain::Timestamp ts{};
+            ts.time_base = domain::Rational{audio_stream->time_base.num, audio_stream->time_base.den};
+            ts.pts = (pts != AV_NOPTS_VALUE) ? pts : domain::kNoPts;
+            ts.dts = (raw_frame->pkt_dts != AV_NOPTS_VALUE) ? raw_frame->pkt_dts : domain::kNoPts;
+#if LIBAVUTIL_VERSION_MAJOR >= 58
+            ts.duration = raw_frame->duration;
+#endif
             if (pts != AV_NOPTS_VALUE) {
-                pts_sec = static_cast<double>(pts) * av_q2d(audio_stream->time_base);
+                pts_sec = ts.pts_sec();
             }
 
             if (options.start_sec > 0.0 && pts_sec + 0.02 < options.start_sec) {
@@ -165,7 +173,7 @@ domain::AudioDecodeStats FfmpegAudioDecoder::decode_audio(
                 continue;
             }
 
-            emit_converted(raw_frame->extended_data, raw_frame->nb_samples, pts_sec);
+            emit_converted(raw_frame->extended_data, raw_frame->nb_samples, pts_sec, ts);
             av_frame_unref(raw_frame.get());
         }
     };

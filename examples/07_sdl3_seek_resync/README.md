@@ -2,7 +2,7 @@
 
 > Prev: [`06_sdl3_av_sync`](../06_sdl3_av_sync/README.md) · Next: [`08_sw_scale_colorspace`](../08_sw_scale_colorspace/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
 
-Full interactive native C++20 media player combining **YUV420P GPU rendering**, **real-time Telemetry OSD (`Tab`/`I`)**, **Audio Master Clock A/V sync**, **Pause/Resume (`Space`)**, and **zero-drop Seek & Resync (`Left`/`Right` ±5s)** with generation-serial queue flushing, rapid-seek accumulation, and paused seek preview.
+Full interactive native C++20 media player combining **YUV420P GPU rendering**, **real-time Telemetry OSD (`Tab`/`I`)**, **Audio Master Clock A/V sync**, **Pause/Resume (`Space`)**, **single-frame stepping (`.`)**, and **zero-drop Seek & Resync (`Left`/`Right` ±5s)** with generation-serial queue flushing, rapid-seek accumulation, and paused seek preview.
 
 ---
 
@@ -12,7 +12,7 @@ Full interactive native C++20 media player combining **YUV420P GPU rendering**, 
 
 ### What You Will Learn
 - Executing the complete 5-step seek & resync sequence without stale frames, audio pops, or post-seek video drops.
-- Accumulating rapid `Left`/`Right` key presses cleanly and rendering a 1-frame preview when seeking while paused.
+- Accumulating rapid `Left`/`Right` key presses cleanly, stepping forward exactly 1 frame at a time with `.` (auto-pausing and snapping the master clock), and rendering a 1-frame preview when seeking while paused.
 - Resetting `SwrContext` (`swr_close` + `swr_init`) alongside `avcodec_flush_buffers()` and `SDL_ClearAudioStream()`.
 
 ### Build & Run
@@ -45,7 +45,7 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/examples/07_sdl3_seek_resync
 
 ### 이 예제에서 배우는 것
 - 잔상·오디오 튐·Seek 직후 프레임 드롭 없이 깔끔하게 동작하는 **5단계 Seek & 재동기화 시퀀스**.
-- `←`/`→` 빠른 연타 시 목표 시점 누적 계산 및 `Space` 일시정지 중 Seek 시 새 시점 첫 프레임 즉시 프리뷰 렌더링.
+- `←`/`→` 빠른 연타 시 목표 시점 누적 계산, `.` 키로 정확히 1프레임씩 전진하는 프레임 스텝(자동 일시정지 및 클럭 스냅), 그리고 `Space` 일시정지 중 Seek 시 새 시점 첫 프레임 즉시 프리뷰 렌더링.
 - `avcodec_flush_buffers()` · `SDL_ClearAudioStream()`과 함께 `SwrContext`(`swr_close` + `swr_init`)까지 완전 리셋하는 실전 패턴.
 
 ### 빌드 및 실행 방법

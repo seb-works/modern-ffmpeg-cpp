@@ -184,8 +184,14 @@ domain::DecodeStats FfmpegAvioVideoDecoder::decode_stream(
             const int64_t pts = (raw_frame->best_effort_timestamp != AV_NOPTS_VALUE)
                 ? raw_frame->best_effort_timestamp
                 : raw_frame->pts;
+            out.timestamp.time_base = domain::Rational{video_stream->time_base.num, video_stream->time_base.den};
+            out.timestamp.pts = (pts != AV_NOPTS_VALUE) ? pts : domain::kNoPts;
+            out.timestamp.dts = (raw_frame->pkt_dts != AV_NOPTS_VALUE) ? raw_frame->pkt_dts : domain::kNoPts;
+#if LIBAVUTIL_VERSION_MAJOR >= 58
+            out.timestamp.duration = raw_frame->duration;
+#endif
             if (pts != AV_NOPTS_VALUE) {
-                out.pts_sec = static_cast<double>(pts) * av_q2d(video_stream->time_base);
+                out.pts_sec = out.timestamp.pts_sec();
             }
 
             out.data.resize(static_cast<std::size_t>(out.stride) * static_cast<std::size_t>(out.height));

@@ -11,6 +11,21 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.4.0] — 2026-12-30
+
+### Added
+- **Exact Integer Timestamp Model (`Rational` + `Timestamp`)** ([`timestamp.hpp`](./src/domain/include/mff/domain/timestamp.hpp), [`frames.hpp`](./src/domain/include/mff/domain/frames.hpp)):
+  - Added pure C++20 `Rational`, `kNoPts`, `Timestamp` (`int64_t pts`, `dts`, `duration`, `Rational time_base`), and overflow-safe `rescale_timestamp()` with zero FFmpeg headers.
+  - Added `Timestamp timestamp` and `exact_pts_sec()` to `VideoFrame` and `AudioBuffer`, populated across `FfmpegPlaybackSource`, `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, and `FfmpegAudioDecoder`.
+- **Injectable Shared `IClock` for Multi-Instance Sync** ([`playback_engine.hpp`](./src/application/include/mff/application/playback_engine.hpp)):
+  - Added `PlaybackEngineOptions::external_clock` (`std::shared_ptr<domain::IClock>`) and `external_clock_is_follower` so multiple independent `PlaybackEngine` instances can synchronize to a shared master clock without core rewrites.
+- **Analysis Player Frame Step (`.`)** ([`ports.hpp`](./src/domain/include/mff/domain/ports.hpp), [`sdl3_video_sink.cpp`](./src/adapters/sdl3/src/sdl3_video_sink.cpp), [`playback_engine.hpp`](./src/application/include/mff/application/playback_engine.hpp), [`examples/07_sdl3_seek_resync/`](./examples/07_sdl3_seek_resync/README.md)):
+  - Added `PlayerEvent::StepForward` bound to `.` (`SDLK_PERIOD`), auto-pausing playback, advancing exactly 1 frame, snapping the master clock to the stepped frame's PTS, and updating OSD telemetry, plus `--auto-step-after`/`--auto-step-count` QA flags.
+- **Unit Tests & CI**:
+  - Added `test_integer_timestamp_shared_clock_and_frame_step()` covering integer timestamp rescaling (including 10-hour 90 kHz non-overflow), `.` frame stepping, and multi-engine shared `IClock` follower behavior, plus Ubuntu/Windows headless frame-step CI smoke checks.
+
+---
+
 ## [0.3.5] — 2026-12-28
 
 ### Added

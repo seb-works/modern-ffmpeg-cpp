@@ -76,7 +76,7 @@ jobs:
           SDL_VIDEODRIVER=dummy ./build/examples/04_sdl3_video_render/04_sdl3_video_render test_clip.mp4 --max-frames 10 --fast
           SDL_AUDIODRIVER=dummy ./build/examples/05_sdl3_audio_output/05_sdl3_audio_output test_clip.mp4 --max-sec 0.5 --fast
           SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/examples/06_sdl3_av_sync/06_sdl3_av_sync test_clip.mp4 --max-frames 12 --fast
-          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/examples/07_sdl3_seek_resync/07_sdl3_seek_resync test_clip.mp4 --auto-seek-after 4 --auto-seek-to 1.0 --max-frames 12 --fast
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/examples/07_sdl3_seek_resync/07_sdl3_seek_resync test_clip.mp4 --auto-seek-after 4 --auto-seek-to 1.0 --auto-step-after 8 --auto-step-count 3 --max-frames 12 --fast
           ls -lh out_png/*.png out_16k.wav
 
   build-ubuntu-asan:
@@ -163,5 +163,5 @@ jobs:
           .\build\examples\04_sdl3_video_render\04_sdl3_video_render.exe test_clip.mp4 --max-frames 10 --fast
           .\build\examples\05_sdl3_audio_output\05_sdl3_audio_output.exe test_clip.mp4 --max-sec 0.5 --fast
           .\build\examples\06_sdl3_av_sync\06_sdl3_av_sync.exe test_clip.mp4 --max-frames 12 --fast
-          .\build\examples\07_sdl3_seek_resync\07_sdl3_seek_resync.exe test_clip.mp4 --auto-seek-after 4 --auto-seek-to 1.0 --max-frames 12 --fast
+          .\build\examples\07_sdl3_seek_resync\07_sdl3_seek_resync.exe test_clip.mp4 --auto-seek-after 4 --auto-seek-to 1.0 --auto-step-after 8 --auto-step-count 3 --max-frames 12 --fast
           dir out_png\*.png out_16k.wav

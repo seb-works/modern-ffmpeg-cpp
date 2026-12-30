@@ -348,6 +348,17 @@ domain::DecodeStats FfmpegVideoDecoder::decode_with_stats(
         out.is_keyframe = is_key;
         out.frame_index = delivered;
         out.pts_sec = pts_sec;
+        out.timestamp.time_base = domain::Rational{video_stream->time_base.num, video_stream->time_base.den};
+        {
+            const int64_t raw_pts = (src_frame->best_effort_timestamp != AV_NOPTS_VALUE)
+                ? src_frame->best_effort_timestamp
+                : src_frame->pts;
+            out.timestamp.pts = (raw_pts != AV_NOPTS_VALUE) ? raw_pts : domain::kNoPts;
+            out.timestamp.dts = (src_frame->pkt_dts != AV_NOPTS_VALUE) ? src_frame->pkt_dts : domain::kNoPts;
+#if LIBAVUTIL_VERSION_MAJOR >= 58
+            out.timestamp.duration = src_frame->duration;
+#endif
+        }
 
         out.data.resize(static_cast<std::size_t>(out.stride) * static_cast<std::size_t>(out.height));
         std::array<uint8_t*, 4> dst_data = { out.data.data(), nullptr, nullptr, nullptr };
