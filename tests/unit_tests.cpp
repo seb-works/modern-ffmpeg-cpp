@@ -1415,6 +1415,29 @@ void test_integer_timestamp_shared_clock_and_frame_step() {
         EXPECT(fsum.frames_rendered == 3);
         // Follower did not reset shared_clock back to 0.0
         EXPECT(shared_clock->now_sec() >= 0.49);
+
+        // 4. Deterministic auto-step mode resumes automatically once auto_step_count finishes
+        class QuietDisplay final : public IVideoDisplay {
+        public:
+            void open(const std::string&, int, int) override {}
+            void present(const VideoFrame&, const PlaybackTelemetry&) override {}
+            std::vector<PlayerEvent> poll_events() override { return {}; }
+            void set_osd_visible(bool) override {}
+            bool is_osd_visible() const noexcept override { return true; }
+            void close() noexcept override {}
+        };
+        StepMockSource src3;
+        QuietDisplay disp3;
+        PlaybackEngine auto_step_engine(src3, &disp3, nullptr);
+        PlaybackEngineOptions aopts;
+        aopts.enable_audio = false;
+        aopts.realtime_pacing = false;
+        aopts.auto_step_after_frames = 2;
+        aopts.auto_step_count = 2;
+        aopts.max_frames = 6;  // > 2 + 2; must auto-resume and finish 6 frames without hanging
+        const auto asum = auto_step_engine.run("mock://auto-step-resume", aopts);
+        EXPECT(asum.frames_rendered == 6);
+        EXPECT(asum.step_count == 2);
     }
 }
 

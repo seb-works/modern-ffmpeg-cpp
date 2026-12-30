@@ -239,6 +239,7 @@ public:
         std::size_t step_count = 0;
         std::size_t pending_step_frames = 0;
         bool auto_step_triggered = false;
+        bool auto_step_active = false;
 
         std::mutex seek_mutex;
         std::optional<double> pending_seek_target;
@@ -582,6 +583,18 @@ public:
                     if (owns_clock_updates) {
                         master_clock.set_sec(frame_to_present.exact_pts_sec());
                     }
+                    // In deterministic QA auto-step mode, resume playback once all requested steps complete
+                    // so --max-frames > (auto_step_after_frames + auto_step_count) never stalls while paused.
+                    if (auto_step_active && pending_step_frames == 0) {
+                        auto_step_active = false;
+                        paused.store(false);
+                        if (owns_clock_updates) {
+                            master_clock.set_paused(false);
+                        }
+                        if (use_audio) {
+                            audio_output_->set_paused(false);
+                        }
+                    }
                 }
 
                 const double mono_now = domain::PlaybackClock::default_monotonic_now();
@@ -613,6 +626,7 @@ public:
                     !auto_step_triggered &&
                     tel.frames_rendered >= options.auto_step_after_frames) {
                     auto_step_triggered = true;
+                    auto_step_active = true;
                     paused.store(true);
                     if (owns_clock_updates) {
                         master_clock.set_paused(true);
