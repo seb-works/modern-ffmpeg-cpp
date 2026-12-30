@@ -30,7 +30,8 @@ examples/ (Composition Roots — 50-150 lines each)
    ├── 10a_filtergraph_intro  ──► VideoFilterGraph (libavfilter buffer -> scale/format -> buffersink) + FfmpegPngSink
    ├── 10b_filtergraph_analysis─► FfmpegQualityAnalyzer (signalstats/scdet/black/freeze/silence/ebur128) + Baseline QC JSON/CSV
    ├── 10c_encode_mux         ──► FfmpegVideoMuxEncoder (SW + HW nvenc/vaapi/videotoolbox + av_packet_rescale_ts)
-   └── 10d_timeline_inspect   ──► FfmpegTimelineInspector (Packet/GOP/Bitrate & Side Data JSON/CSV + MCP)
+   ├── 10d_timeline_inspect   ──► FfmpegTimelineInspector (Packet/GOP/Bitrate & Side Data JSON/CSV + MCP)
+   └── 10e_decode_seek_bench  ──► FfmpegBenchmarkRunner (HW vs SW Decode Throughput & Seek Accuracy JSON)
 
 src/adapters/ (Infrastructure — isolates external C/C++ libraries)
    ├── mff::adapter_ffmpeg  ──► links mff::domain + ffmpeg::all (LGPL shared DLLs)

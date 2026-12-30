@@ -127,6 +127,7 @@ jobs:
              .\bin\10b_filtergraph_analysis.exe --synthetic --json
              .\bin\10c_encode_mux.exe --synthetic .\out_demo.mp4 --bitrate 800000 --gop 15 --compare-hw
              .\bin\10d_timeline_inspect.exe --synthetic --json
+             .\bin\10e_decode_seek_bench.exe --synthetic --json
 
           2) SDL3 Native Player & Real-time OSD:
              .\bin\04_sdl3_video_render.exe path\to\video.mp4

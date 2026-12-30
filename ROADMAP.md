@@ -40,13 +40,13 @@ Every release follows the **`main` (development) + `release/vX.Y.Z` (frozen vers
 - [x] **`v0.3.5` — Untagged Frame Colorspace Policy (`SoftwareScaler` / `08_sw_scale_colorspace`)**: Added `UnspecifiedColorPolicy` (`Strict` default with explicit BT.601 warning on untagged HD YUV→RGB vs opt-in `HdBt709Heuristic` configuring `sws_setColorspaceDetails()` to BT.709 for `>=1280x?`/`>=?x720` and SMPTE170M for SD), `--untagged-policy` / `--synthetic-untagged-hd` CLI flags, SDL3 display fallback comparison docs, and unit tests
 - [x] **`v0.3.3` — Memory & Crash Debugging Guide (`docs/MEMORY-AND-CRASH-DEBUGGING.md`, EN/KR)**: Practical guide to diagnosing and preventing Top 8 C++ `libav*` memory leaks, lifetime bugs, and `ASan`/`UBSan`/`LSan` findings
 
-### ⚡ `v0.4.x` — Integer Timestamps, Encoding/Muxing (SW+HW), Timeline Inspection, Sync Guide & Benchmarks
+### ✅ `v0.4.x` — Integer Timestamps, Encoding/Muxing (SW+HW), Timeline Inspection, Sync Guide & Benchmarks *(Completed)*
 - [x] **`v0.4.0` — Integer Timestamp Model**: Exact `int64_t` PTS/DTS/duration + `Rational` `time_base` (`mff/domain/timestamp.hpp`, overflow-safe `rescale_timestamp()`, `pts_sec()`/`exact_pts_sec()`) wired across `VideoFrame`, `AudioBuffer`, and all FFmpeg decode/playback adapters
 - [x] **`v0.4.0` — Clock Abstraction for Multi-Instance Sync**: Injectable shared `std::shared_ptr<domain::IClock>` (`external_clock` + `external_clock_is_follower`) in `PlaybackEngine` so multiple independent engine instances can synchronize cleanly without core rewrites
 - [x] **`v0.4.1` — `10c_encode_mux` (Encoding & Muxing Intro — Beginner Template + HW Encoding)**: Reusable RAII `FfmpegVideoMuxEncoder` (`avcodec_send_frame`/`avcodec_receive_packet`, bitrate & GOP configuration, `av_packet_rescale_ts`, `av_interleaved_write_frame`, `av_write_trailer`) with **hardware encoding options (`nvenc`/`vaapi`/`videotoolbox`), SW fallback diagnostics, and `--compare-hw`** *(EN/KR template + SVG diagram + unit tests)*
 - [x] **`v0.4.2` — `10d_timeline_inspect` (Packet/Frame/GOP Timeline & Side Data)**: Demux-only packet/GOP/bitrate timeline export (JSON/CSV) built on exact integer timestamps, DTS monotonicity/B-frame/VFR checks, stream/packet side data (rotation `DisplayMatrix`, HDR10 `MasteringDisplay` & `ContentLightLevel`), SVG diagram, unit tests, and MCP `inspect_timeline`
 - [x] **`v0.4.0` — Analysis Player UX**: Single-frame step forward (`.` key / `PlayerEvent::StepForward`, auto-pause + master clock snap + `--auto-step-after`/`--auto-step-count` QA flags) *(general player convenience UX — fullscreen `F`, playback speed control, audio track switching — is kept and deferred to `v0.7`–`v0.8` candidates)*
-- [ ] **Benchmarks & Sync Architecture Guide**: Reproducible HW vs SW decode & Seek accuracy benchmark CLI (`--json`) + bilingual `docs/SYNC-AND-DRIFT-GUIDE.md` (synchronization & drift architecture guide with empirical benchmark measurements)
+- [x] **`v0.4.3` — `10e_decode_seek_bench` & `docs/SYNC-AND-DRIFT-GUIDE.md`**: Reproducible HW vs SW decode throughput & Seek accuracy/latency benchmark CLI (`--synthetic`, `--json`, `FfmpegBenchmarkRunner`) + bilingual EN/KR `docs/SYNC-AND-DRIFT-GUIDE.md` (Audio Master Clock, integer timestamps, shared `IClock`, 5-step Seek, empirical measurements) + SVG diagram & unit tests
 
 ### 🎨 `v0.5.x` — GPU Zero-Copy Path, Frame Pool & 10-bit/HDR `SDL_GPU` Shaders
 - [ ] **Multi-Instance-Ready Frame Pool & GPU Surface Abstraction**: Replace per-frame CPU `std::vector` allocations with reusable buffer pools and opaque GPU surface handles designed for both single-stream and future parallel multi-stream playback
@@ -152,13 +152,13 @@ After completing `v1.0.0`, the flagship post-1.0 roadmap expands `modern-ffmpeg-
 - [x] **`v0.3.5` — 태그 없는 프레임 색공간 정책 (`SoftwareScaler` / `08_sw_scale_colorspace`)**: `UnspecifiedColorPolicy` 도입(`Strict` 기본값: 미추정 + 태그 없는 HD YUV→RGB BT.601 경고, 선택형 `HdBt709Heuristic`: `>=1280`/`>=720` BT.709 · 미만 SMPTE170M으로 `sws_setColorspaceDetails()` 명시 설정 및 `ScaleReport` 기록), `--untagged-policy`·`--synthetic-untagged-hd`, SDL3 렌더러 폴백 비교 문서화 및 단위 테스트
 - [x] **`v0.3.3` — `docs/MEMORY-AND-CRASH-DEBUGGING.md` (영/한)**: C++ `libav*` 메모리 누수·수명 오류·크래시 8대 패턴 및 `ASan`/`UBSan`/`LSan` 실무 디버깅 가이드
 
-### ⚡ `v0.4.x` — 정수 타임스탬프 · 인코딩/먹싱(SW+HW) · 타임라인 · 동기화 가이드 · 벤치마크
+### ✅ `v0.4.x` — 정수 타임스탬프 · 인코딩/먹싱(SW+HW) · 타임라인 · 동기화 가이드 · 벤치마크 *(완료)*
 - [x] **`v0.4.0`** — 정수 `int64_t` PTS/DTS/duration + `Rational` `time_base` 모델(`mff/domain/timestamp.hpp`, 오버플로 안전 `rescale_timestamp()`, `exact_pts_sec()`) 도입 및 전 어댑터 연동
 - [x] **`v0.4.0`** — **병렬 재생 확장을 고려한 클럭 추상화(`IClock` 외부 마스터 클럭 주입 `external_clock` / `external_clock_is_follower`)** 구현 및 다중 엔진 단위 테스트
 - [x] **`v0.4.1` — `10c_encode_mux` (인코딩·먹싱 입문 — 초보자 문서 템플릿 + HW 인코딩)**: 재사용형 RAII `FfmpegVideoMuxEncoder` (`avcodec_send_frame`/`avcodec_receive_packet`, 비트레이트·GOP 설정, 정수 타임스탬프 기반 `av_packet_rescale_ts`·`av_interleaved_write_frame`·`av_write_trailer`), **HW 인코딩(`nvenc`/`vaapi`/`videotoolbox`) 폴백 진단 및 `--compare-hw` SW vs HW 비교** *(영/한 템플릿·다이어그램·단위 테스트)*
 - [x] **`v0.4.2` — `10d_timeline_inspect` (패킷/프레임/GOP 타임라인 & 사이드데이터)**: 정수 타임스탬프 기반 디먹스 전용 패킷·GOP·비트레이트 타임라인(JSON/CSV), DTS 단조성·B-프레임·VFR 판별, 회전(`DisplayMatrix`)·HDR10 사이드데이터 파싱, 다이어그램, 단위 테스트 및 MCP `inspect_timeline`
 - [x] **`v0.4.0`** — 플레이어 프레임 스텝(`.`: `PlayerEvent::StepForward`, 자동 일시정지 + 마스터 클럭 스냅 + `--auto-step-after`/`--auto-step-count`) *(일반 플레이어 편의 UX — 전체화면 `F`, 배속, 오디오 트랙 전환 등 — 은 삭제하지 않고 `v0.7`~`v0.8` 후보로 후순위 이동)*
-- [ ] HW vs SW & Seek 정확도 벤치마크 CLI + 영/한 `docs/SYNC-AND-DRIFT-GUIDE.md` (동기화·드리프트 아키텍처 가이드 및 실측 벤치마크)
+- [x] **`v0.4.3` — `10e_decode_seek_bench` & `docs/SYNC-AND-DRIFT-GUIDE.md`**: 재현 가능한 HW vs SW 디코딩 & Seek 정확도·지연시간 벤치마크 CLI (`--synthetic`, `--json`, `FfmpegBenchmarkRunner`) + 영/한 `docs/SYNC-AND-DRIFT-GUIDE.md` (오디오 마스터 클럭·정수 타임스탬프·공유 `IClock`·실측 벤치마크) + 다이어그램·단위 테스트
 
 ### 🎨 `v0.5.x` — GPU 제로카피 · 프레임 풀 · 10-bit/HDR `SDL_GPU` 셰이더 & 화질 개선 체인
 - [ ] **다중 인스턴스 병렬 재생을 고려한 프레임 풀(Frame Pool)** 및 불투명 GPU 표면 핸들 추상화

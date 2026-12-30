@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![seb-works/modern-ffmpeg-cpp MCP server](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp/badges/score.svg)](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp)
 
-> **🇺🇸 English**: [README.md](./README.md) · **라이브 페이지**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **시작 가이드**: [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) · **학습 경로**: [docs/TUTORIAL-PATH.md](./docs/TUTORIAL-PATH.md) · **작업·API 역색인**: [docs/COOKBOOK-INDEX.md](./docs/COOKBOOK-INDEX.md) · **핵심 개념**: [docs/FFMPEG-CONCEPTS.md](./docs/FFMPEG-CONCEPTS.md) · **HW 디코딩 가이드**: [docs/HW-DECODE-GUIDE.md](./docs/HW-DECODE-GUIDE.md) · **FAQ**: [docs/FAQ-TROUBLESHOOTING.md](./docs/FAQ-TROUBLESHOOTING.md) · **메모리·크래시 디버깅**: [docs/MEMORY-AND-CRASH-DEBUGGING.md](./docs/MEMORY-AND-CRASH-DEBUGGING.md) · **설계·구현·활용 가이드**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP 완전 가이드**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **테스트·QA 가이드**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **아키텍처**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **로드맵**: [ROADMAP.md](./ROADMAP.md) · **변경 이력**: [CHANGELOG.md](./CHANGELOG.md) · **서드파티 라이선스 고지**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI 에이전트**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+> **🇺🇸 English**: [README.md](./README.md) · **라이브 페이지**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **시작 가이드**: [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) · **학습 경로**: [docs/TUTORIAL-PATH.md](./docs/TUTORIAL-PATH.md) · **작업·API 역색인**: [docs/COOKBOOK-INDEX.md](./docs/COOKBOOK-INDEX.md) · **핵심 개념**: [docs/FFMPEG-CONCEPTS.md](./docs/FFMPEG-CONCEPTS.md) · **HW 디코딩 가이드**: [docs/HW-DECODE-GUIDE.md](./docs/HW-DECODE-GUIDE.md) · **FAQ**: [docs/FAQ-TROUBLESHOOTING.md](./docs/FAQ-TROUBLESHOOTING.md) · **메모리·크래시 디버깅**: [docs/MEMORY-AND-CRASH-DEBUGGING.md](./docs/MEMORY-AND-CRASH-DEBUGGING.md) · **동기화·드리프트 가이드**: [docs/SYNC-AND-DRIFT-GUIDE.md](./docs/SYNC-AND-DRIFT-GUIDE.md) · **설계·구현·활용 가이드**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP 완전 가이드**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **테스트·QA 가이드**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **아키텍처**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **로드맵**: [ROADMAP.md](./ROADMAP.md) · **변경 이력**: [CHANGELOG.md](./CHANGELOG.md) · **서드파티 라이선스 고지**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI 에이전트**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
 **최신 FFmpeg 7/8+ (`libav*`) & SDL3 기반 클린 아키텍처 Modern C++20 미디어 프레임워크 & 실전 쿡북 — Deprecated API 제로, RAII 메모리 안전, CMake 원클릭 빌드.**
 
@@ -59,18 +59,19 @@
 | 3-3 | [`10a_filtergraph_intro`](./examples/10a_filtergraph_intro) | 단계별 RAII `libavfilter` 비디오 필터 그래프 (`buffer` → `scale`/`format`/`hflip` → `buffersink`), 강한 예외 안전성, EOF 플러시 & PNG 저장 (`--synthetic`) + [`MEMORY-AND-CRASH-DEBUGGING.md`](./docs/MEMORY-AND-CRASH-DEBUGGING.md) | ✅ 완료 |
 | 3-4 | [`10b_filtergraph_analysis`](./examples/10b_filtergraph_analysis) | 자동 `libavfilter` 품질 분석 (`signalstats`, `scdet`, `blackdetect`, `freezedetect`, `silencedetect`, `ebur128`), 기본 `PASS`/`WARN`/`FAIL` QC JSON·CSV 및 MCP `analyze_video_quality` (`--synthetic`) | ✅ 완료 |
 
-### Release `v0.4.x` — 정수 타임스탬프 · 인코딩/먹싱(SW+HW) · 타임라인 · 벤치마크
+### Release `v0.4.0` ~ `v0.4.3` — 정수 타임스탬프 · 인코딩/먹싱(SW+HW) · 타임라인 · 벤치마크 *(완료)*
 | # | 예제 | 학습 및 구현 내용 | 상태 |
 |---|---|---|---|
 | 4-1 | [`10c_encode_mux`](./examples/10c_encode_mux) | 입문자용 RAII 비디오 인코딩·MP4/MKV 먹싱 (`avcodec_send_frame`, `bit_rate`, `gop_size`, `av_packet_rescale_ts`, `av_write_trailer`) + HW 인코딩(`nvenc`/`vaapi`/`videotoolbox`) `--compare-hw` | ✅ 완료 |
 | 4-2 | [`10d_timeline_inspect`](./examples/10d_timeline_inspect) | 디먹스 전용 패킷/GOP/비트레이트 타임라인, DTS 단조성·B프레임·VFR·회전/HDR10 사이드데이터 (JSON/CSV) 및 MCP `inspect_timeline` | ✅ 완료 |
+| 4-3 | [`10e_decode_seek_bench`](./examples/10e_decode_seek_bench) | 재현 가능한 HW vs SW 디코딩 & Seek 정확도·지연시간 벤치마크 (`--synthetic`, `--json`) + [`SYNC-AND-DRIFT-GUIDE.md`](./docs/SYNC-AND-DRIFT-GUIDE.md) | ✅ 완료 |
 
 ### Release `v0.3.x` ~ `v1.0.0` — `v1.0` 완성 로드맵 (분석 · 정밀도 · GPU · 안정성)
 | 버전 | 핵심 목표 | 상태 |
 |---|---|---|
 | `v0.2.x` | 라이선스(`v0.2.1`), 보안·MCP(`v0.2.2`), HW 진단(`v0.2.3`), HW/개념/FAQ(`v0.2.4`), `TUTORIAL-PATH`+예제 10종 동등화+`check-docs` 게이트(`v0.2.5`), `COOKBOOK-INDEX`+Pages 검색+Topics(`v0.2.6`) | ✅ 완료 |
 | `v0.3.x` | `08_sw_scale_colorspace`(`v0.3.0`, 태그 없는 HD `UnspecifiedColorPolicy` `v0.3.5`), 프로브/MCP 진단 + `ASan`/`UBSan` CI(`v0.3.1`), `09_audio_filter_convert`(`v0.3.2`), `10a_filtergraph_intro` + `MEMORY-AND-CRASH-DEBUGGING.md`(`v0.3.3`), `10b_filtergraph_analysis`(`PASS`/`WARN`/`FAIL` QC JSON·CSV + MCP `analyze_video_quality`, `v0.3.4`) | ✅ 완료 |
-| `v0.4.x` | `v0.4.0` ✅ (정수 타임스탬프·공유 `IClock`·프레임 스텝 `.`); `10c_encode_mux` ✅ `v0.4.1` (SW+HW); **`10d_timeline_inspect` + MCP `inspect_timeline`** ✅ `v0.4.2`; HW/SW & Seek 벤치마크 + `SYNC-AND-DRIFT-GUIDE.md` | 🚧 진행 중 |
+| `v0.4.x` | 정수 `int64_t` PTS/`Rational` 타임스탬프·공유 `IClock`·프레임 스텝 `.`(`v0.4.0`), `10c_encode_mux` SW+HW(`v0.4.1`), `10d_timeline_inspect` + MCP `inspect_timeline`(`v0.4.2`), `10e_decode_seek_bench` + `SYNC-AND-DRIFT-GUIDE.md`(`v0.4.3`) | ✅ 완료 |
 | `v0.5.x` | 다중 인스턴스 대비 프레임 풀 & GPU 제로카피 추상화, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (단일 패스 YUV→RGB·레인지·프라이머리/톤매핑 + 강도 조절형 **시간축 노이즈 제거[YUV] → 디블로킹 → CAS 계열 샤프닝[RGB]**, Quadro P620급 실시간 목표) | 📋 예정 |
 | `v0.6.x` | 네트워크 진단(`AVIOInterruptCB`, RTSP/HLS 재연결, 손상/불연속 검출)을 **`mff-qc` CLI 코어**(기본 검사 + 파일명 마스킹 포함 기본 자립형 HTML/MD 리포터 + MCP `diagnose_media`)로 통합 | 📋 예정 |
 | `v0.7.x` | **HLS/ABR 점검기 코어**(기본 매니페스트·GOP·키프레임 정렬 검사 + `HLS-NVENC-PRESET-GUIDE.md`), Linux x64 CLI 릴리스 아카이브·공식 `Dockerfile`, 기본 리포터 출력 예시 3종 | 📋 예정 |
@@ -137,8 +138,8 @@ cmake --build build
 | 선택 방식 | 명령어 / 위치 | 추천 대상 |
 |---|---|---|
 | **포터블 Win64 릴리스 zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | 컴파일러 없이 CLI, SDL3 플레이어, `mff-mcp-server.exe`를 바로 체험하려는 사용자 |
-| **특정 버전 브랜치 (`release/vX.Y.Z`)** | `git clone -b release/v0.4.2 https://github.com/seb-works/modern-ffmpeg-cpp.git` | 특정 버전을 기준으로 작업하면서 치명적 핫픽스만 받고 싶은 사용자 (평소에는 릴리스 시점 상태 유지) |
-| **불변 릴리스 태그 (`vX.Y.Z`)** | `git clone --branch v0.4.2 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | CI·감사·재현 빌드를 위해 정확히 고정된 소스 스냅샷이 필요한 사용자 |
+| **특정 버전 브랜치 (`release/vX.Y.Z`)** | `git clone -b release/v0.4.3 https://github.com/seb-works/modern-ffmpeg-cpp.git` | 특정 버전을 기준으로 작업하면서 치명적 핫픽스만 받고 싶은 사용자 (평소에는 릴리스 시점 상태 유지) |
+| **불변 릴리스 태그 (`vX.Y.Z`)** | `git clone --branch v0.4.3 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | CI·감사·재현 빌드를 위해 정확히 고정된 소스 스냅샷이 필요한 사용자 |
 | **최신 개발 버전 (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | 최신 기능을 먼저 써보거나 PR로 기여하려는 개발자 |
 
 전체 버전 변경 이력은 [CHANGELOG.md](./CHANGELOG.md)에서 확인할 수 있습니다.

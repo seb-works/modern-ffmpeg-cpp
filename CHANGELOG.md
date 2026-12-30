@@ -11,6 +11,18 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.4.3] — 2026-12-30
+
+### Added
+- **Reproducible HW vs SW & Seek Accuracy Benchmark (`FfmpegBenchmarkRunner` & `10e_decode_seek_bench`)** ([`ffmpeg_benchmark.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_benchmark.hpp), [`ffmpeg_benchmark.cpp`](./src/adapters/ffmpeg/src/ffmpeg_benchmark.cpp), [`examples/10e_decode_seek_bench/`](./examples/10e_decode_seek_bench/README.md)):
+  - Measures SW vs HW decode throughput (`fps`, `ms_per_frame`, `hw_vs_sw_speedup`, `hw_attempts`) and multi-point Seek accuracy/latency (`mean_abs_error_ms`, `max_abs_error_ms`, `mean_latency_ms`, `p95_latency_ms`) in JSON (`schema_version: "1.0"`), with `--synthetic` mode and standardized EN/KR README + SVG diagram ([`sync-drift-bench.svg`](./docs/assets/diagrams/sync-drift-bench.svg)).
+- **Synchronization & Drift Architecture Guide** ([`docs/SYNC-AND-DRIFT-GUIDE.md`](./docs/SYNC-AND-DRIFT-GUIDE.md)):
+  - Bilingual EN/KR guide detailing Audio Master Clock pacing, integer `Timestamp`/`Rational`, injectable shared `IClock`, 5-step zero-drop Seek, `.` frame stepping, and empirical 1080p/4K measurements.
+- **Unit Tests & Milestone Completion**:
+  - Added `test_decode_and_seek_benchmark()` verified under Release and `ASan`+`UBSan`+`LSan`, plus Ubuntu/Windows CI smoke tests. Completes all `v0.4.x` roadmap items.
+
+---
+
 ## [0.4.2] — 2026-12-30
 
 ### Added

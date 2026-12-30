@@ -5,7 +5,7 @@
 
 ## Repository Map
 - `THIRD_PARTY_NOTICES.md` & `licenses/`: MIT / FFmpeg LGPL-3.0 (+ GPL-3.0) / SDL3 Zlib notices, pinned SHA-256 hashes, and FFmpeg Corresponding Source details.
-- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.4.2.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
+- `CHANGELOG.md` & `docs/RELEASE-NOTES-v0.4.3.md`: Release history, `main` + `release/vX.Y.Z` branching policy, and release notes.
 - `docs/GETTING-STARTED.md`: Beginner EN/KR setup guide covering Windows/Linux/macOS install (`libavfilter-dev` included), 5-second synthetic test clip generation, and first 4 runs.
 - `docs/TUTORIAL-PATH.md`: EN/KR 3-track learning path (`01`→`07` + `mff-mcp-server`) and 3-file Clean Architecture reading guide.
 - `docs/COOKBOOK-INDEX.md`: EN/KR task-oriented ("I want to...") and FFmpeg 7/8+ API reverse index linking directly to examples and `src/adapters/` files.
@@ -13,6 +13,7 @@
 - `docs/FFMPEG-CONCEPTS.md`: Beginner EN/KR FFmpeg 7/8+ mental model (pipeline diagram, 6 `libav*` roles, 6 core concepts, legacy→7/8+ API cheat sheet).
 - `docs/FAQ-TROUBLESHOOTING.md`: Symptom-first EN/KR FAQ & troubleshooting guide.
 - `docs/MEMORY-AND-CRASH-DEBUGGING.md`: Practical EN/KR guide to Top 8 C++ `libav*` memory leaks, crashes, and `ASan`/`UBSan`/`LSan` verification.
+- `docs/SYNC-AND-DRIFT-GUIDE.md`: EN/KR synchronization & drift architecture guide covering Audio Master Clock, integer timestamps, shared `IClock`, 5-step Seek, and empirical benchmarks.
 - `docs/DESIGN-AND-IMPLEMENTATION.md`: Thorough EN/KR guide covering Clean Architecture layers, FFmpeg 7/8+ patterns (RAII, HWAccel, AVIO, SwrContext), and CMake framework integration.
 - `docs/MCP-GUIDE.md`: Thorough EN/KR guide explaining MCP, `stdio` JSON-RPC 2.0 flow, Antigravity/Claude/Cursor setup, tool schemas, debugging, and adding custom tools.
 - `docs/TESTING-AND-QA.md`: Manual QA procedure, 18 happy/edge test cases, and current/planned test automation (`CTest`, `run-qa.ps1`, `ASan`/`UBSan`).
@@ -25,7 +26,7 @@
 ## Core Modules
 - `src/domain/include/mff/domain/`: Pure C++20 models (`MediaInfo`, `Timestamp` + `Rational` exact integer PTS/DTS, `VideoFrame` RGB/YUV420P+`ColorInfo`, `AudioBuffer`, `PlaybackTelemetry`, `PlaybackClock`, `MediaQualityReport` + `evaluate_baseline_qc`, `TimelineReport`) and port interfaces (`IMediaProbe`, `IVideoDecoder`, `IVideoSink`, `IAudioDecoder`, `IAudioSink`, `IPlaybackSource`, `IVideoDisplay`, `IAudioOutput`, `IClock`). Zero external headers.
 - `src/application/include/mff/application/`: Use cases (`ProbeMediaUseCase`, `DecodeVideoUseCase`, `ExtractAudioUseCase`) and multithreaded `PlaybackEngine` (serial-tagged bounded queues, Audio Master Clock A/V sync, seek & resync). Depends only on `mff::domain`.
-- `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), reusable `SoftwareScaler` (`software_scaler.hpp`/`.cpp`), `AudioFilterPipeline` (`ffmpeg_audio_filter.hpp`/`.cpp`), `VideoFilterGraph` (`video_filter_graph.hpp`/`.cpp`), `FfmpegQualityAnalyzer` (`ffmpeg_quality_analyzer.hpp`/`.cpp`), `FfmpegVideoMuxEncoder` (`ffmpeg_video_encoder.hpp`/`.cpp`), `FfmpegTimelineInspector` (`ffmpeg_timeline_inspector.hpp`/`.cpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, `FfmpegAudioDecoder`, `FfmpegPngSink`, `FfmpegPlaybackSource`.
+- `src/adapters/ffmpeg/`: RAII wrappers (`ffmpeg_raii.hpp`), reusable `SoftwareScaler` (`software_scaler.hpp`/`.cpp`), `AudioFilterPipeline` (`ffmpeg_audio_filter.hpp`/`.cpp`), `VideoFilterGraph` (`video_filter_graph.hpp`/`.cpp`), `FfmpegQualityAnalyzer` (`ffmpeg_quality_analyzer.hpp`/`.cpp`), `FfmpegVideoMuxEncoder` (`ffmpeg_video_encoder.hpp`/`.cpp`), `FfmpegTimelineInspector` (`ffmpeg_timeline_inspector.hpp`/`.cpp`), `FfmpegBenchmarkRunner` (`ffmpeg_benchmark.hpp`/`.cpp`), `FfmpegMediaProbe`, `FfmpegVideoDecoder`, `FfmpegAvioVideoDecoder`, `FfmpegAudioDecoder`, `FfmpegPngSink`, `FfmpegPlaybackSource`.
 - `src/adapters/sdl3/`: `Sdl3VideoSink` (YUV420P `SDL_Texture` + `Tab`/`I` `SDL_RenderDebugText` real-time OSD), `Sdl3AudioSink` (`SDL_AudioStream`). Zero FFmpeg headers.
 
 ## Live Pages & Automated QA
@@ -33,7 +34,7 @@
 - `tests/unit_tests.cpp`: CMake CTest unit tests (`mff_unit_tests`, including `PlaybackClock`, `TelemetryTracker`, `BoundedSerialQueue`, and mock `PlaybackEngine` A/V + seek tests).
 - `scripts/run-qa.ps1`: One-click 12-case local QA automation (doc gate, build, CTest, CLI happy/negative paths, live MCP verification).
 
-## Current Working Examples (Release v0.4.2)
+## Current Working Examples (Release v0.4.3)
 - `examples/01_media_info/`: Container & stream metadata probe (`--json`).
 - `examples/02a_video_decode_png/`: Fast keyframe & exact-frame extraction to PNG (`--timestamps`, `--start`, `--end`, `--interval`, `--even`, `--max-width`, `--hw`, `--hw-device`, `--verbose`, `--ffmpeg-log`, `--json`).
 - `examples/02b_hw_decode/`: GPU hardware decoding (`D3D11VA`/`CUDA`/`VAAPI`/`VideoToolbox`) with explicit `--hw-device`, `--verbose`/`--ffmpeg-log`, structured `hw_attempts` fallback diagnostics, and benchmark (`--json`).
@@ -50,3 +51,4 @@
 - `examples/10b_filtergraph_analysis/`: Automated `libavfilter` video/audio quality analysis (`signalstats`, `scdet`, `blackdetect`, `freezedetect`, `silencedetect`, `ebur128`) with pure C++20 baseline `PASS`/`WARN`/`FAIL` QC JSON (`schema_version: "1.0"`), per-frame `--csv` export, and `--synthetic` mode.
 - `examples/10c_encode_mux/`: Beginner RAII video encoding & container muxing (`avcodec_send_frame`/`avcodec_receive_packet`, `bit_rate`/`gop_size`, integer `av_packet_rescale_ts`, `av_interleaved_write_frame`, `av_write_trailer`) with HW encoder (`nvenc`/`vaapi`/`videotoolbox`) SW fallback & `--compare-hw` benchmark.
 - `examples/10d_timeline_inspect/`: Demux-only packet/GOP/bitrate timeline & stream/packet side-data inspector (rotation `DisplayMatrix`, HDR10) built on exact integer timestamps with `--csv`/`--gop-csv`/`--json` and MCP `inspect_timeline`.
+- `examples/10e_decode_seek_bench/`: Reproducible HW vs SW video decode throughput & multi-point Seek accuracy/latency benchmark CLI (`--synthetic`, `--json`).

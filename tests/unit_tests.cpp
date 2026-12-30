@@ -2,6 +2,7 @@
 
 #include "mff/adapters/ffmpeg/ffmpeg_audio_filter.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_avio_decoder.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_benchmark.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_hw_capabilities.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_logging.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_media_probe.hpp"
@@ -1537,6 +1538,30 @@ void test_timeline_inspector_and_mcp() {
     }
 }
 
+void test_decode_and_seek_benchmark() {
+    using namespace mff::adapters::ffmpeg;
+
+    FfmpegBenchmarkRunner runner;
+    BenchmarkOptions opts;
+    opts.decode_frames = 30;
+    opts.hw_mode = mff::domain::HwAccelMode::Auto;
+    opts.seek_targets_sec = { 0.45, 1.35, 2.25 };
+
+    const auto rep = runner.run_synthetic(opts);
+    EXPECT(rep.schema_version == "1.0");
+    EXPECT(rep.sw_decode.frames_decoded == 30);
+    EXPECT(rep.sw_decode.fps > 0.0);
+    EXPECT(rep.hw_decode.frames_decoded == 30);
+    EXPECT(rep.seek_samples.size() == 3);
+    // 30fps frame duration is 33.3ms; seek accuracy should stay within ~2 frames
+    EXPECT(rep.max_abs_seek_error_ms < 80.0);
+    EXPECT(rep.mean_seek_latency_ms >= 0.0);
+
+    const std::string json = format_benchmark_report_json(rep);
+    EXPECT(json.find("\"schema_version\":\"1.0\"") != std::string::npos);
+    EXPECT(json.find("\"mean_abs_error_ms\":") != std::string::npos);
+}
+
 }  // namespace
 
 int main() {
@@ -1562,6 +1587,7 @@ int main() {
         test_integer_timestamp_shared_clock_and_frame_step();
         test_video_encode_mux();
         test_timeline_inspector_and_mcp();
+        test_decode_and_seek_benchmark();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

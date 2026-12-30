@@ -1,6 +1,6 @@
 # Example 10d: `10d_timeline_inspect`
 
-> Prev: [`10c_encode_mux`](../10c_encode_mux/README.md) · Next: [`mff-mcp-server`](../mcp_server/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
+> Prev: [`10c_encode_mux`](../10c_encode_mux/README.md) · Next: [`10e_decode_seek_bench`](../10e_decode_seek_bench/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
 
 Fast **packet, GOP, bitrate timeline & side-data inspector** built on exact integer timestamps (`int64_t` PTS/DTS + `Rational` `time_base`) with **zero decode overhead**, exporting structured JSON (`schema_version: "1.0"`), packet/GOP CSV files, and exposed to AI agents via the native MCP **`inspect_timeline`** tool.
 

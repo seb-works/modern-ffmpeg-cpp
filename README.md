@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![seb-works/modern-ffmpeg-cpp MCP server](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp/badges/score.svg)](https://glama.ai/mcp/servers/seb-works/modern-ffmpeg-cpp)
 
-> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Getting Started**: [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) · **Tutorial Path**: [docs/TUTORIAL-PATH.md](./docs/TUTORIAL-PATH.md) · **Cookbook Index**: [docs/COOKBOOK-INDEX.md](./docs/COOKBOOK-INDEX.md) · **FFmpeg Concepts**: [docs/FFMPEG-CONCEPTS.md](./docs/FFMPEG-CONCEPTS.md) · **HW Decode Guide**: [docs/HW-DECODE-GUIDE.md](./docs/HW-DECODE-GUIDE.md) · **FAQ**: [docs/FAQ-TROUBLESHOOTING.md](./docs/FAQ-TROUBLESHOOTING.md) · **Memory & Crash Guide**: [docs/MEMORY-AND-CRASH-DEBUGGING.md](./docs/MEMORY-AND-CRASH-DEBUGGING.md) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **Changelog**: [CHANGELOG.md](./CHANGELOG.md) · **Third-Party Notices**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
+> **🇰🇷 한국어 문서**: [README.ko.md](./README.ko.md) · **Live Page**: [seb-works.github.io/modern-ffmpeg-cpp](https://seb-works.github.io/modern-ffmpeg-cpp/) · **Getting Started**: [docs/GETTING-STARTED.md](./docs/GETTING-STARTED.md) · **Tutorial Path**: [docs/TUTORIAL-PATH.md](./docs/TUTORIAL-PATH.md) · **Cookbook Index**: [docs/COOKBOOK-INDEX.md](./docs/COOKBOOK-INDEX.md) · **FFmpeg Concepts**: [docs/FFMPEG-CONCEPTS.md](./docs/FFMPEG-CONCEPTS.md) · **HW Decode Guide**: [docs/HW-DECODE-GUIDE.md](./docs/HW-DECODE-GUIDE.md) · **FAQ**: [docs/FAQ-TROUBLESHOOTING.md](./docs/FAQ-TROUBLESHOOTING.md) · **Memory & Crash Guide**: [docs/MEMORY-AND-CRASH-DEBUGGING.md](./docs/MEMORY-AND-CRASH-DEBUGGING.md) · **Sync & Drift Guide**: [docs/SYNC-AND-DRIFT-GUIDE.md](./docs/SYNC-AND-DRIFT-GUIDE.md) · **Design & Usage**: [docs/DESIGN-AND-IMPLEMENTATION.md](./docs/DESIGN-AND-IMPLEMENTATION.md) · **MCP Guide**: [docs/MCP-GUIDE.md](./docs/MCP-GUIDE.md) · **Testing & QA**: [docs/TESTING-AND-QA.md](./docs/TESTING-AND-QA.md) · **Architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) · **Roadmap**: [ROADMAP.md](./ROADMAP.md) · **Changelog**: [CHANGELOG.md](./CHANGELOG.md) · **Third-Party Notices**: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) · **AI Agents**: [AGENTS.md](./AGENTS.md) / [llms.txt](./llms.txt)
 
 **A Clean Architecture Modern C++20 media framework & hands-on cookbook built on FFmpeg 7/8+ (`libav*`) and SDL3 — zero deprecated APIs, RAII memory-safe, one-click CMake build.**
 
@@ -59,18 +59,19 @@ Most FFmpeg C/C++ tutorials online are 10+ years old, full of removed APIs (`av_
 | 3-3 | [`10a_filtergraph_intro`](./examples/10a_filtergraph_intro) | Step-by-step RAII `libavfilter` video graph (`buffer` → `scale`/`format`/`hflip` → `buffersink`), strong exception safety, EOF flush & PNG export (`--synthetic`) + [`MEMORY-AND-CRASH-DEBUGGING.md`](./docs/MEMORY-AND-CRASH-DEBUGGING.md) | ✅ Done |
 | 3-4 | [`10b_filtergraph_analysis`](./examples/10b_filtergraph_analysis) | Automated `libavfilter` quality analysis (`signalstats`, `scdet`, `blackdetect`, `freezedetect`, `silencedetect`, `ebur128`), baseline `PASS`/`WARN`/`FAIL` QC JSON, CSV export & MCP `analyze_video_quality` (`--synthetic`) | ✅ Done |
 
-### Release `v0.4.x` — Precision Timestamps, Encoding/Muxing (SW+HW), Timeline & Benchmarks
+### Release `v0.4.0` – `v0.4.3` — Precision Timestamps, Encoding/Muxing (SW+HW), Timeline & Benchmarks *(Completed)*
 | # | Example | What You Learn | Status |
 |---|---|---|---|
 | 4-1 | [`10c_encode_mux`](./examples/10c_encode_mux) | Beginner RAII video encoding & MP4/MKV muxing (`avcodec_send_frame`, `bit_rate`, `gop_size`, `av_packet_rescale_ts`, `av_write_trailer`) + HW encoding (`nvenc`/`vaapi`/`videotoolbox`) `--compare-hw` | ✅ Done |
 | 4-2 | [`10d_timeline_inspect`](./examples/10d_timeline_inspect) | Demux-only packet/GOP/bitrate timeline, DTS monotonicity, B-frames, VFR, rotation/HDR10 side data (JSON/CSV) & MCP `inspect_timeline` | ✅ Done |
+| 4-3 | [`10e_decode_seek_bench`](./examples/10e_decode_seek_bench) | Reproducible HW vs SW decode throughput & Seek accuracy/latency benchmark (`--synthetic`, `--json`) + [`SYNC-AND-DRIFT-GUIDE.md`](./docs/SYNC-AND-DRIFT-GUIDE.md) | ✅ Done |
 
 ### Release `v0.3.x` – `v1.0.0` — Path to `v1.0` GA (Analysis, Precision, GPU & Stability)
 | Version | Focus | Status |
 |---|---|---|
 | `v0.2.x` | Compliance (`v0.2.1`), hardening & MCP Registry (`v0.2.2`), HW diagnostics (`v0.2.3`), HW/Concepts/FAQ guides (`v0.2.4`), `TUTORIAL-PATH` + 10 standardized READMEs + `check-docs` gates (`v0.2.5`), `COOKBOOK-INDEX` + Pages search + topics (`v0.2.6`) | ✅ Done |
 | `v0.3.x` | `08_sw_scale_colorspace` (`v0.3.0`, untagged HD `UnspecifiedColorPolicy` `v0.3.5`), Probe/MCP diagnostics + `ASan`/`UBSan` CI (`v0.3.1`), `09_audio_filter_convert` (`v0.3.2`), `10a_filtergraph_intro` + `MEMORY-AND-CRASH-DEBUGGING.md` (`v0.3.3`), `10b_filtergraph_analysis` (`PASS`/`WARN`/`FAIL` QC JSON/CSV + MCP `analyze_video_quality`, `v0.3.4`) | ✅ Done |
-| `v0.4.x` | `v0.4.0` ✅ (Integer timestamps, shared `IClock`, frame step `.`); `10c_encode_mux` ✅ `v0.4.1` (SW+HW); **`10d_timeline_inspect` + MCP `inspect_timeline`** ✅ `v0.4.2`; HW/SW & Seek benchmarks + `SYNC-AND-DRIFT-GUIDE.md` | 🚧 In Progress |
+| `v0.4.x` | Integer `int64_t` PTS/`Rational` timestamps, injectable shared `IClock`, frame step `.` (`v0.4.0`), `10c_encode_mux` SW+HW (`v0.4.1`), `10d_timeline_inspect` + MCP `inspect_timeline` (`v0.4.2`), `10e_decode_seek_bench` + `SYNC-AND-DRIFT-GUIDE.md` (`v0.4.3`) | ✅ Done |
 | `v0.5.x` | Multi-instance-ready frame pool & GPU zero-copy abstraction, `11_hw_scale_cuda`, `12_sdl3_gpu_shader` (single-pass YUV→RGB/range/primaries/HDR + lightweight tunable **Temporal Denoise [YUV] → Deblocking → CAS-style Sharpening [RGB]**, real-time on Quadro P620-class GPUs) | 📋 Planned |
 | `v0.6.x` | Network diagnostics (`AVIOInterruptCB`, RTSP/HLS reconnect, corruption/discontinuity detection) consolidated into **`mff-qc` CLI core** (baseline checks + baseline self-contained HTML/MD reporters with filename masking + MCP `diagnose_media`) | 📋 Planned |
 | `v0.7.x` | **HLS/ABR checker core** (baseline manifest/GOP/keyframe alignment checks + `HLS-NVENC-PRESET-GUIDE.md`), Linux x64 CLI release archive & official `Dockerfile`, and 3 baseline reporter output samples | 📋 Planned |
@@ -139,8 +140,8 @@ cmake --build build
 | Option | Command / Location | Best For |
 |---|---|---|
 | **Portable Win64 Release Zip** | [GitHub Releases](https://github.com/seb-works/modern-ffmpeg-cpp/releases) (`modern-ffmpeg-cpp-vX.Y.Z-win64.zip`) | Zero-compile evaluation of CLI tools, SDL3 player, and `mff-mcp-server.exe` |
-| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.4.2 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
-| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.4.2 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
+| **Pinned Version Branch** (`release/vX.Y.Z`) | `git clone -b release/v0.4.3 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Staying on a specific minor/patch release (frozen at release; receives critical hotfixes only) |
+| **Immutable Release Tag** (`vX.Y.Z`) | `git clone --branch v0.4.3 --depth 1 https://github.com/seb-works/modern-ffmpeg-cpp.git` | Exact, reproducible source snapshot for CI or audits |
 | **Latest Development (`main`)** | `git clone https://github.com/seb-works/modern-ffmpeg-cpp.git` | Tracking upcoming features and contributing PRs |
 
 See [CHANGELOG.md](./CHANGELOG.md) for version history and upgrade notes.
