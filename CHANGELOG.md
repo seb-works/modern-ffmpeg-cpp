@@ -11,6 +11,22 @@ All notable changes to this project are documented in this file.
 
 ---
 
+## [0.4.1] — 2026-12-30
+
+### Added
+- **Reusable RAII `FfmpegVideoMuxEncoder`** ([`ffmpeg_video_encoder.hpp`](./src/adapters/ffmpeg/include/mff/adapters/ffmpeg/ffmpeg_video_encoder.hpp), [`ffmpeg_video_encoder.cpp`](./src/adapters/ffmpeg/src/ffmpeg_video_encoder.cpp)):
+  - Complete RAII video encode & mux pipeline (`avformat_alloc_output_context2`, `AV_CODEC_FLAG_GLOBAL_HEADER`, `bit_rate`, `gop_size`, BT.709 color tags, `avcodec_send_frame`/`avcodec_receive_packet`, integer `av_packet_rescale_ts`, `av_interleaved_write_frame`, EOF flush, `av_write_trailer`).
+  - Hardware encoder support (`nvenc`/`vaapi`/`videotoolbox`) with structured `hw_attempts` fallback diagnostics and LGPL-safe SW fallback (`mpeg4`/`libopenh264`), plus `compare_sw_vs_hw()`.
+- **Example 10c (`10c_encode_mux`)** ([`examples/10c_encode_mux/`](./examples/10c_encode_mux/README.md)):
+  - Beginner CLI supporting `--synthetic` MP4/MKV creation, input video transcoding, `--bitrate`, `--gop`, `--hw-encoder`, `--compare-hw`, and `--json`, complete with bilingual EN/KR README, SVG diagram ([`encode-mux-pipeline.svg`](./docs/assets/diagrams/encode-mux-pipeline.svg)), `TUTORIAL-PATH.md`, `COOKBOOK-INDEX.md`, and `site/index.html` integration.
+- **Unit Tests & CI**:
+  - Added `test_video_encode_mux()` (synthetic encode + `FfmpegMediaProbe` round-trip check + SW/HW fallback comparison) verified under Release and `ASan`+`UBSan`+`LSan`, plus Ubuntu/Windows CI smoke tests.
+
+### Fixed
+- Auto-resume deterministic `--auto-step-count` QA mode in `PlaybackEngine` once all requested frames finish stepping (also applied to `release/v0.4.0`).
+
+---
+
 ## [0.4.0] — 2026-12-30
 
 ### Added

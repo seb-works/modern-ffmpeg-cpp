@@ -1,6 +1,6 @@
 # Example 10b: `10b_filtergraph_analysis`
 
-> Prev: [`10a_filtergraph_intro`](../10a_filtergraph_intro/README.md) · Next: [`mff-mcp-server`](../mcp_server/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
+> Prev: [`10a_filtergraph_intro`](../10a_filtergraph_intro/README.md) · Next: [`10c_encode_mux`](../10c_encode_mux/README.md) · Learning Path: [TUTORIAL-PATH.md](../../docs/TUTORIAL-PATH.md)
 
 Automated **video & audio quality analysis** using FFmpeg `libavfilter` (`signalstats`, `scdet`, `blackdetect`, `freezedetect`, `silencedetect`, `ebur128`) combined with a pure C++20 **baseline rule-based QC evaluator (`PASS` / `WARN` / `FAIL`, JSON `schema_version: "1.0"`)**, optional per-frame **CSV export**, and the **`analyze_video_quality` MCP tool**.
 

@@ -8,6 +8,7 @@
 #include "mff/adapters/ffmpeg/ffmpeg_playback_source.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_quality_analyzer.hpp"
 #include "mff/adapters/ffmpeg/ffmpeg_video_decoder.hpp"
+#include "mff/adapters/ffmpeg/ffmpeg_video_encoder.hpp"
 #include "mff/adapters/ffmpeg/software_scaler.hpp"
 #include "mff/adapters/ffmpeg/video_filter_graph.hpp"
 #include "mff/adapters/file/memory_byte_stream.hpp"
@@ -1441,6 +1442,56 @@ void test_integer_timestamp_shared_clock_and_frame_step() {
     }
 }
 
+void test_video_encode_mux() {
+    using namespace mff::adapters::ffmpeg;
+
+    const auto tmp_dir = std::filesystem::temp_directory_path() / "mff_v041_encode_test";
+    std::filesystem::create_directories(tmp_dir);
+    const auto mp4_path = (tmp_dir / "syn_enc.mp4").string();
+    const auto hw_mp4_path = (tmp_dir / "syn_hw.mp4").string();
+
+    EncodeMuxOptions opts;
+    opts.output_path = mp4_path;
+    opts.width = 160;
+    opts.height = 120;
+    opts.fps = 25;
+    opts.frame_count = 30;
+    opts.bitrate_bps = 400000;
+    opts.gop_size = 10;
+    opts.tag_bt709 = true;
+
+    FfmpegVideoMuxEncoder encoder;
+    const auto rep = encoder.encode_synthetic(opts);
+    EXPECT(rep.frames_encoded == 30);
+    EXPECT(rep.packets_written >= 28);
+    EXPECT(rep.output_bytes > 1000);
+    EXPECT(rep.codec_time_base.num == 1 && rep.codec_time_base.den == 25);
+    EXPECT(rep.stream_time_base.valid());
+
+    // Round-trip probe verification via FfmpegMediaProbe
+    FfmpegMediaProbe probe;
+    const auto info = probe.probe(mp4_path);
+    EXPECT(info.duration_sec >= 1.0);
+    bool found_video = false;
+    for (const auto& s : info.streams) {
+        if (s.type == mff::domain::MediaType::Video && s.video) {
+            found_video = true;
+            EXPECT(s.video->width == 160);
+            EXPECT(s.video->height == 120);
+        }
+    }
+    EXPECT(found_video);
+
+    // SW vs HW compare smoke (falls back gracefully to SW with hw_attempts if no GPU encoder)
+    opts.hw_encoder = "vaapi";
+    const auto cmp = encoder.compare_sw_vs_hw(opts, mp4_path, hw_mp4_path);
+    EXPECT(cmp.sw.frames_encoded == 30);
+    EXPECT(cmp.hw.frames_encoded == 30);
+    EXPECT(cmp.hw.used_hw_encoder || (cmp.hw.fell_back_to_sw && !cmp.hw.hw_attempts.empty()));
+
+    std::filesystem::remove_all(tmp_dir);
+}
+
 }  // namespace
 
 int main() {
@@ -1464,6 +1515,7 @@ int main() {
         test_video_filter_graph();
         test_quality_analysis_and_mcp_qc();
         test_integer_timestamp_shared_clock_and_frame_step();
+        test_video_encode_mux();
     } catch (const std::exception& ex) {
         std::cerr << "[FATAL] Uncaught exception: " << ex.what() << "\n";
         return 1;

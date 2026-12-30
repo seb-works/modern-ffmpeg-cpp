@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 300" width="980" height="300" role="img" aria-label="FFmpeg 7/8+ video encoding and container muxing pipeline diagram with integer timestamp rescaling and HW encoder fallback">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <style>
+      .bg { fill: #0f172a; }
+      .box { fill: #1e293b; stroke: #334155; stroke-width: 1.5; rx: 10; }
+      .enc { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 1.7; rx: 10; }
+      .ts  { fill: #1e1b4b; stroke: #a78bfa; stroke-width: 1.7; rx: 10; }
+      .mux { fill: #064e3b; stroke: #34d399; stroke-width: 1.7; rx: 10; }
+      .title { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 16px; font-weight: 700; fill: #f8fafc; }
+      .label { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #f1f5f9; }
+      .sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; fill: #cbd5e1; }
+      .tag { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #38bdf8; }
+      .tagp { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #c4b5fd; }
+      .tagg { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #6ee7b7; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="980" height="300" rx="12" />
+  <text class="title" x="26" y="34">Video Encoding &amp; Container Muxing (10c_encode_mux — SW + HW nvenc/vaapi/videotoolbox)</text>
+
+  <rect class="box" x="26" y="62" width="180" height="140" />
+  <text class="tag" x="40" y="84">STEP 1 · RAW FRAMES</text>
+  <text class="label" x="40" y="106">AVFrame (YUV420P/NV12)</text>
+  <text class="sub" x="40" y="128">pts = 0, 1, 2, ...</text>
+  <text class="sub" x="40" y="146">codec_tb = 1 / fps</text>
+  <text class="sub" x="40" y="164">BT.709 color tags</text>
+  <text class="sub" x="40" y="182">--synthetic or input</text>
+
+  <line x1="206" y1="132" x2="238" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <rect class="enc" x="244" y="62" width="230" height="140" />
+  <text class="tag" x="258" y="84">STEP 2 · ENCODER (SW / HW)</text>
+  <text class="label" x="258" y="106">avcodec_send_frame()</text>
+  <text class="sub" x="258" y="128">bitrate, gop_size, B-frames</text>
+  <text class="sub" x="258" y="146">HW: nvenc / vaapi / vt</text>
+  <text class="sub" x="258" y="164">Auto SW fallback + trace</text>
+  <text class="sub" x="258" y="182">avcodec_receive_packet()</text>
+
+  <line x1="474" y1="132" x2="506" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <rect class="ts" x="512" y="62" width="206" height="140" />
+  <text class="tagp" x="526" y="84">STEP 3 · TIMESTAMPS</text>
+  <text class="label" x="526" y="106">av_packet_rescale_ts()</text>
+  <text class="sub" x="526" y="128">codec_tb (e.g. 1/30)</text>
+  <text class="sub" x="526" y="146">   --&gt; stream_tb</text>
+  <text class="sub" x="526" y="164">(e.g. 1/15360 in MP4)</text>
+  <text class="sub" x="526" y="182">Exact integer PTS/DTS</text>
+
+  <line x1="718" y1="132" x2="750" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+  <rect class="mux" x="756" y="62" width="198" height="140" />
+  <text class="tagg" x="770" y="84">STEP 4 · CONTAINER MUX</text>
+  <text class="label" x="770" y="106">MP4 / MKV / MOV</text>
+  <text class="sub" x="770" y="128">avformat_write_header()</text>
+  <text class="sub" x="770" y="146">av_interleaved_write_</text>
+  <text class="sub" x="770" y="162">  frame()</text>
+  <text class="sub" x="770" y="182">av_write_trailer()</text>
+
+  <rect class="box" x="26" y="222" width="928" height="56" />
+  <text class="tag" x="42" y="244">CRITICAL EOF &amp; RAII CONTRACT</text>
+  <text class="sub" x="42" y="264">1) Send nullptr frame to flush buffered GOP packets  2) Call av_write_trailer() so MP4 moov atom is written  3) Close avio_closep() cleanly via RAII</text>
+</svg>

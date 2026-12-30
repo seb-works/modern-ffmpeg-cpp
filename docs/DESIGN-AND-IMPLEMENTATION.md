@@ -28,7 +28,8 @@ examples/ (Composition Roots — 50-150 lines each)
    ├── 08_sw_scale_colorspace ──► SoftwareScaler      + Color Metadata Discipline + Padded Linesize Safety
    ├── 09_audio_filter_convert──► FfmpegAudioFilterProcessor + AudioFilterPipeline (libavfilter) + WavFileSink
    ├── 10a_filtergraph_intro  ──► VideoFilterGraph (libavfilter buffer -> scale/format -> buffersink) + FfmpegPngSink
-   └── 10b_filtergraph_analysis─► FfmpegQualityAnalyzer (signalstats/scdet/black/freeze/silence/ebur128) + Baseline QC JSON/CSV
+   ├── 10b_filtergraph_analysis─► FfmpegQualityAnalyzer (signalstats/scdet/black/freeze/silence/ebur128) + Baseline QC JSON/CSV
+   └── 10c_encode_mux         ──► FfmpegVideoMuxEncoder (SW + HW nvenc/vaapi/videotoolbox + av_packet_rescale_ts)
 
 src/adapters/ (Infrastructure — isolates external C/C++ libraries)
    ├── mff::adapter_ffmpeg  ──► links mff::domain + ffmpeg::all (LGPL shared DLLs)
